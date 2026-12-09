@@ -1,5 +1,62 @@
-import { differenceInYears, differenceInMonths, differenceInDays, parseISO } from 'date-fns';
-import type { TranslationKey } from '../i18n/translations';
+import {
+  differenceInYears,
+  differenceInMonths,
+  differenceInDays,
+  parseISO,
+  format,
+  Locale,
+} from 'date-fns';
+import {
+  enUS,
+  tr,
+  de,
+  es,
+  ptBR,
+  fr,
+  ja,
+  it,
+  ko,
+  nl,
+  zhCN,
+  ar,
+  pl,
+  ru,
+} from 'date-fns/locale';
+import type { Language, TranslationKey } from '../i18n/translations';
+
+const DATE_LOCALES: Record<Language, Locale> = {
+  en: enUS,
+  tr,
+  de,
+  es,
+  'pt-BR': ptBR,
+  fr,
+  ja,
+  it,
+  ko,
+  nl,
+  'zh-CN': zhCN,
+  ar,
+  pl,
+  ru,
+};
+
+export function getDateLocale(language: Language): Locale {
+  return DATE_LOCALES[language] ?? enUS;
+}
+
+export function formatLocalizedDate(
+  input: string | Date,
+  pattern: string,
+  language: Language
+): string {
+  try {
+    const date = typeof input === 'string' ? parseISO(input) : input;
+    return format(date, pattern, { locale: getDateLocale(language) });
+  } catch {
+    return typeof input === 'string' ? input : '';
+  }
+}
 
 export function calculateAge(dateOfBirth: string): { years: number; months: number; days: number } {
   const dob = parseISO(dateOfBirth);

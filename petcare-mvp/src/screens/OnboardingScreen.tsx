@@ -6,7 +6,6 @@ import {
   Dimensions,
   StyleSheet,
   TouchableOpacity,
-  ViewToken,
   ListRenderItemInfo,
   Animated,
 } from 'react-native';
@@ -139,8 +138,8 @@ export const OnboardingScreen: React.FC = () => {
   const currentSlide = slides[currentIndex];
 
   const onViewableItemsChangedRef = useRef(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
-      if (viewableItems.length > 0 && viewableItems[0].index !== null) {
+    ({ viewableItems }: { viewableItems: Array<{ index?: number | null }> }) => {
+      if (viewableItems.length > 0 && viewableItems[0].index != null) {
         setCurrentIndex(viewableItems[0].index);
       }
     }

@@ -13,9 +13,9 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { format, isAfter, parseISO } from 'date-fns';
-import { FOOD_MAX_GRAMS, HEALTH_EVENTS_DISPLAY_LIMIT, WATER_DROPS_DISPLAY_LIMIT } from '../constants';
-import { formatAge } from '../utils/dateUtils';
+import { format, isAfter, parseISO, addDays, differenceInDays } from 'date-fns';
+import { FOOD_MAX_GRAMS, HEALTH_EVENTS_DISPLAY_LIMIT } from '../constants';
+import { formatAge, formatLocalizedDate } from '../utils/dateUtils';
 import { shareHealthSummary } from '../services/ExportService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetProfile'>;
@@ -27,8 +27,10 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   const addWaterLog = usePetStore((s) => s.addWaterLog);
   const addWeightLog = usePetStore((s) => s.addWeightLog);
   const deleteHealthEvent = usePetStore((s) => s.deleteHealthEvent);
+  const logMedicationDose = usePetStore((s) => s.logMedicationDose);
+  const markCareTaskDone = usePetStore((s) => s.markCareTaskDone);
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const [foodModalVisible, setFoodModalVisible] = useState(false);
   const [weightModalVisible, setWeightModalVisible] = useState(false);
@@ -70,22 +72,25 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
     return format(parseISO(pet.foodLogs[pet.foodLogs.length - 1].date), 'h:mm a');
   }, [pet?.foodLogs, t]);
 
-  const recentEvents = useMemo(() =>
-    pet?.healthEvents.slice(0, HEALTH_EVENTS_DISPLAY_LIMIT) ?? [], [pet?.healthEvents]);
+  const recentEvents = useMemo(
+    () =>
+      [...(pet?.healthEvents ?? [])]
+        .sort((a, b) => parseISO(b.date).getTime() - parseISO(a.date).getTime())
+        .slice(0, HEALTH_EVENTS_DISPLAY_LIMIT),
+    [pet?.healthEvents]
+  );
 
   const nextVaccine = useMemo(() => {
     if (!pet) return null;
-    return pet.healthEvents
-      .filter((e) => e.type === 'vaccine' && isFuture(parseISO(e.date)))
-      .sort((a, b) => parseISO(a.date).getTime() - parseISO(b.date).getTime())[0] ?? null;
-    function isFuture(d: Date) { return isAfter(d, new Date()); }
+    const now = new Date();
+    return (
+      pet.healthEvents
+        .filter((e) => e.type === 'vaccine')
+        .map((e) => ({ event: e, dueDate: e.nextDueDate ?? e.date }))
+        .filter(({ dueDate }) => isAfter(parseISO(dueDate), now))
+        .sort((a, b) => parseISO(a.dueDate).getTime() - parseISO(b.dueDate).getTime())[0] ?? null
+    );
   }, [pet?.healthEvents]);
-
-  const lastGrooming = useMemo(() => {
-    const logs = pet?.groomingLogs ?? [];
-    if (!logs.length) return null;
-    return [...logs].sort((a, b) => parseISO(b.date).getTime() - parseISO(a.date).getTime())[0];
-  }, [pet?.groomingLogs]);
 
   const handleAddFood = useCallback(() => {
     const amount = parseInt(foodAmount, 10);
@@ -106,6 +111,58 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   const handleAddWater = useCallback(() => {
     addWaterLog(petId, { date: new Date().toISOString(), servings: 1 });
   }, [petId, addWaterLog]);
+
+  const dailyChecklist = useMemo(() => {
+    if (!pet) return [];
+    const now = new Date();
+    const items: Array<{ id: string; label: string; done: boolean; onPress: () => void }> = [
+      {
+        id: 'chk-food',
+        label: `${t('food')} (${todaysFood}/${foodTarget}g)`,
+        done: todaysFood >= foodTarget,
+        onPress: () => setFoodModalVisible(true),
+      },
+      {
+        id: 'chk-water',
+        label: `${t('water')} (${todaysWater}/${waterTarget} ${t('servings')})`,
+        done: todaysWater >= waterTarget,
+        onPress: handleAddWater,
+      },
+    ];
+
+    for (const med of pet.medications ?? []) {
+      const doneToday = med.logs.some((l) => l.date.startsWith(today));
+      if (med.frequency === 'daily' || doneToday) {
+        items.push({
+          id: `chk-med-${med.id}`,
+          label: `${med.name} (${med.dosage})`,
+          done: doneToday,
+          onPress: () => {
+            if (!doneToday) logMedicationDose(petId, med.id);
+          },
+        });
+      }
+    }
+
+    for (const task of pet.careTasks ?? []) {
+      const doneToday = Boolean(task.lastDone?.startsWith(today));
+      const isDue = !task.lastDone
+        ? true
+        : differenceInDays(addDays(parseISO(task.lastDone), task.frequencyDays), now) <= 0;
+      if (isDue || doneToday) {
+        items.push({
+          id: `chk-care-${task.id}`,
+          label: task.name,
+          done: doneToday,
+          onPress: () => {
+            if (!doneToday) markCareTaskDone(petId, task.id);
+          },
+        });
+      }
+    }
+
+    return items;
+  }, [pet, todaysFood, foodTarget, todaysWater, waterTarget, today, handleAddWater, logMedicationDose, markCareTaskDone, petId, t]);
 
   const handleLongPressEvent = useCallback((eventId: string, title: string) => {
     Alert.alert(t('deleteEvent'), `Remove "${title}"?`, [
@@ -143,7 +200,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
         {[
           { icon: 'scale-bathroom', color: colors.primary[500], value: `${pet.weightKg} kg`, label: t('weightLabel') },
           { icon: 'bowl-outline', color: colors.accent[500], value: lastFed, label: t('lastFed') },
-          { icon: null, value: nextVaccine ? format(parseISO(nextVaccine.date), 'MMM d') : 'None', label: t('nextVaccine'), isIonicons: true },
+          { icon: null, value: nextVaccine ? formatLocalizedDate(nextVaccine.dueDate, 'MMM d', language) : t('noneYet'), label: t('nextVaccine'), isIonicons: true },
         ].map((s, i) => (
           <Card key={i} style={[styles.statCard, { backgroundColor: colors.card }]}>
             {s.isIonicons
@@ -154,6 +211,52 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
           </Card>
         ))}
       </View>
+
+      {/* Today's Checklist */}
+      {dailyChecklist.length > 0 && (
+        <Card style={[styles.sectionCard, { backgroundColor: colors.card }]}>
+          <View style={styles.sectionHeader}>
+            <Typography variant="heading" style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>
+              {t('today')}
+            </Typography>
+            <Typography variant="caption" style={{ color: colors.primary[500], fontWeight: '700' }}>
+              {dailyChecklist.filter((c) => c.done).length} / {dailyChecklist.length}
+            </Typography>
+          </View>
+          {dailyChecklist.map((item, idx) => (
+            <Pressable
+              key={item.id}
+              onPress={item.onPress}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: item.done }}
+              accessibilityLabel={item.label}
+              style={[
+                styles.checkRow,
+                {
+                  borderBottomColor: colors.border,
+                  borderBottomWidth: idx < dailyChecklist.length - 1 ? 1 : 0,
+                },
+              ]}
+            >
+              <Ionicons
+                name={item.done ? 'checkmark-circle' : 'ellipse-outline'}
+                size={22}
+                color={item.done ? colors.success : colors.neutral[300]}
+              />
+              <Typography
+                style={{
+                  marginLeft: 10,
+                  flex: 1,
+                  color: item.done ? colors.subtext : colors.text,
+                  textDecorationLine: item.done ? 'line-through' : 'none',
+                }}
+              >
+                {item.label}
+              </Typography>
+            </Pressable>
+          ))}
+        </Card>
+      )}
 
       {/* Nutrition */}
       <Card style={[styles.sectionCard, { backgroundColor: colors.card }]}>
@@ -230,16 +333,16 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
         ))}
       </View>
 
-      {/* Row 4: VetMap, Insurance, Symptoms, CallVet */}
+      {/* Row 4: VetMap, Insurance, Symptoms, ToxicGuide */}
       <View style={[styles.quickRow, { paddingHorizontal: styling.spacing[16] }]}>
         {[
-          { icon: 'map-outline', color: colors.neutral[300], label: t('vetMap'), screen: 'VetMap', noParam: true },
-          { icon: 'shield-outline', color: colors.neutral[300], label: t('insurance'), screen: 'Insurance', noParam: true },
+          { icon: 'map-outline', color: colors.primary[500], label: t('vetMap'), screen: 'VetMap', noParam: true },
+          { icon: 'shield-checkmark-outline', color: colors.success, label: t('insurance'), screen: 'Insurance', noParam: true },
           { icon: 'pulse-outline', color: colors.error, label: t('symptoms'), screen: 'Symptoms' },
-          pet.vet?.phone ? { icon: 'call-outline', color: colors.success, label: t('callVet'), screen: 'callVet', isCall: true } : null,
-        ].filter(Boolean).map((item: any) => (
+          { icon: 'warning-outline', color: colors.warning, label: t('toxicGuide'), screen: 'ToxicGuide' },
+        ].map((item: any) => (
           <Pressable key={item.screen} style={[styles.quickBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
-            onPress={item.isCall ? callVet : () => navigation.navigate(item.screen as any, item.noParam ? undefined : { petId })}
+            onPress={() => navigation.navigate(item.screen as any, item.noParam ? undefined : { petId })}
             accessibilityRole="button" accessibilityLabel={item.label}>
             <Ionicons name={item.icon as any} size={22} color={item.color} />
             <Typography variant="caption" style={{ color: colors.subtext, marginTop: 4, textAlign: 'center' }}>{item.label}</Typography>
@@ -294,7 +397,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
             </View>
             <View style={styles.eventDetails}>
               <Typography style={{ fontWeight: '600', color: colors.text }}>{event.title}</Typography>
-              <Typography variant="caption" style={{ color: colors.subtext }}>{format(parseISO(event.date), 'MMM d, yyyy')}</Typography>
+              <Typography variant="caption" style={{ color: colors.subtext }}>{formatLocalizedDate(event.date, 'MMM d, yyyy', language)}</Typography>
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.neutral[300]} />
           </Pressable>
@@ -362,4 +465,5 @@ const styles = StyleSheet.create({
   eventDetails: { flex: 1 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 },
   modalContent: { padding: 24, borderRadius: styling.borderRadius },
+  checkRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
 });

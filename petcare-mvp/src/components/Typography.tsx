@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text, TextProps, StyleSheet } from 'react-native';
-import { typography } from '../theme';
+import { Text, TextProps } from 'react-native';
+import { useTheme } from '../context/ThemeContext';
 
 interface TypographyProps extends TextProps {
   variant?: 'heading' | 'body' | 'caption';
@@ -14,14 +14,20 @@ export const Typography: React.FC<TypographyProps> = React.memo(({
   children,
   ...props
 }) => {
-  const baseStyle = typography[variant];
+  const { colors } = useTheme();
+  const baseColor =
+    variant === 'heading'
+      ? colors.text
+      : variant === 'caption'
+      ? colors.subtext
+      : colors.neutral[700];
 
   return (
     <Text
       style={[
-        baseStyle,
+        { fontFamily: 'System', color: baseColor },
         bold && { fontWeight: 'bold' },
-        style
+        style,
       ]}
       {...props}
     >

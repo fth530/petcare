@@ -49,7 +49,9 @@ export interface Medication {
   id: string;
   name: string;
   dosage: string;
-  frequency: 'daily' | 'weekly' | 'monthly' | 'as_needed';
+  frequency: 'daily' | 'weekly' | 'monthly' | 'as_needed' | 'custom';
+  customIntervalDays?: number;
+  reminderTimes?: string[];
   startDate: string;
   endDate?: string;
   notes?: string;
@@ -95,6 +97,30 @@ export interface Symptom {
   date: string;
   description: string;
   severity: 'mild' | 'moderate' | 'severe';
+  photoUri?: string;
+  notes?: string;
+}
+
+export interface InsurancePolicy {
+  id: string;
+  petId?: string;
+  provider: string;
+  policyNumber: string;
+  monthlyPremium: number;
+  coverageLimit?: number;
+  deductible?: number;
+  startDate: string;
+  renewalDate?: string;
+  emergencyPhone?: string;
+  notes?: string;
+}
+
+export interface SavedVetClinic {
+  id: string;
+  name: string;
+  address: string;
+  phone?: string;
+  isEmergency24h?: boolean;
   notes?: string;
 }
 
@@ -107,6 +133,11 @@ export interface Pet {
   gender: 'male' | 'female';
   weightKg: number;
   avatarUri?: string;
+  microchipId?: string;
+  isNeutered?: boolean;
+  allergies?: string;
+  chronicConditions?: string;
+  emergencyContact?: string;
   foodTargetGrams: number;
   waterTargetServings: number;
   vet: VetInfo;

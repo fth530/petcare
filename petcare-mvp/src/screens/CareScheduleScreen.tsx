@@ -37,19 +37,20 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const addCareTask = usePetStore((s) => s.addCareTask);
+  const updateCareTask = usePetStore((s) => s.updateCareTask);
   const deleteCareTask = usePetStore((s) => s.deleteCareTask);
   const markCareTaskDone = usePetStore((s) => s.markCareTaskDone);
   const { colors } = useTheme();
   const { t } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [taskName, setTaskName] = useState('');
   const [selectedType, setSelectedType] = useState<CareTask['type']>('bath');
   const [frequencyDays, setFrequencyDays] = useState('14');
 
-  const now = useMemo(() => new Date(), []);
-
   const tasksWithStatus = useMemo<TaskWithStatus[]>(() => {
+    const now = new Date();
     const tasks = pet?.careTasks ?? [];
     return tasks.map((task) => {
       if (!task.lastDone) {
@@ -64,20 +65,42 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
       if (!a.isOverdue && b.isOverdue) return 1;
       return a.daysUntilDue - b.daysUntilDue;
     });
-  }, [pet?.careTasks, now]);
+  }, [pet?.careTasks]);
 
-  const handleAddTask = useCallback(() => {
-    const name = taskName.trim();
-    const freq = parseInt(frequencyDays, 10);
-    if (!name || isNaN(freq) || freq < 1) return;
-    addCareTask(petId, { name, type: selectedType, frequencyDays: freq });
+  const resetForm = useCallback(() => {
+    setEditingTaskId(null);
     setTaskName('');
     setFrequencyDays('14');
     setSelectedType('bath');
-    setModalVisible(false);
-  }, [taskName, frequencyDays, selectedType, petId, addCareTask]);
+  }, []);
 
-  const handleDelete = useCallback((taskId: string, name: string) => {
+  const openAddModal = useCallback(() => {
+    resetForm();
+    setModalVisible(true);
+  }, [resetForm]);
+
+  const openEditModal = useCallback((task: CareTask) => {
+    setEditingTaskId(task.id);
+    setTaskName(task.name);
+    setSelectedType(task.type);
+    setFrequencyDays(String(task.frequencyDays));
+    setModalVisible(true);
+  }, []);
+
+  const handleSaveTask = useCallback(() => {
+    const name = taskName.trim();
+    const freq = parseInt(frequencyDays, 10);
+    if (!name || isNaN(freq) || freq < 1) return;
+    if (editingTaskId) {
+      updateCareTask(petId, editingTaskId, { name, type: selectedType, frequencyDays: freq });
+    } else {
+      addCareTask(petId, { name, type: selectedType, frequencyDays: freq });
+    }
+    resetForm();
+    setModalVisible(false);
+  }, [taskName, frequencyDays, selectedType, editingTaskId, petId, addCareTask, updateCareTask, resetForm]);
+
+  const handleDelete = useCallback((taskId: string) => {
     Alert.alert(t('delete'), t('deleteCareTask'), [
       { text: t('cancel'), style: 'cancel' },
       { text: t('delete'), style: 'destructive', onPress: () => deleteCareTask(petId, taskId) },
@@ -132,9 +155,14 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
                       </Typography>
                     </View>
                   </View>
-                  <Pressable onPress={() => handleDelete(task.id, task.name)} accessibilityRole="button" style={{ padding: 4 }}>
-                    <Ionicons name="trash-outline" size={18} color={colors.error} />
-                  </Pressable>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Pressable onPress={() => openEditModal(task)} accessibilityRole="button" accessibilityLabel={t('edit')} style={{ padding: 4 }}>
+                      <Ionicons name="create-outline" size={18} color={colors.subtext} />
+                    </Pressable>
+                    <Pressable onPress={() => handleDelete(task.id)} accessibilityRole="button" accessibilityLabel={t('delete')} style={{ padding: 4 }}>
+                      <Ionicons name="trash-outline" size={18} color={colors.error} />
+                    </Pressable>
+                  </View>
                 </View>
 
                 <View style={styles.taskFooter}>
@@ -166,18 +194,20 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
       {/* FAB */}
       <Pressable
         style={[styles.fab, { backgroundColor: colors.primary[500] }]}
-        onPress={() => setModalVisible(true)}
+        onPress={openAddModal}
         accessibilityRole="button"
         accessibilityLabel={t('addCareTask')}
       >
-        <Ionicons name="add" size={28} color={colors.neutral.white} />
+        <Ionicons name="add" size={28} color="#FFFFFF" />
       </Pressable>
 
-      {/* Add Task Modal */}
+      {/* Add / Edit Task Modal */}
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
-            <Typography variant="heading" style={{ color: colors.text, marginBottom: 16 }}>{t('addCareTask')}</Typography>
+            <Typography variant="heading" style={{ color: colors.text, marginBottom: 16 }}>
+              {editingTaskId ? `${t('edit')} — ${taskName}` : t('addCareTask')}
+            </Typography>
 
             <Typography variant="caption" style={{ color: colors.subtext, marginBottom: 4 }}>{t('careTaskName')}</Typography>
             <RNTextInput
@@ -189,7 +219,7 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
               accessibilityLabel={t('careTaskName')}
             />
 
-            <Typography variant="caption" style={{ color: colors.subtext, marginBottom: 4, marginTop: 12 }}>Type</Typography>
+            <Typography variant="caption" style={{ color: colors.subtext, marginBottom: 4, marginTop: 12 }}>{t('type')}</Typography>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {CARE_TYPES.map((type) => (
@@ -228,7 +258,7 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
             <View style={styles.modalActions}>
               <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => setModalVisible(false)} />
               <View style={{ width: 12 }} />
-              <Button title={t('save')} style={styles.actionBtn} onPress={handleAddTask} />
+              <Button title={t('save')} style={styles.actionBtn} onPress={handleSaveTask} />
             </View>
           </View>
         </View>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Alert, Switch } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,6 +47,11 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
   const [vetClinic, setVetClinic] = useState(existing?.vet?.clinic ?? '');
   const [vetPhone, setVetPhone] = useState(existing?.vet?.phone ?? '');
   const [vetNotes, setVetNotes] = useState(existing?.vet?.notes ?? '');
+  const [microchipId, setMicrochipId] = useState(existing?.microchipId ?? '');
+  const [isNeutered, setIsNeutered] = useState(Boolean(existing?.isNeutered));
+  const [allergies, setAllergies] = useState(existing?.allergies ?? '');
+  const [chronicConditions, setChronicConditions] = useState(existing?.chronicConditions ?? '');
+  const [emergencyContact, setEmergencyContact] = useState(existing?.emergencyContact ?? '');
 
   const handleSave = () => {
     if (!name.trim()) return;
@@ -68,6 +73,11 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
       weightKg: parseFloat(weightStr) || 0, gender,
       dateOfBirth: dobStr ? new Date(dobStr).toISOString() : existing?.dateOfBirth ?? new Date().toISOString(),
       avatarUri: avatarUri || undefined,
+      microchipId: microchipId.trim() || undefined,
+      isNeutered,
+      allergies: allergies.trim() || undefined,
+      chronicConditions: chronicConditions.trim() || undefined,
+      emergencyContact: emergencyContact.trim() || undefined,
       foodTargetGrams: parseInt(foodTarget, 10) || FOOD_TARGET_GRAMS,
       waterTargetServings: parseInt(waterTarget, 10) || WATER_TARGET_SERVINGS,
       vet: { name: vetName.trim(), clinic: vetClinic.trim(), phone: vetPhone.trim(), notes: vetNotes.trim() },
@@ -80,14 +90,19 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
   React.useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <Pressable onPress={handleSave} disabled={!name.trim()}>
+        <Pressable
+          onPress={handleSave}
+          disabled={!name.trim()}
+          accessibilityRole="button"
+          accessibilityLabel={t('save')}
+        >
           <Typography style={{ color: name.trim() ? colors.accent[500] : colors.neutral[300], fontWeight: 'bold' }}>
             {t('save')}
           </Typography>
         </Pressable>
       ),
     });
-  }, [navigation, name, type, gender, breed, weightStr, dobStr, avatarUri, foodTarget, waterTarget, vetName, vetClinic, vetPhone, vetNotes]);
+  }, [navigation, name, type, gender, breed, weightStr, dobStr, avatarUri, microchipId, isNeutered, allergies, chronicConditions, emergencyContact, foodTarget, waterTarget, vetName, vetClinic, vetPhone, vetNotes]);
 
   const handlePickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -104,8 +119,6 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
       { text: t('delete'), style: 'destructive', onPress: () => { if (petId) deletePet(petId); navigation.popToTop(); } },
     ]);
   };
-
-  const S = makeStyles(colors);
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -158,6 +171,19 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
         <TextInput label={t('foodTarget')} value={foodTarget} onChangeText={setFoodTarget} keyboardType="numeric" placeholder="300" />
         <TextInput label={t('waterTarget')} value={waterTarget} onChangeText={setWaterTarget} keyboardType="numeric" placeholder="4" />
 
+        {/* Medical ID & Safety */}
+        <Typography variant="heading" style={[styles.sectionHeader, { color: colors.text }]}>
+          Medical ID & Safety
+        </Typography>
+        <TextInput label="Microchip ID" value={microchipId} onChangeText={setMicrochipId} placeholder="e.g., 985112000123456" autoCapitalize="characters" />
+        <View style={[styles.switchRow, { borderColor: colors.border, backgroundColor: colors.card }]}>
+          <Typography style={{ color: colors.text, fontWeight: '500' }}>Neutered / Spayed</Typography>
+          <Switch value={isNeutered} onValueChange={setIsNeutered} trackColor={{ true: colors.primary[500] }} />
+        </View>
+        <TextInput label="Allergies" value={allergies} onChangeText={setAllergies} placeholder="e.g., Chicken, pollen..." />
+        <TextInput label="Chronic Conditions" value={chronicConditions} onChangeText={setChronicConditions} placeholder="e.g., Hip dysplasia, asthma..." />
+        <TextInput label="Emergency Contact" value={emergencyContact} onChangeText={setEmergencyContact} placeholder="Name & Phone" />
+
         {/* Vet info */}
         <Typography variant="heading" style={[styles.sectionHeader, { color: colors.text }]}>{t('vetInfo')}</Typography>
         <TextInput label={t('vetName')} value={vetName} onChangeText={setVetName} placeholder="Dr. Smith" />
@@ -172,8 +198,6 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
     </ScrollView>
   );
 };
-
-const makeStyles = (colors: any) => ({});
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
@@ -194,4 +218,13 @@ const styles = StyleSheet.create({
     alignItems: 'center', marginHorizontal: 4, borderRadius: styling.borderRadius,
   },
   deleteBtn: { marginTop: styling.spacing[32] },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 14,
+    borderWidth: 1,
+    borderRadius: styling.borderRadius,
+    marginBottom: styling.spacing[16],
+  },
 });

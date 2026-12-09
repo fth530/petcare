@@ -15,7 +15,13 @@ const BASE_PET = {
 
 // Reset store between tests
 beforeEach(() => {
-  usePetStore.setState({ pets: [], hasHydrated: true, isLoading: false });
+  usePetStore.setState({
+    pets: [],
+    insurancePolicies: [],
+    savedVetClinics: [],
+    hasHydrated: true,
+    isLoading: false,
+  });
 });
 
 describe('petStore', () => {
@@ -225,6 +231,98 @@ describe('petStore', () => {
       });
       expect(usePetStore.getState().pets).toHaveLength(1);
       expect(usePetStore.getState().pets[0].name).toBe('Existing');
+    });
+  });
+
+  describe('weightLogs sync', () => {
+    it('updates pet weightKg when a newer weight log is added', () => {
+      act(() => {
+        usePetStore.getState().addPet({ ...BASE_PET, name: 'Max', weightKg: 30 });
+      });
+      const [pet] = usePetStore.getState().pets;
+      act(() => {
+        usePetStore.getState().addWeightLog(pet.id, { date: new Date().toISOString(), weightKg: 32.5 });
+      });
+      const updated = usePetStore.getState().pets.find((p) => p.id === pet.id)!;
+      expect(updated.weightLogs).toHaveLength(1);
+      expect(updated.weightKg).toBe(32.5);
+    });
+  });
+
+  describe('insurancePolicies', () => {
+    it('supports add, update, and delete insurance policy', () => {
+      act(() => {
+        usePetStore.getState().addInsurancePolicy({
+          provider: 'Healthy Paws',
+          policyNumber: 'HP-123',
+          monthlyPremium: 45,
+          startDate: '2026-01-01T00:00:00.000Z',
+        });
+      });
+      const [pol] = usePetStore.getState().insurancePolicies;
+      expect(pol.provider).toBe('Healthy Paws');
+
+      act(() => {
+        usePetStore.getState().updateInsurancePolicy(pol.id, { monthlyPremium: 50 });
+      });
+      expect(usePetStore.getState().insurancePolicies[0].monthlyPremium).toBe(50);
+
+      act(() => {
+        usePetStore.getState().deleteInsurancePolicy(pol.id);
+      });
+      expect(usePetStore.getState().insurancePolicies).toHaveLength(0);
+    });
+  });
+
+  describe('savedVetClinics', () => {
+    it('supports add, update, and delete vet clinic', () => {
+      act(() => {
+        usePetStore.getState().addVetClinic({
+          name: 'City Animal Hospital',
+          address: '123 Main St',
+          phone: '+1 555 0100',
+          isEmergency24h: true,
+        });
+      });
+      const [clinic] = usePetStore.getState().savedVetClinics;
+      expect(clinic.name).toBe('City Animal Hospital');
+
+      act(() => {
+        usePetStore.getState().updateVetClinic(clinic.id, { name: 'Downtown Vet' });
+      });
+      expect(usePetStore.getState().savedVetClinics[0].name).toBe('Downtown Vet');
+
+      act(() => {
+        usePetStore.getState().deleteVetClinic(clinic.id);
+      });
+      expect(usePetStore.getState().savedVetClinics).toHaveLength(0);
+    });
+  });
+
+  describe('importPets', () => {
+    it('replaces pets list with imported pets', () => {
+      act(() => {
+        usePetStore.getState().importPets([
+          {
+            ...BASE_PET,
+            id: 'imp-1',
+            name: 'ImportedPet',
+            healthEvents: [],
+            foodLogs: [],
+            waterLogs: [],
+            weightLogs: [],
+            groomingLogs: [],
+            medications: [],
+            activityLogs: [],
+            expenses: [],
+            photos: [],
+            careTasks: [],
+            symptoms: [],
+          },
+        ]);
+      });
+      expect(usePetStore.getState().pets).toHaveLength(1);
+      expect(usePetStore.getState().pets[0].name).toBe('ImportedPet');
     });
   });
 });

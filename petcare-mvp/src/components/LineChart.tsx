@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import Svg, { Path, Circle, Line, Text as SvgText, Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
+import { View, Text, StyleSheet } from 'react-native';
+import Svg, { Path, Circle, Line, Text as SvgText, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { useTheme } from '../context/ThemeContext';
 
 interface DataPoint {
@@ -33,9 +33,9 @@ export const LineChart: React.FC<LineChartProps> = ({
   if (data.length < 2) {
     return (
       <View style={[styles.empty, { width, height }]}>
-        <SvgText fill={colors.subtext} fontSize={12} x={width / 2} y={height / 2} textAnchor="middle">
+        <Text style={{ color: colors.subtext, fontSize: 12 }}>
           Not enough data
-        </SvgText>
+        </Text>
       </View>
     );
   }
@@ -91,17 +91,22 @@ export const LineChart: React.FC<LineChartProps> = ({
       {/* Line */}
       <Path d={pathD} stroke={lineColor} strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
 
-      {/* Points + x labels */}
-      {data.map((d, i) => (
-        <React.Fragment key={i}>
-          <Circle cx={toX(d.x)} cy={toY(d.y)} r={4} fill={lineColor} />
-          {d.label ? (
-            <SvgText x={toX(d.x)} y={pad.top + chartH + 16} fill={colors.subtext} fontSize={9} textAnchor="middle">
-              {d.label}
-            </SvgText>
-          ) : null}
-        </React.Fragment>
-      ))}
+      {/* Points + x labels (throttled for dense series) */}
+      {data.map((d, i) => {
+        const maxLabels = 6;
+        const step = Math.max(1, Math.ceil(data.length / maxLabels));
+        const showLabel = Boolean(d.label) && (i % step === 0 || i === data.length - 1);
+        return (
+          <React.Fragment key={i}>
+            <Circle cx={toX(d.x)} cy={toY(d.y)} r={data.length > 15 ? 2.5 : 4} fill={lineColor} />
+            {showLabel ? (
+              <SvgText x={toX(d.x)} y={pad.top + chartH + 16} fill={colors.subtext} fontSize={9} textAnchor="middle">
+                {d.label}
+              </SvgText>
+            ) : null}
+          </React.Fragment>
+        );
+      })}
     </Svg>
   );
 };

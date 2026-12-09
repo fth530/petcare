@@ -3,13 +3,14 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Pet, HealthEvent, FoodLog, WaterLog, WeightLog, GroomingLog,
-  Medication, MedicationDoseLog, ActivityLog, Expense, Photo,
-  CareTask, Symptom,
+  Medication, ActivityLog, Expense, Photo,
+  CareTask, Symptom, InsurancePolicy, SavedVetClinic,
 } from '../types/PetCare';
-import { FOOD_TARGET_GRAMS, WATER_TARGET_SERVINGS } from '../constants';
 
 interface PetStore {
   pets: Pet[];
+  insurancePolicies: InsurancePolicy[];
+  savedVetClinics: SavedVetClinic[];
   isLoading: boolean;
   hasHydrated: boolean;
 
@@ -54,10 +55,18 @@ interface PetStore {
   addSymptom: (petId: string, symptom: Omit<Symptom, 'id'>) => void;
   deleteSymptom: (petId: string, symptomId: string) => void;
 
+  addInsurancePolicy: (policy: Omit<InsurancePolicy, 'id'>) => void;
+  updateInsurancePolicy: (policyId: string, updates: Partial<Omit<InsurancePolicy, 'id'>>) => void;
+  deleteInsurancePolicy: (policyId: string) => void;
+
+  addVetClinic: (clinic: Omit<SavedVetClinic, 'id'>) => void;
+  updateVetClinic: (clinicId: string, updates: Partial<Omit<SavedVetClinic, 'id'>>) => void;
+  deleteVetClinic: (clinicId: string) => void;
+
+  importPets: (pets: Pet[]) => void;
+
   loadMockDataIfEmpty: () => void;
 }
-
-const DEFAULT_VET = { name: '', clinic: '', phone: '', notes: '' };
 
 const mockPet: Pet = {
   id: 'mock-1',
@@ -144,6 +153,8 @@ export const usePetStore = create<PetStore>()(
   persist(
     (set, get) => ({
       pets: [],
+      insurancePolicies: [],
+      savedVetClinics: [],
       isLoading: false,
       hasHydrated: false,
 
@@ -220,9 +231,16 @@ export const usePetStore = create<PetStore>()(
 
       addWeightLog: (petId, logData) =>
         set((state) => ({
-          pets: patchPet(state.pets, petId, (p) => ({
-            weightLogs: [...(p.weightLogs ?? []), { ...logData, id: generateId() }],
-          })),
+          pets: patchPet(state.pets, petId, (p) => {
+            const nextLogs = [...(p.weightLogs ?? []), { ...logData, id: generateId() }];
+            const latest = [...nextLogs].sort(
+              (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+            )[0];
+            return {
+              weightLogs: nextLogs,
+              weightKg: latest ? latest.weightKg : p.weightKg,
+            };
+          }),
         })),
 
       deleteWeightLog: (petId, logId) =>
@@ -365,11 +383,60 @@ export const usePetStore = create<PetStore>()(
             symptoms: (p.symptoms ?? []).filter((s) => s.id !== symptomId),
           })),
         })),
+
+      addInsurancePolicy: (policyData) =>
+        set((state) => ({
+          insurancePolicies: [
+            ...(state.insurancePolicies ?? []),
+            { ...policyData, id: generateId() },
+          ],
+        })),
+
+      updateInsurancePolicy: (policyId, updates) =>
+        set((state) => ({
+          insurancePolicies: (state.insurancePolicies ?? []).map((pol) =>
+            pol.id === policyId ? { ...pol, ...updates } : pol
+          ),
+        })),
+
+      deleteInsurancePolicy: (policyId) =>
+        set((state) => ({
+          insurancePolicies: (state.insurancePolicies ?? []).filter((pol) => pol.id !== policyId),
+        })),
+
+      addVetClinic: (clinicData) =>
+        set((state) => ({
+          savedVetClinics: [
+            ...(state.savedVetClinics ?? []),
+            { ...clinicData, id: generateId() },
+          ],
+        })),
+
+      updateVetClinic: (clinicId, updates) =>
+        set((state) => ({
+          savedVetClinics: (state.savedVetClinics ?? []).map((c) =>
+            c.id === clinicId ? { ...c, ...updates } : c
+          ),
+        })),
+
+      deleteVetClinic: (clinicId) =>
+        set((state) => ({
+          savedVetClinics: (state.savedVetClinics ?? []).filter((c) => c.id !== clinicId),
+        })),
+
+      importPets: (importedPets) =>
+        set({
+          pets: importedPets,
+        }),
     }),
     {
       name: 'petcare-storage',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({ pets: state.pets }),
+      partialize: (state) => ({
+        pets: state.pets,
+        insurancePolicies: state.insurancePolicies,
+        savedVetClinics: state.savedVetClinics,
+      }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },

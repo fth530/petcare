@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Alert, Modal } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { format, parseISO, startOfMonth, endOfMonth, startOfYear } from 'date-fns';
+import { format, parseISO, startOfMonth, startOfYear } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Typography } from '../components/Typography';
@@ -18,7 +18,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Budget'>;
 type Category = Expense['category'];
 
 const CAT_ICONS: Record<Category, string> = {
-  vet: 'medical-outline', food: 'restaurant-outline', medicine: 'pill-outline',
+  vet: 'medical-outline', food: 'restaurant-outline', medicine: 'medkit-outline',
   grooming: 'cut-outline', accessories: 'bag-outline', other: 'ellipse-outline',
 };
 

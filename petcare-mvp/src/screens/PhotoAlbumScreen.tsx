@@ -4,7 +4,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Typography } from '../components/Typography';
@@ -149,15 +149,33 @@ export const PhotoAlbumScreen: React.FC<Props> = ({ route }) => {
             <Image source={{ uri: selectedPhoto }} style={styles.viewerImage} resizeMode="contain" />
           )}
           {selectedPhoto && (
-            <Pressable
-              style={styles.viewerShare}
-              onPress={() => handleShare(selectedPhoto)}
-              accessibilityRole="button"
-              accessibilityLabel="Share photo"
-            >
-              <Ionicons name="share-outline" size={24} color="#fff" />
-              <Typography style={{ color: '#fff', marginLeft: 6 }}>Share</Typography>
-            </Pressable>
+            <View style={styles.viewerActions}>
+              <Pressable
+                style={styles.viewerActionBtn}
+                onPress={() => handleShare(selectedPhoto)}
+                accessibilityRole="button"
+                accessibilityLabel={t('shareProfile')}
+              >
+                <Ionicons name="share-outline" size={22} color="#fff" />
+                <Typography style={{ color: '#fff', marginLeft: 6 }}>{t('shareProfile')}</Typography>
+              </Pressable>
+              {selectedPhotoId && (
+                <Pressable
+                  style={[styles.viewerActionBtn, { backgroundColor: 'rgba(239,68,68,0.6)' }]}
+                  onPress={() => {
+                    const id = selectedPhotoId;
+                    setSelectedPhoto(null);
+                    setSelectedPhotoId(null);
+                    handleDelete(id);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('delete')}
+                >
+                  <Ionicons name="trash-outline" size={22} color="#fff" />
+                  <Typography style={{ color: '#fff', marginLeft: 6 }}>{t('delete')}</Typography>
+                </Pressable>
+              )}
+            </View>
           )}
         </View>
       </Modal>
@@ -182,8 +200,14 @@ const styles = StyleSheet.create({
   viewerOverlay: { flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center' },
   viewerClose: { position: 'absolute', top: 48, right: 16, zIndex: 10 },
   viewerImage: { width: '100%', height: '80%' },
-  viewerShare: {
-    position: 'absolute', bottom: 48,
+  viewerActions: {
+    position: 'absolute',
+    bottom: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  viewerActionBtn: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.2)',
     paddingHorizontal: 20, paddingVertical: 10,

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Animated, StyleSheet, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface AvatarProps {
   uri?: string;
@@ -11,20 +11,29 @@ interface AvatarProps {
 }
 
 export const Avatar: React.FC<AvatarProps> = React.memo(({ uri, size = 64, style, testID }) => {
+  const { colors } = useTheme();
   const [error, setError] = useState(false);
   const opacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    setError(false);
+  }, [uri]);
 
   useEffect(() => {
     if (uri && !error) {
       opacity.setValue(0);
       Animated.timing(opacity, { toValue: 1, duration: 500, useNativeDriver: true }).start();
     }
-  }, [uri, error]);
+  }, [uri, error, opacity]);
 
   return (
     <View
       testID={testID}
-      style={[styles.container, { width: size, height: size, borderRadius: size / 2 }, style]}
+      style={[
+        styles.container,
+        { backgroundColor: colors.neutral[200], width: size, height: size, borderRadius: size / 2 },
+        style,
+      ]}
     >
       {uri && !error ? (
         <Animated.Image
@@ -47,7 +56,6 @@ Avatar.displayName = 'Avatar';
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.neutral[200],
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

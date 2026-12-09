@@ -9,7 +9,6 @@ import { Pet } from '../types/PetCare';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { ProgressBar } from '../components/ProgressBar';
-import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 

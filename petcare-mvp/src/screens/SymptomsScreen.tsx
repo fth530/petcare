@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import {
-  View, StyleSheet, ScrollView, Pressable, Modal, Alert,
+  View, StyleSheet, ScrollView, Pressable, Modal, Alert, Image,
   TextInput as RNTextInput,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { format, parseISO } from 'date-fns';
+import * as ImagePicker from 'expo-image-picker';
+import { parseISO, subDays } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Symptom } from '../types/PetCare';
@@ -15,6 +16,13 @@ import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { formatLocalizedDate } from '../utils/dateUtils';
+import { exportVetVisitReportAsPDF } from '../services/PDFService';
+import {
+  isGeminiConfigured,
+  getGeminiSymptomTriage,
+  SymptomTriageResult,
+} from '../services/GeminiService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Symptoms'>;
 
@@ -32,17 +40,97 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
   const addSymptom = usePetStore((s) => s.addSymptom);
   const deleteSymptom = usePetStore((s) => s.deleteSymptom);
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [description, setDescription] = useState('');
   const [selectedSeverity, setSelectedSeverity] = useState<Severity>('mild');
   const [notes, setNotes] = useState('');
+  const [photoUri, setPhotoUri] = useState('');
+  const [exportingReport, setExportingReport] = useState(false);
+  const [triageLoading, setTriageLoading] = useState(false);
+  const [triageResult, setTriageResult] = useState<SymptomTriageResult | null>(null);
+
+  const severityLabels: Record<Severity, string> = useMemo(
+    () => ({
+      mild: t('sevMild'),
+      moderate: t('sevModerate'),
+      severe: t('sevSevere'),
+    }),
+    [t]
+  );
+
+  const analysisSummary = useMemo(() => {
+    const symptoms = pet?.symptoms ?? [];
+    const now = new Date();
+    const recent30 = symptoms.filter((s) => parseISO(s.date) >= subDays(now, 30));
+    const recent7 = recent30.filter((s) => parseISO(s.date) >= subDays(now, 7));
+    const severeRecent = recent7.filter((s) => s.severity === 'severe');
+    const moderateRecent = recent30.filter((s) => s.severity === 'moderate');
+
+    if (severeRecent.length > 0) {
+      return {
+        isUrgent: true,
+        message: `⚠️ ${severeRecent.length} ${t('sevSevere').toLowerCase()} symptom(s) logged in the last 7 days (${severeRecent[0].description}). Please consult your veterinarian promptly.`,
+      };
+    }
+    if (recent7.length >= 3 || moderateRecent.length >= 3) {
+      return {
+        isUrgent: false,
+        message: `ℹ️ ${recent30.length} symptoms logged in the last 30 days. Monitor closely and share this log with your vet at the next visit.`,
+      };
+    }
+    return {
+      isUrgent: false,
+      message: t('noConcerningPatterns'),
+    };
+  }, [pet?.symptoms, t]);
 
   const sortedSymptoms = useMemo(() =>
     [...(pet?.symptoms ?? [])].sort((a, b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()),
     [pet?.symptoms]
   );
+
+  const handlePickPhoto = useCallback(async () => {
+    const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!granted) {
+      Alert.alert(t('permissionNeeded'), t('photoPermissionMsg'));
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (!result.canceled && result.assets[0]) {
+      setPhotoUri(result.assets[0].uri);
+    }
+  }, [t]);
+
+  const handleExportReport = useCallback(async () => {
+    if (!pet) return;
+    setExportingReport(true);
+    try {
+      await exportVetVisitReportAsPDF(pet);
+    } catch {
+      Alert.alert(t('errorTitle'), t('pdfExportError'));
+    } finally {
+      setExportingReport(false);
+    }
+  }, [pet, t]);
+
+  const handleRunAITriage = useCallback(async () => {
+    if (!pet) return;
+    if (!isGeminiConfigured()) {
+      Alert.alert('Gemini AI Triage', 'Add EXPO_PUBLIC_GEMINI_API_KEY to .env to enable live Gemini symptom triage.');
+      return;
+    }
+    setTriageLoading(true);
+    try {
+      const result = await getGeminiSymptomTriage(pet, language);
+      setTriageResult(result);
+    } catch {
+      Alert.alert(t('errorTitle'), 'Could not run AI triage. Please try again.');
+    } finally {
+      setTriageLoading(false);
+    }
+  }, [pet, language, t]);
 
   const handleAddSymptom = useCallback(() => {
     const desc = description.trim();
@@ -51,13 +139,15 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
       date: new Date().toISOString(),
       description: desc,
       severity: selectedSeverity,
+      photoUri: photoUri || undefined,
       notes: notes.trim() || undefined,
     });
     setDescription('');
     setNotes('');
+    setPhotoUri('');
     setSelectedSeverity('mild');
     setModalVisible(false);
-  }, [description, selectedSeverity, notes, petId, addSymptom]);
+  }, [description, selectedSeverity, photoUri, notes, petId, addSymptom]);
 
   const handleDelete = useCallback((symptomId: string) => {
     Alert.alert(t('delete'), t('deleteSymptom'), [
@@ -89,13 +179,13 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
                     <View>
                       <Typography style={{ fontWeight: '600', color: colors.text }}>{symptom.description}</Typography>
                       <Typography variant="caption" style={{ color: colors.subtext }}>
-                        {format(parseISO(symptom.date), 'MMM d, yyyy · h:mm a')}
+                        {formatLocalizedDate(symptom.date, 'MMM d, yyyy · HH:mm', language)}
                       </Typography>
                     </View>
                   </View>
                   <View style={styles.symptomRight}>
                     <View style={[styles.severityBadge, { backgroundColor: sevCfg.color + '22' }]}>
-                      <Typography style={{ fontSize: 12, fontWeight: '600', color: sevCfg.color }}>{sevCfg.label}</Typography>
+                      <Typography style={{ fontSize: 12, fontWeight: '600', color: sevCfg.color }}>{severityLabels[symptom.severity]}</Typography>
                     </View>
                     <Pressable onPress={() => handleDelete(symptom.id)} accessibilityRole="button" style={{ padding: 4, marginLeft: 8 }}>
                       <Ionicons name="trash-outline" size={16} color={colors.error} />
@@ -107,24 +197,81 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
                     {symptom.notes}
                   </Typography>
                 ) : null}
+                {symptom.photoUri ? (
+                  <Image source={{ uri: symptom.photoUri }} style={styles.symptomPhoto} resizeMode="cover" />
+                ) : null}
               </Card>
             );
           })
         )}
 
-        {/* AI Analysis placeholder */}
-        <Card style={[styles.aiCard, { backgroundColor: colors.primary[100], borderColor: colors.primary[500] }]}>
+        {/* Smart Pattern Analysis */}
+        <Card
+          style={[
+            styles.aiCard,
+            {
+              backgroundColor: analysisSummary.isUrgent ? `${colors.error}18` : colors.primary[100],
+              borderColor: analysisSummary.isUrgent ? colors.error : colors.primary[500],
+            },
+          ]}
+        >
           <View style={styles.aiHeader}>
-            <Ionicons name="sparkles-outline" size={20} color={colors.primary[500]} />
-            <Typography style={{ fontWeight: '700', color: colors.primary[700], marginLeft: 8 }}>{t('aiAnalysis')}</Typography>
+            <Ionicons
+              name={analysisSummary.isUrgent ? 'warning-outline' : 'sparkles-outline'}
+              size={20}
+              color={analysisSummary.isUrgent ? colors.error : colors.primary[500]}
+            />
+            <Typography
+              style={{
+                fontWeight: '700',
+                color: analysisSummary.isUrgent ? colors.error : colors.primary[700],
+                marginLeft: 8,
+              }}
+            >
+              {t('aiAnalysis')}
+            </Typography>
           </View>
-          <Typography style={{ color: colors.primary[700], marginTop: 6, lineHeight: 20 }}>
-            {t('noConcerningPatterns')}
+          <Typography
+            style={{
+              color: analysisSummary.isUrgent ? colors.error : colors.primary[700],
+              marginTop: 6,
+              lineHeight: 20,
+            }}
+          >
+            {triageResult ? triageResult.summary : analysisSummary.message}
           </Typography>
-          <Typography variant="caption" style={{ color: colors.subtext, marginTop: 6 }}>
-            {t('aiSymptomNote')}
+          {triageResult && triageResult.vetQuestions.length > 0 && (
+            <View style={{ marginTop: 10 }}>
+              <Typography style={{ fontWeight: '700', color: colors.text, fontSize: 12 }}>
+                Questions for your Vet:
+              </Typography>
+              {triageResult.vetQuestions.map((q, idx) => (
+                <Typography key={idx} variant="caption" style={{ color: colors.subtext, marginTop: 2 }}>
+                  • {q}
+                </Typography>
+              ))}
+            </View>
+          )}
+          <Button
+            title={triageLoading ? t('aiLoading') : 'Run Gemini AI Triage'}
+            variant="secondary"
+            onPress={handleRunAITriage}
+            disabled={triageLoading}
+            style={{ marginTop: 12, paddingVertical: 10 }}
+            accessibilityLabel="Run Gemini AI Symptom Triage"
+          />
+          <Typography variant="caption" style={{ color: colors.subtext, marginTop: 8 }}>
+            * Informational only — always consult a licensed veterinarian.
           </Typography>
         </Card>
+
+        <Button
+          title={exportingReport ? t('generatingPdf') : t('vetVisitReport')}
+          variant="secondary"
+          onPress={handleExportReport}
+          style={{ marginTop: 12 }}
+          accessibilityLabel={t('vetVisitReport')}
+        />
 
         <View style={{ height: 80 }} />
       </ScrollView>
@@ -197,6 +344,30 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
               accessibilityLabel={t('notes')}
             />
 
+            <Typography variant="caption" style={{ color: colors.subtext, marginBottom: 6, marginTop: 12 }}>
+              {t('addPhoto')} (optional)
+            </Typography>
+            {photoUri ? (
+              <View style={styles.photoPreviewRow}>
+                <Image source={{ uri: photoUri }} style={styles.photoPreview} resizeMode="cover" />
+                <Pressable onPress={() => setPhotoUri('')} style={[styles.removePhotoBtn, { backgroundColor: colors.error }]} accessibilityRole="button" accessibilityLabel={t('delete')}>
+                  <Ionicons name="close" size={16} color="#fff" />
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                onPress={handlePickPhoto}
+                style={[styles.photoPickerBtn, { borderColor: colors.border, backgroundColor: colors.background }]}
+                accessibilityRole="button"
+                accessibilityLabel={t('addPhoto')}
+              >
+                <Ionicons name="camera-outline" size={20} color={colors.primary[500]} />
+                <Typography style={{ color: colors.primary[500], marginLeft: 8, fontSize: 14 }}>
+                  {t('addPhoto')}
+                </Typography>
+              </Pressable>
+            )}
+
             <View style={styles.modalActions}>
               <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => setModalVisible(false)} />
               <View style={{ width: 12 }} />
@@ -249,4 +420,26 @@ const styles = StyleSheet.create({
   },
   modalActions: { flexDirection: 'row', marginTop: 16 },
   actionBtn: { flex: 1 },
+  symptomPhoto: { width: '100%', height: 140, borderRadius: 8, marginTop: 10 },
+  photoPickerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: styling.borderRadius,
+  },
+  photoPreviewRow: { position: 'relative', width: 96, height: 96 },
+  photoPreview: { width: 96, height: 96, borderRadius: 8 },
+  removePhotoBtn: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

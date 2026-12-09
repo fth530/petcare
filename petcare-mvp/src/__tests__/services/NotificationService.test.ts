@@ -4,6 +4,8 @@ import {
   scheduleVaccineReminders,
   scheduleBirthdayReminders,
   scheduleDailyFeedingReminder,
+  cancelDailyFeedingReminder,
+  cancelRemindersByPrefix,
   cancelAllReminders,
 } from '../../services/NotificationService';
 import { Pet } from '../../types/PetCare';
@@ -63,9 +65,14 @@ describe('NotificationService', () => {
   });
 
   describe('scheduleVaccineReminders', () => {
-    it('cancels all previous notifications before scheduling', async () => {
+    it('cancels only previous vaccine notifications before scheduling', async () => {
+      (Notifications.getAllScheduledNotificationsAsync as jest.Mock).mockResolvedValueOnce([
+        { identifier: 'vaccine-p1-e1' },
+        { identifier: 'daily-feeding' },
+      ]);
       await scheduleVaccineReminders([]);
-      expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+      expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('vaccine-p1-e1');
+      expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalledWith('daily-feeding');
     });
 
     it('schedules notification for future vaccine', async () => {
@@ -132,6 +139,23 @@ describe('NotificationService', () => {
     it('cancels all scheduled notifications', async () => {
       await cancelAllReminders();
       expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('scoped cancellation', () => {
+    it('cancelDailyFeedingReminder cancels only daily-feeding', async () => {
+      await cancelDailyFeedingReminder();
+      expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('daily-feeding');
+    });
+
+    it('cancelRemindersByPrefix cancels matching identifiers only', async () => {
+      (Notifications.getAllScheduledNotificationsAsync as jest.Mock).mockResolvedValueOnce([
+        { identifier: 'birthday-p1' },
+        { identifier: 'vaccine-p1-e1' },
+      ]);
+      await cancelRemindersByPrefix('birthday-');
+      expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('birthday-p1');
+      expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalledWith('vaccine-p1-e1');
     });
   });
 });

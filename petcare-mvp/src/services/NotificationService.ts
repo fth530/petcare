@@ -13,6 +13,7 @@ function getNotifications() {
   if (isExpoGo) return null;
   if (!N) {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       N = require('expo-notifications');
       N.setNotificationHandler({
         handleNotification: async () => ({
@@ -43,18 +44,38 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 }
 
+export async function cancelRemindersByPrefix(prefix: string): Promise<void> {
+  const Notifications = getNotifications();
+  if (!Notifications) return;
+  try {
+    if (typeof Notifications.getAllScheduledNotificationsAsync === 'function') {
+      const all = (await Notifications.getAllScheduledNotificationsAsync()) as Array<{ identifier: string }>;
+      for (const item of all) {
+        if (item.identifier?.startsWith(prefix)) {
+          await Notifications.cancelScheduledNotificationAsync(item.identifier).catch(() => {});
+        }
+      }
+    }
+  } catch {
+    // Ignore cancellation errors on unsupported environments
+  }
+}
+
 export async function scheduleVaccineReminders(pets: Pet[]): Promise<void> {
   const Notifications = getNotifications();
   if (!Notifications) return;
   try {
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    await cancelRemindersByPrefix('vaccine-');
     for (const pet of pets) {
       for (const event of pet.healthEvents) {
         if (event.type === 'vaccine' && event.nextDueDate) {
           const due = parseISO(event.nextDueDate);
           const reminder = subDays(due, 3);
           if (isFuture(reminder)) {
+            const identifier = `vaccine-${pet.id}-${event.id}`;
+            await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {});
             await Notifications.scheduleNotificationAsync({
+              identifier,
               content: {
                 title: `🐾 ${pet.name} — Vaccine Due Soon`,
                 body: `${event.title} is due in 3 days`,
@@ -66,7 +87,9 @@ export async function scheduleVaccineReminders(pets: Pet[]): Promise<void> {
         }
       }
     }
-  } catch {}
+  } catch {
+    // Ignore scheduling errors
+  }
 }
 
 export async function scheduleDailyFeedingReminder(hour: number, minute: number): Promise<void> {
@@ -83,7 +106,19 @@ export async function scheduleDailyFeedingReminder(hour: number, minute: number)
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute },
     });
-  } catch {}
+  } catch {
+    // Ignore scheduling errors
+  }
+}
+
+export async function cancelDailyFeedingReminder(): Promise<void> {
+  const Notifications = getNotifications();
+  if (!Notifications) return;
+  try {
+    await Notifications.cancelScheduledNotificationAsync('daily-feeding').catch(() => {});
+  } catch {
+    // Ignore cancellation errors
+  }
 }
 
 export async function cancelAllReminders(): Promise<void> {
@@ -91,20 +126,26 @@ export async function cancelAllReminders(): Promise<void> {
   if (!Notifications) return;
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-  } catch {}
+  } catch {
+    // Ignore cancellation errors
+  }
 }
 
 export async function scheduleBirthdayReminders(pets: Pet[]): Promise<void> {
   const Notifications = getNotifications();
   if (!Notifications) return;
   try {
+    await cancelRemindersByPrefix('birthday-');
     for (const pet of pets) {
       if (!pet.dateOfBirth) continue;
       const dob = parseISO(pet.dateOfBirth);
       const now = new Date();
       let nextBirthday = new Date(now.getFullYear(), dob.getMonth(), dob.getDate());
       if (nextBirthday <= now) nextBirthday = new Date(now.getFullYear() + 1, dob.getMonth(), dob.getDate());
+      const identifier = `birthday-${pet.id}`;
+      await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {});
       await Notifications.scheduleNotificationAsync({
+        identifier,
         content: {
           title: `🎂 Happy Birthday, ${pet.name}!`,
           body: `Today is ${pet.name}'s birthday! Give them extra love!`,
@@ -113,5 +154,7 @@ export async function scheduleBirthdayReminders(pets: Pet[]): Promise<void> {
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: nextBirthday },
       });
     }
-  } catch {}
+  } catch {
+    // Ignore scheduling errors
+  }
 }

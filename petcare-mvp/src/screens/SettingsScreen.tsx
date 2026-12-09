@@ -1,21 +1,24 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { View, StyleSheet, ScrollView, Switch, Pressable, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { useOnboardingStore } from '../store/onboardingStore';
+import { useSettingsStore } from '../store/settingsStore';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation, Language } from '../i18n';
-import { exportPetsAsJSON } from '../services/ExportService';
+import { exportPetsAsJSON, importPetsFromJSON } from '../services/ExportService';
 import {
   requestNotificationPermission,
   scheduleVaccineReminders,
   scheduleDailyFeedingReminder,
+  cancelDailyFeedingReminder,
+  cancelRemindersByPrefix,
   cancelAllReminders,
   scheduleBirthdayReminders,
 } from '../services/NotificationService';
@@ -31,46 +34,94 @@ const LANG_LABELS: Record<Language, string> = {
   fr: '🇫🇷 Français',
   ja: '🇯🇵 日本語',
   it: '🇮🇹 Italiano',
+  ko: '🇰🇷 한국어',
+  nl: '🇳🇱 Nederlands',
+  'zh-CN': '🇨🇳 简体中文',
+  ar: '🇸🇦 العربية',
+  pl: '🇵🇱 Polski',
+  ru: '🇷🇺 Русский',
 };
 
-export const SettingsScreen: React.FC<Props> = () => {
+export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const pets = usePetStore((s) => s.pets);
+  const importPets = usePetStore((s) => s.importPets);
   const { colors, isDark, toggleTheme } = useTheme();
   const { t, language, setLanguage } = useTranslation();
   const resetOnboarding = useOnboardingStore((s) => s.resetOnboarding);
-  const [notifsEnabled, setNotifsEnabled] = useState(false);
-  const [feedingEnabled, setFeedingEnabled] = useState(false);
-  const [vaccineEnabled, setVaccineEnabled] = useState(false);
-  const [birthdayEnabled, setBirthdayEnabled] = useState(false);
+
+  const notifsEnabled = useSettingsStore((s) => s.notifsEnabled);
+  const feedingEnabled = useSettingsStore((s) => s.feedingEnabled);
+  const vaccineEnabled = useSettingsStore((s) => s.vaccineEnabled);
+  const birthdayEnabled = useSettingsStore((s) => s.birthdayEnabled);
+  const setNotifsEnabled = useSettingsStore((s) => s.setNotifsEnabled);
+  const setFeedingEnabled = useSettingsStore((s) => s.setFeedingEnabled);
+  const setVaccineEnabled = useSettingsStore((s) => s.setVaccineEnabled);
+  const setBirthdayEnabled = useSettingsStore((s) => s.setBirthdayEnabled);
+  const resetNotificationSettings = useSettingsStore((s) => s.resetNotificationSettings);
 
   const toggleNotifs = async (val: boolean) => {
     if (val) {
       const granted = await requestNotificationPermission();
-      if (!granted) { Alert.alert(t('permissionNeeded'), t('enableNotificationsMsg')); return; }
+      if (!granted) {
+        Alert.alert(t('permissionNeeded'), t('enableNotificationsMsg'));
+        return;
+      }
     }
     setNotifsEnabled(val);
-    if (!val) { setFeedingEnabled(false); setVaccineEnabled(false); await cancelAllReminders(); }
+    if (!val) {
+      resetNotificationSettings();
+      await cancelAllReminders();
+    }
   };
 
   const toggleFeeding = async (val: boolean) => {
     setFeedingEnabled(val);
-    if (val) { await scheduleDailyFeedingReminder(8, 0); Alert.alert(t('notifScheduled'), t('feedingReminderSetMsg')); }
-    else await cancelAllReminders();
+    if (val) {
+      await scheduleDailyFeedingReminder(8, 0);
+      Alert.alert(t('notifScheduled'), t('feedingReminderSetMsg'));
+    } else {
+      await cancelDailyFeedingReminder();
+    }
   };
 
   const toggleVaccine = async (val: boolean) => {
     setVaccineEnabled(val);
-    if (val) { await scheduleVaccineReminders(pets); Alert.alert(t('notifScheduled'), t('vaccineRemindersMsg')); }
+    if (val) {
+      await scheduleVaccineReminders(pets);
+      Alert.alert(t('notifScheduled'), t('vaccineRemindersMsg'));
+    } else {
+      await cancelRemindersByPrefix('vaccine-');
+    }
   };
 
   const toggleBirthday = async (val: boolean) => {
     setBirthdayEnabled(val);
-    if (val) { await scheduleBirthdayReminders(pets); Alert.alert(t('notifScheduled'), 'Birthday reminders scheduled!'); }
+    if (val) {
+      await scheduleBirthdayReminders(pets);
+      Alert.alert(t('notifScheduled'), t('birthdayRemindersMsg'));
+    } else {
+      await cancelRemindersByPrefix('birthday-');
+    }
   };
 
   const handleExport = async () => {
     try {
       await exportPetsAsJSON(pets);
+      Alert.alert(t('exportData'), t('exportSuccess'));
+    } catch {
+      Alert.alert(t('errorTitle'), t('exportError'));
+    }
+  };
+
+  const handleImport = async () => {
+    try {
+      const imported = await importPetsFromJSON();
+      if (!imported || imported.length === 0) {
+        Alert.alert(t('errorTitle'), t('exportError'));
+        return;
+      }
+      importPets(imported);
+      Alert.alert(t('importData'), t('importSuccess'));
     } catch {
       Alert.alert(t('errorTitle'), t('exportError'));
     }
@@ -79,7 +130,11 @@ export const SettingsScreen: React.FC<Props> = () => {
   const handleClearData = () => {
     Alert.alert(t('clearData'), t('clearDataConfirm'), [
       { text: t('cancel'), style: 'cancel' },
-      { text: t('delete'), style: 'destructive', onPress: () => usePetStore.setState({ pets: [] }) },
+      {
+        text: t('delete'),
+        style: 'destructive',
+        onPress: () => usePetStore.setState({ pets: [], insurancePolicies: [], savedVetClinics: [] }),
+      },
     ]);
   };
 
@@ -87,8 +142,11 @@ export const SettingsScreen: React.FC<Props> = () => {
     Alert.alert(t('resetApp'), t('resetAppConfirm'), [
       { text: t('cancel'), style: 'cancel' },
       {
-        text: t('delete'), style: 'destructive', onPress: () => {
-          usePetStore.setState({ pets: [] });
+        text: t('delete'),
+        style: 'destructive',
+        onPress: () => {
+          usePetStore.setState({ pets: [], insurancePolicies: [], savedVetClinics: [] });
+          resetNotificationSettings();
           resetOnboarding();
         },
       },
@@ -152,10 +210,31 @@ export const SettingsScreen: React.FC<Props> = () => {
         )}
       </Card>
 
+      {/* Family & Cloud Sync */}
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>
+        {t('familySync').toUpperCase()}
+      </Typography>
+      <Card style={[styles.card, { backgroundColor: colors.card }]}>
+        <Pressable
+          onPress={() => navigation.navigate('FamilySync')}
+          style={[styles.row, { borderBottomWidth: 0 }]}
+          accessibilityRole="button"
+          accessibilityLabel={t('familySync')}
+        >
+          <View style={styles.rowLeft}>
+            <Ionicons name="people-outline" size={20} color={colors.primary[500]} style={{ marginRight: 12 }} />
+            <Typography style={{ color: colors.text }}>{t('familySync')}</Typography>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.subtext} />
+        </Pressable>
+      </Card>
+
       {/* Data & Backup */}
       <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('dataBackup').toUpperCase()}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Button title={t('exportData')} variant="secondary" onPress={handleExport} style={styles.dataBtn} accessibilityLabel={t('exportData')} />
+        <View style={{ height: 12 }} />
+        <Button title={t('importData')} variant="secondary" onPress={handleImport} style={styles.dataBtn} accessibilityLabel={t('importData')} />
         <View style={{ height: 12 }} />
         <Button title={t('clearData')} variant="danger" onPress={handleClearData} style={styles.dataBtn} accessibilityLabel={t('clearData')} />
         <View style={{ height: 12 }} />

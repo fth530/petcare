@@ -33,7 +33,7 @@ export const WeightHistoryScreen: React.FC<Props> = ({ route }) => {
     [pet?.weightLogs]);
 
   const chartData = useMemo(() =>
-    sortedLogs.map((l, i) => ({
+    sortedLogs.map((l) => ({
       x: parseISO(l.date).getTime(),
       y: l.weightKg,
       label: format(parseISO(l.date), 'MMM d'),
@@ -49,7 +49,7 @@ export const WeightHistoryScreen: React.FC<Props> = ({ route }) => {
   };
 
   const handleDelete = (logId: string, kg: number) => {
-    Alert.alert('Delete', `Remove ${kg} kg entry?`, [
+    Alert.alert(t('delete'), `${kg} kg?`, [
       { text: t('cancel'), style: 'cancel' },
       { text: t('delete'), style: 'destructive', onPress: () => deleteWeightLog(petId, logId) },
     ]);

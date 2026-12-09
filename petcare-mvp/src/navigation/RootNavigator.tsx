@@ -1,5 +1,4 @@
 import React from 'react';
-import { View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { NavigationContainer } from '@react-navigation/native';
 import { PetListScreen } from '../screens/PetListScreen';
@@ -23,8 +22,12 @@ import { NutritionScreen } from '../screens/NutritionScreen';
 import { CompareScreen } from '../screens/CompareScreen';
 import { AIAdviceScreen } from '../screens/AIAdviceScreen';
 import { SymptomsScreen } from '../screens/SymptomsScreen';
+import { ToxicGuideScreen } from '../screens/ToxicGuideScreen';
+import { LostPetPosterScreen } from '../screens/LostPetPosterScreen';
+import { FamilySyncScreen } from '../screens/FamilySyncScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { useTheme } from '../context/ThemeContext';
+import { useTranslation } from '../i18n';
 import { useOnboardingStore } from '../store/onboardingStore';
 
 export type RootStackParamList = {
@@ -50,6 +53,9 @@ export type RootStackParamList = {
   Compare: undefined;
   AIAdvice: { petId: string };
   Symptoms: { petId: string };
+  ToxicGuide: { petId?: string };
+  LostPetPoster: { petId: string };
+  FamilySync: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -67,6 +73,7 @@ const linking = {
 
 export const RootNavigator = () => {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const hasCompletedOnboarding = useOnboardingStore((s) => s.hasCompletedOnboarding);
 
   const mainScreenOptions = {
@@ -98,7 +105,7 @@ export const RootNavigator = () => {
             <Stack.Screen
               name="PetList"
               component={PetListScreen}
-              options={{ ...mainScreenOptions, title: 'My Pets' }}
+              options={{ ...mainScreenOptions, title: t('myPets') }}
             />
             <Stack.Screen
               name="PetProfile"
@@ -110,7 +117,7 @@ export const RootNavigator = () => {
               component={AddEditPetScreen}
               options={({ route }) => ({
                 ...mainScreenOptions,
-                title: route.params?.petId ? 'Edit Pet' : 'Add New Pet',
+                title: route.params?.petId ? t('editPet') : t('addPet'),
               })}
             />
             <Stack.Screen
@@ -118,93 +125,108 @@ export const RootNavigator = () => {
               component={AddEditHealthEventScreen}
               options={({ route }) => ({
                 ...mainScreenOptions,
-                title: route.params?.eventId ? 'Edit Event' : 'Add Health Event',
+                title: route.params?.eventId ? t('editEvent') : t('addHealthEvent'),
               })}
             />
             <Stack.Screen
               name="WeightHistory"
               component={WeightHistoryScreen}
-              options={{ ...mainScreenOptions, title: 'Weight History' }}
+              options={{ ...mainScreenOptions, title: t('weightHistory') }}
             />
             <Stack.Screen
               name="Statistics"
               component={StatisticsScreen}
-              options={{ ...mainScreenOptions, title: 'Statistics' }}
+              options={{ ...mainScreenOptions, title: t('statistics') }}
             />
             <Stack.Screen
               name="Grooming"
               component={GroomingScreen}
-              options={{ ...mainScreenOptions, title: 'Grooming Log' }}
+              options={{ ...mainScreenOptions, title: t('grooming') }}
             />
             <Stack.Screen
               name="Settings"
               component={SettingsScreen}
-              options={{ ...mainScreenOptions, title: 'Settings' }}
+              options={{ ...mainScreenOptions, title: t('settings') }}
             />
             <Stack.Screen
               name="Calendar"
               component={CalendarScreen}
-              options={{ ...mainScreenOptions, title: 'Health Calendar' }}
+              options={{ ...mainScreenOptions, title: t('healthCalendar') }}
             />
             <Stack.Screen
               name="Medications"
               component={MedicationsScreen}
-              options={{ ...mainScreenOptions, title: 'Medications' }}
+              options={{ ...mainScreenOptions, title: t('medications') }}
             />
             <Stack.Screen
               name="ActivityLog"
               component={ActivityLogScreen}
-              options={{ ...mainScreenOptions, title: 'Activity Log' }}
+              options={{ ...mainScreenOptions, title: t('activities') }}
             />
             <Stack.Screen
               name="Budget"
               component={BudgetScreen}
-              options={{ ...mainScreenOptions, title: 'Budget Tracker' }}
+              options={{ ...mainScreenOptions, title: t('budget') }}
             />
             <Stack.Screen
               name="PhotoAlbum"
               component={PhotoAlbumScreen}
-              options={{ ...mainScreenOptions, title: 'Photo Album' }}
+              options={{ ...mainScreenOptions, title: t('photos') }}
             />
             <Stack.Screen
               name="PetPassport"
               component={PetPassportScreen}
-              options={{ ...mainScreenOptions, title: 'Pet Passport' }}
+              options={{ ...mainScreenOptions, title: t('petPassport') }}
             />
             <Stack.Screen
               name="VetMap"
               component={VetMapScreen}
-              options={{ ...mainScreenOptions, title: 'Vet Clinics' }}
+              options={{ ...mainScreenOptions, title: t('vetMap') }}
             />
             <Stack.Screen
               name="Insurance"
               component={InsuranceScreen}
-              options={{ ...mainScreenOptions, title: 'Insurance' }}
+              options={{ ...mainScreenOptions, title: t('insurance') }}
             />
             <Stack.Screen
               name="CareSchedule"
               component={CareScheduleScreen}
-              options={{ ...mainScreenOptions, title: 'Care Schedule' }}
+              options={{ ...mainScreenOptions, title: t('careSchedule') }}
             />
             <Stack.Screen
               name="Nutrition"
               component={NutritionScreen}
-              options={{ ...mainScreenOptions, title: 'Nutrition Analysis' }}
+              options={{ ...mainScreenOptions, title: t('nutritionAnalysis') }}
             />
             <Stack.Screen
               name="Compare"
               component={CompareScreen}
-              options={{ ...mainScreenOptions, title: 'Compare Pets' }}
+              options={{ ...mainScreenOptions, title: t('compareTitle') }}
             />
             <Stack.Screen
               name="AIAdvice"
               component={AIAdviceScreen}
-              options={{ ...mainScreenOptions, title: 'AI Advice' }}
+              options={{ ...mainScreenOptions, title: t('aiAdvice') }}
             />
             <Stack.Screen
               name="Symptoms"
               component={SymptomsScreen}
-              options={{ ...mainScreenOptions, title: 'Symptoms' }}
+              options={{ ...mainScreenOptions, title: t('symptoms') }}
+            />
+            <Stack.Screen
+              name="ToxicGuide"
+              component={ToxicGuideScreen}
+              options={{ ...mainScreenOptions, title: t('toxicGuide') }}
+            />
+            <Stack.Screen
+              name="LostPetPoster"
+              component={LostPetPosterScreen}
+              options={{ ...mainScreenOptions, title: t('lostPetPoster') }}
+            />
+            <Stack.Screen
+              name="FamilySync"
+              component={FamilySyncScreen}
+              options={{ ...mainScreenOptions, title: t('familySync') }}
             />
           </>
         )}

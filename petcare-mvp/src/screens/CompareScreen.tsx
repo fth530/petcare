@@ -8,7 +8,6 @@ import { Pet } from '../types/PetCare';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Avatar } from '../components/Avatar';
-import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { formatAge } from '../utils/dateUtils';

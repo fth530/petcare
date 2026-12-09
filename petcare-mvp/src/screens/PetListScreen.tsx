@@ -1,19 +1,30 @@
 import React, { useCallback, useMemo, useState, useRef, useEffect } from 'react';
-import { View, StyleSheet, FlatList, Pressable, ListRenderItem, TextInput, Animated } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  Pressable,
+  ListRenderItem,
+  TextInput,
+  Animated,
+} from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { addDays, differenceInDays, isAfter, parseISO } from 'date-fns';
+import * as Haptics from 'expo-haptics';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
+import { ProgressBar } from '../components/ProgressBar';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
-import * as Haptics from 'expo-haptics';
 import { Pet } from '../types/PetCare';
-import { formatAge } from '../utils/dateUtils';
+import { formatAge, formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetList'>;
 type Filter = 'all' | 'dog' | 'cat' | 'other';
@@ -21,17 +32,19 @@ type Filter = 'all' | 'dog' | 'cat' | 'other';
 const FadeInView: React.FC<{ delay: number; children: React.ReactNode }> = ({ delay, children }) => {
   const opacity = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(opacity, { toValue: 1, duration: 350, delay, useNativeDriver: true }).start();
-  }, []);
+    Animated.timing(opacity, { toValue: 1, duration: 320, delay, useNativeDriver: true }).start();
+  }, [delay, opacity]);
   return <Animated.View style={{ opacity }}>{children}</Animated.View>;
 };
 
 export const PetListScreen: React.FC<Props> = ({ navigation }) => {
-  const pets = usePetStore(state => state.pets);
-  const { colors } = useTheme();
-  const { t } = useTranslation();
+  const pets = usePetStore((state) => state.pets);
+  const { colors, isDark } = useTheme();
+  const { t, language } = useTranslation();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+
+  const today = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   React.useLayoutEffect(() => {
     navigation.setOptions({
@@ -42,25 +55,58 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
             navigation.navigate('AddEditPet', {});
           }}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, marginRight: 4 })}
+          style={({ pressed }) => [styles.headerBtn, { opacity: pressed ? 0.7 : 1, marginRight: 2 }]}
           accessibilityLabel={t('addPet')}
           accessibilityRole="button"
         >
-          <Ionicons name="add-circle-outline" size={28} color={colors.accent[500]} />
+          <Ionicons name="add-circle" size={28} color={colors.accent[500]} />
         </Pressable>
       ),
       headerLeft: () => (
         <Pressable
           onPress={() => navigation.navigate('Settings')}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, marginLeft: 4 })}
+          style={({ pressed }) => [styles.headerBtn, { opacity: pressed ? 0.7 : 1, marginRight: 12 }]}
           accessibilityLabel={t('settings')}
           accessibilityRole="button"
         >
-          <Ionicons name="settings-outline" size={24} color={colors.subtext} />
+          <Ionicons name="settings-outline" size={23} color={colors.subtext} />
         </Pressable>
       ),
     });
   }, [navigation, colors, t]);
+
+  const dashboardSummary = useMemo(() => {
+    const now = new Date();
+    let totalFoodRatio = 0;
+    let upcomingCount = 0;
+    let overdueCareCount = 0;
+
+    for (const pet of pets) {
+      const food = pet.foodLogs
+        .filter((l) => l.date.startsWith(today))
+        .reduce((s, l) => s + l.amountGrams, 0);
+      totalFoodRatio += Math.min(food / (pet.foodTargetGrams || 300), 1);
+
+      for (const ev of pet.healthEvents) {
+        const target = ev.nextDueDate ?? ev.date;
+        const d = parseISO(target);
+        if (isAfter(d, now) && differenceInDays(d, now) <= 30) {
+          upcomingCount += 1;
+        }
+      }
+
+      for (const task of pet.careTasks ?? []) {
+        if (!task.lastDone) {
+          overdueCareCount += 1;
+        } else if (differenceInDays(addDays(parseISO(task.lastDone), task.frequencyDays), now) <= 0) {
+          overdueCareCount += 1;
+        }
+      }
+    }
+
+    const avgNutritionPct = pets.length > 0 ? Math.round((totalFoodRatio / pets.length) * 100) : 0;
+    return { avgNutritionPct, upcomingCount, overdueCareCount };
+  }, [pets, today]);
 
   const filtered = useMemo(() => {
     let list = pets;
@@ -74,33 +120,141 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
     return list;
   }, [pets, filter, search]);
 
-  const renderItem: ListRenderItem<Pet> = useCallback(({ item, index }) => (
-    <FadeInView delay={index * 80}>
-      <Pressable
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-          navigation.navigate('PetProfile', { petId: item.id });
-        }}
-        style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}
-        accessibilityLabel={`${t('edit')} ${item.name}`}
-        accessibilityRole="button"
-      >
-        <Card style={[styles.petCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Avatar uri={item.avatarUri} size={64} style={styles.avatar} />
-          <View style={styles.petInfo}>
-            <Typography variant="heading" style={[styles.petName, { color: colors.text }]}>{item.name}</Typography>
-            <Typography variant="caption" style={{ color: colors.subtext }}>{item.breed}</Typography>
-            {item.dateOfBirth ? (
-              <Typography variant="caption" style={{ color: colors.subtext, marginTop: 2 }}>
-                {formatAge(item.dateOfBirth, t)}
-              </Typography>
-            ) : null}
-          </View>
-          <Ionicons name="chevron-forward" size={24} color={colors.neutral[300]} />
-        </Card>
-      </Pressable>
-    </FadeInView>
-  ), [navigation, colors, t]);
+  const renderItem: ListRenderItem<Pet> = useCallback(
+    ({ item, index }) => {
+      const foodTarget = item.foodTargetGrams || 300;
+      const waterTarget = item.waterTargetServings || 4;
+      const todaysFood = item.foodLogs
+        .filter((l) => l.date.startsWith(today))
+        .reduce((s, l) => s + l.amountGrams, 0);
+      const todaysWater = item.waterLogs
+        .filter((l) => l.date.startsWith(today))
+        .reduce((s, l) => s + l.servings, 0);
+      const foodProg = Math.min(todaysFood / foodTarget, 1);
+      const waterProg = Math.min(todaysWater / waterTarget, 1);
+
+      const now = new Date();
+      const overdueTasks = (item.careTasks ?? []).filter((task) => {
+        if (!task.lastDone) return true;
+        return differenceInDays(addDays(parseISO(task.lastDone), task.frequencyDays), now) <= 0;
+      }).length;
+
+      const nextEvent = item.healthEvents
+        .map((e) => ({ title: e.title, due: e.nextDueDate ?? e.date }))
+        .filter((e) => isAfter(parseISO(e.due), now))
+        .sort((a, b) => parseISO(a.due).getTime() - parseISO(b.due).getTime())[0];
+
+      const speciesEmoji = item.type === 'dog' ? '🐕' : item.type === 'cat' ? '🐈' : '🐾';
+
+      return (
+        <FadeInView delay={index * 70}>
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              navigation.navigate('PetProfile', { petId: item.id });
+            }}
+            style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
+            accessibilityLabel={`${t('edit')} ${item.name}`}
+            accessibilityRole="button"
+          >
+            <Card style={[styles.petCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              {/* Top Row */}
+              <View style={styles.petCardTop}>
+                <View style={styles.avatarWrap}>
+                  <Avatar
+                    uri={item.avatarUri}
+                    size={62}
+                    style={{ borderWidth: 2, borderColor: colors.primary[500] }}
+                  />
+                  <View style={[styles.speciesBadge, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Typography style={{ fontSize: 12 }}>{speciesEmoji}</Typography>
+                  </View>
+                </View>
+
+                <View style={styles.petInfo}>
+                  <View style={styles.nameRow}>
+                    <Typography variant="heading" style={[styles.petName, { color: colors.text }]}>
+                      {item.name}
+                    </Typography>
+                    <Typography style={{ color: item.gender === 'male' ? colors.primary[500] : '#EC4899', fontSize: 14, marginLeft: 6 }}>
+                      {item.gender === 'male' ? '♂' : '♀'}
+                    </Typography>
+                    {item.weightKg > 0 && (
+                      <View style={[styles.weightPill, { backgroundColor: colors.primary[100] }]}>
+                        <Typography style={{ color: colors.primary[700], fontSize: 11, fontWeight: '700' }}>
+                          {item.weightKg} kg
+                        </Typography>
+                      </View>
+                    )}
+                  </View>
+                  <Typography variant="caption" style={{ color: colors.subtext, fontSize: 13 }}>
+                    {item.breed || t(item.type)}
+                  </Typography>
+                  {item.dateOfBirth ? (
+                    <Typography variant="caption" style={{ color: colors.subtext, fontSize: 12, marginTop: 1 }}>
+                      {formatAge(item.dateOfBirth, t)}
+                    </Typography>
+                  ) : null}
+                </View>
+
+                <Ionicons name="chevron-forward" size={20} color={colors.neutral[300]} />
+              </View>
+
+              {/* Daily Nutrition Mini Bars */}
+              <View style={[styles.miniStatsBox, { backgroundColor: isDark ? 'rgba(15,23,42,0.55)' : colors.neutral[50], borderColor: colors.border }]}>
+                <View style={styles.miniBarCol}>
+                  <View style={styles.miniBarLabelRow}>
+                    <Typography variant="caption" style={{ color: colors.subtext, fontSize: 11 }}>
+                      🍖 {t('food')}
+                    </Typography>
+                    <Typography variant="caption" style={{ color: colors.text, fontSize: 11, fontWeight: '600' }}>
+                      {todaysFood}/{foodTarget}g
+                    </Typography>
+                  </View>
+                  <ProgressBar progress={foodProg} color={colors.accent[500]} style={styles.miniBar} />
+                </View>
+                <View style={{ width: 12 }} />
+                <View style={styles.miniBarCol}>
+                  <View style={styles.miniBarLabelRow}>
+                    <Typography variant="caption" style={{ color: colors.subtext, fontSize: 11 }}>
+                      💧 {t('water')}
+                    </Typography>
+                    <Typography variant="caption" style={{ color: colors.text, fontSize: 11, fontWeight: '600' }}>
+                      {todaysWater}/{waterTarget}
+                    </Typography>
+                  </View>
+                  <ProgressBar progress={waterProg} color={colors.primary[500]} style={styles.miniBar} />
+                </View>
+              </View>
+
+              {/* Status Pills */}
+              {(nextEvent || overdueTasks > 0) && (
+                <View style={styles.statusPillsRow}>
+                  {nextEvent && (
+                    <View style={[styles.statusPill, { backgroundColor: `${colors.success}1A` }]}>
+                      <Ionicons name="calendar-outline" size={12} color={colors.success} />
+                      <Typography style={{ color: colors.success, fontSize: 11, fontWeight: '600', marginLeft: 4 }} numberOfLines={1}>
+                        {nextEvent.title} · {formatLocalizedDate(nextEvent.due, 'dd MMM', language)}
+                      </Typography>
+                    </View>
+                  )}
+                  {overdueTasks > 0 && (
+                    <View style={[styles.statusPill, { backgroundColor: `${colors.warning}20` }]}>
+                      <Ionicons name="notifications-outline" size={12} color={colors.warning} />
+                      <Typography style={{ color: colors.warning, fontSize: 11, fontWeight: '700', marginLeft: 4 }}>
+                        {overdueTasks} {t('careDue')}
+                      </Typography>
+                    </View>
+                  )}
+                </View>
+              )}
+            </Card>
+          </Pressable>
+        </FadeInView>
+      );
+    },
+    [navigation, colors, isDark, t, today, language]
+  );
 
   const filters: { key: Filter; label: string }[] = [
     { key: 'all', label: t('filterAll') },
@@ -109,19 +263,104 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
     { key: 'other', label: t('other') },
   ];
 
+  const quickTools = [
+    {
+      key: 'ToxicGuide',
+      icon: 'warning-outline' as const,
+      title: t('toxicGuide'),
+      color: colors.warning,
+      onPress: () => navigation.navigate('ToxicGuide', { petId: pets[0]?.id }),
+    },
+    {
+      key: 'VetMap',
+      icon: 'map-outline' as const,
+      title: t('vetMap'),
+      color: colors.primary[500],
+      onPress: () => navigation.navigate('VetMap'),
+    },
+    {
+      key: 'Insurance',
+      icon: 'shield-checkmark-outline' as const,
+      title: t('insurance'),
+      color: colors.success,
+      onPress: () => navigation.navigate('Insurance'),
+    },
+    {
+      key: 'FamilySync',
+      icon: 'people-outline' as const,
+      title: t('familySync'),
+      color: '#8B5CF6',
+      onPress: () => navigation.navigate('FamilySync'),
+    },
+  ];
+
   if (pets.length === 0) {
     return (
       <View style={[styles.emptyContainer, { backgroundColor: colors.background }]}>
-        <Ionicons name="paw" size={120} color={colors.neutral[200]} style={styles.emptyIcon} />
-        <Typography variant="heading" style={[styles.emptyTitle, { color: colors.text }]}>{t('welcome')}</Typography>
-        <Typography variant="body" style={[styles.emptySubtitle, { color: colors.subtext }]}>{t('welcomeSubtitle')}</Typography>
-        <Button title={t('addFirstPet')} onPress={() => navigation.navigate('AddEditPet', {})} style={styles.emptyButton} accessibilityLabel={t('addFirstPet')} />
+        <View style={[styles.emptyIconCircle, { backgroundColor: colors.primary[100] }]}>
+          <Ionicons name="paw" size={64} color={colors.primary[500]} />
+        </View>
+        <Typography variant="heading" style={[styles.emptyTitle, { color: colors.text }]}>
+          {t('welcome')}
+        </Typography>
+        <Typography variant="body" style={[styles.emptySubtitle, { color: colors.subtext }]}>
+          {t('welcomeSubtitle')}
+        </Typography>
+        <Button
+          title={t('addFirstPet')}
+          onPress={() => navigation.navigate('AddEditPet', {})}
+          style={styles.emptyButton}
+          accessibilityLabel={t('addFirstPet')}
+        />
       </View>
     );
   }
 
-  return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+  const heroGradient: [string, string] = isDark
+    ? ['#1E3A8A', '#312E81']
+    : ['#F97316', '#FB923C'];
+
+  const ListHeader = (
+    <View>
+      {/* Hero Summary Card */}
+      <LinearGradient
+        colors={heroGradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.heroCard}
+      >
+        <View style={styles.heroDecor1} />
+        <View style={styles.heroDecor2} />
+        <View style={styles.heroTopRow}>
+          <View>
+            <Typography style={styles.heroDate}>
+              {formatLocalizedDate(new Date(), 'EEEE, dd MMMM', language)}
+            </Typography>
+            <Typography style={styles.heroTitle}>{t('myPets')}</Typography>
+          </View>
+          <View style={styles.heroPawCircle}>
+            <Ionicons name="paw" size={24} color="#FFFFFF" />
+          </View>
+        </View>
+
+        <View style={styles.heroStatsRow}>
+          <View style={styles.heroStatPill}>
+            <Typography style={styles.heroStatValue}>{pets.length}</Typography>
+            <Typography style={styles.heroStatLabel}>{t('myPets')}</Typography>
+          </View>
+          <View style={styles.heroStatPill}>
+            <Typography style={styles.heroStatValue}>{dashboardSummary.avgNutritionPct}%</Typography>
+            <Typography style={styles.heroStatLabel}>{t('todaysNutrition')}</Typography>
+          </View>
+          <View style={styles.heroStatPill}>
+            <Typography style={styles.heroStatValue}>
+              {dashboardSummary.upcomingCount + dashboardSummary.overdueCareCount}
+            </Typography>
+            <Typography style={styles.heroStatLabel}>{t('careSchedule')}</Typography>
+          </View>
+        </View>
+      </LinearGradient>
+
       {/* Search */}
       <View style={[styles.searchRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Ionicons name="search-outline" size={18} color={colors.subtext} style={{ marginRight: 8 }} />
@@ -140,18 +379,6 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
         )}
       </View>
 
-      {/* Compare button */}
-      {pets.length >= 2 && (
-        <Pressable
-          onPress={() => navigation.navigate('Compare')}
-          style={[styles.compareBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
-          accessibilityRole="button"
-          accessibilityLabel={t('compareTitle')}
-        >
-          <Typography style={{ color: colors.primary[500], fontWeight: '600', fontSize: 14 }}>⚖️ {t('compareTitle')}</Typography>
-        </Pressable>
-      )}
-
       {/* Filter chips */}
       <View style={styles.filterRow}>
         {filters.map(({ key, label }) => (
@@ -160,28 +387,108 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
             onPress={() => setFilter(key)}
             style={[
               styles.chip,
-              { borderColor: filter === key ? colors.primary[500] : colors.border,
-                backgroundColor: filter === key ? colors.primary[100] : colors.card },
+              {
+                borderColor: filter === key ? colors.primary[500] : colors.border,
+                backgroundColor: filter === key ? colors.primary[100] : colors.card,
+              },
             ]}
             accessibilityRole="button"
             accessibilityLabel={label}
           >
-            <Typography style={{ fontSize: 13, color: filter === key ? colors.primary[700] : colors.subtext, fontWeight: filter === key ? '600' : '400' }}>
+            <Typography
+              style={{
+                fontSize: 13,
+                color: filter === key ? colors.primary[700] : colors.subtext,
+                fontWeight: filter === key ? '600' : '400',
+              }}
+            >
               {label}
             </Typography>
           </Pressable>
         ))}
       </View>
 
+      {/* Compare button */}
+      {pets.length >= 2 && (
+        <Pressable
+          onPress={() => navigation.navigate('Compare')}
+          style={[styles.compareBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+          accessibilityRole="button"
+          accessibilityLabel={t('compareTitle')}
+        >
+          <Typography style={{ color: colors.primary[500], fontWeight: '600', fontSize: 14 }}>
+            ⚖️ {t('compareTitle')}
+          </Typography>
+        </Pressable>
+      )}
+    </View>
+  );
+
+  const ListFooter = (
+    <View style={styles.footerSection}>
+      {/* Add Pet CTA */}
+      <Pressable
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          navigation.navigate('AddEditPet', {});
+        }}
+        style={[styles.addPetDashed, { borderColor: colors.accent[500], backgroundColor: colors.card }]}
+        accessibilityRole="button"
+        accessibilityLabel={t('addPet')}
+      >
+        <Ionicons name="add-circle-outline" size={22} color={colors.accent[500]} />
+        <Typography style={{ color: colors.accent[500], fontWeight: '700', marginLeft: 8, fontSize: 14 }}>
+          {t('addPet')}
+        </Typography>
+      </Pressable>
+
+      {/* Quick Tools Bento Grid */}
+      <View style={styles.bentoGrid}>
+        {quickTools.map((tool) => (
+          <Pressable
+            key={tool.key}
+            onPress={tool.onPress}
+            style={({ pressed }) => [
+              styles.bentoCard,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={tool.title}
+          >
+            <View style={[styles.bentoIconWrap, { backgroundColor: `${tool.color}20` }]}>
+              <Ionicons name={tool.icon} size={22} color={tool.color} />
+            </View>
+            <Typography
+              style={{ color: colors.text, fontWeight: '600', fontSize: 13, marginTop: 10 }}
+              numberOfLines={2}
+            >
+              {tool.title}
+            </Typography>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={filtered}
-        keyExtractor={item => item.id}
+        keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        ListHeaderComponent={ListHeader}
+        ListFooterComponent={ListFooter}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.noResults}>
-            <Typography variant="caption" style={{ color: colors.subtext, textAlign: 'center' }}>{t('noPetsMatchSearch')}</Typography>
+            <Typography variant="caption" style={{ color: colors.subtext, textAlign: 'center' }}>
+              {t('noPetsMatchSearch')}
+            </Typography>
           </View>
         }
       />
@@ -191,30 +498,172 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  listContent: { padding: styling.spacing[16] },
-  petCard: { flexDirection: 'row', alignItems: 'center', borderWidth: 1 },
-  avatar: { marginRight: styling.spacing[16] },
+  headerBtn: { minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  listContent: { padding: styling.spacing[16], paddingBottom: 40 },
+
+  // Hero card
+  heroCard: {
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 14,
+    overflow: 'hidden',
+  },
+  heroDecor1: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    top: -40,
+    right: -30,
+  },
+  heroDecor2: {
+    position: 'absolute',
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    bottom: -30,
+    left: -20,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  heroDate: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 12,
+    fontWeight: '500',
+    textTransform: 'capitalize',
+  },
+  heroTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 2 },
+  heroPawCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroStatsRow: { flexDirection: 'row', gap: 8 },
+  heroStatPill: {
+    flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+  },
+  heroStatValue: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
+  heroStatLabel: { color: 'rgba(255,255,255,0.82)', fontSize: 10, marginTop: 2, textAlign: 'center' },
+
+  // Search & Filters
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: styling.borderRadius,
+    borderWidth: 1,
+    paddingHorizontal: styling.spacing[12],
+    paddingVertical: 10,
+    marginBottom: 10,
+  },
+  searchInput: { flex: 1, fontSize: 15, padding: 0 },
+  filterRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1 },
+  compareBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: styling.borderRadius,
+    borderWidth: 1,
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+
+  // Pet Card
+  petCard: { borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 14 },
+  petCardTop: { flexDirection: 'row', alignItems: 'center' },
+  avatarWrap: { position: 'relative', marginRight: 14 },
+  speciesBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -4,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   petInfo: { flex: 1 },
-  petName: { fontSize: 17, marginBottom: 2 },
-  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: styling.spacing[32] },
-  emptyIcon: { marginBottom: styling.spacing[24] },
+  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginBottom: 3 },
+  petName: { fontSize: 18, fontWeight: '700' },
+  weightPill: { marginLeft: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
+  miniStatsBox: {
+    flexDirection: 'row',
+    marginTop: 12,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  miniBarCol: { flex: 1 },
+  miniBarLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
+  miniBar: { height: 6 },
+  statusPillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    maxWidth: '100%',
+  },
+
+  // Footer & Bento Grid
+  footerSection: { marginTop: 4 },
+  addPetDashed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    marginBottom: 16,
+  },
+  bentoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  bentoCard: {
+    width: '48.3%',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+  },
+  bentoIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // Empty state
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: styling.spacing[32],
+  },
+  emptyIconCircle: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: styling.spacing[24],
+  },
   emptyTitle: { fontSize: 24, marginBottom: styling.spacing[8], textAlign: 'center' },
   emptySubtitle: { textAlign: 'center', marginBottom: styling.spacing[32] },
   emptyButton: { width: '100%' },
-  searchRow: {
-    flexDirection: 'row', alignItems: 'center',
-    marginHorizontal: styling.spacing[16], marginTop: styling.spacing[12],
-    borderRadius: styling.borderRadius, borderWidth: 1,
-    paddingHorizontal: styling.spacing[12], paddingVertical: 10,
-  },
-  searchInput: { flex: 1, fontSize: 15, padding: 0 },
-  filterRow: { flexDirection: 'row', paddingHorizontal: styling.spacing[16], marginTop: styling.spacing[8], gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1 },
-  noResults: { alignItems: 'center', marginTop: 40 },
-  compareBtn: {
-    marginHorizontal: styling.spacing[16], marginTop: 8,
-    paddingVertical: 10, paddingHorizontal: 16,
-    borderRadius: styling.borderRadius, borderWidth: 1,
-    alignItems: 'center',
-  },
+  noResults: { alignItems: 'center', marginVertical: 28 },
 });

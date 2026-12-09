@@ -12,6 +12,7 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { HealthEvent } from '../types/PetCare';
+import { isGeminiConfigured, scanHealthDocumentWithGemini } from '../services/GeminiService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditHealthEvent'>;
 
@@ -35,6 +36,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
   const [nextDueDateStr, setNextDueDateStr] = useState(existing?.nextDueDate ? existing.nextDueDate.split('T')[0] : '');
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [documentUri, setDocumentUri] = useState(existing?.documentUri ?? '');
+  const [scanningDoc, setScanningDoc] = useState(false);
 
   const handleSave = () => {
     if (!title.trim()) return;
@@ -65,6 +67,30 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
     if (!granted) { Alert.alert(t('permissionNeeded'), t('photoPermissionMsg')); return; }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
     if (!result.canceled && result.assets[0]) setDocumentUri(result.assets[0].uri);
+  };
+
+  const handleScanDocument = async () => {
+    if (!documentUri) return;
+    if (!isGeminiConfigured()) {
+      Alert.alert('AI Document OCR', 'Add EXPO_PUBLIC_GEMINI_API_KEY to .env to auto-fill from vaccine cards & receipts.');
+      return;
+    }
+    setScanningDoc(true);
+    try {
+      const scanned = await scanHealthDocumentWithGemini(documentUri);
+      if (scanned) {
+        if (scanned.title) setTitle(scanned.title);
+        if (scanned.type) setType(scanned.type);
+        if (scanned.date) setDateStr(scanned.date);
+        if (scanned.nextDueDate) setNextDueDateStr(scanned.nextDueDate);
+        if (scanned.notes) setNotes(scanned.notes);
+        Alert.alert('AI OCR', 'Document details extracted! Please review and save.');
+      }
+    } catch {
+      Alert.alert(t('errorTitle'), 'Could not extract details from this document.');
+    } finally {
+      setScanningDoc(false);
+    }
   };
 
   React.useLayoutEffect(() => {
@@ -112,6 +138,14 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
             <Pressable style={[styles.removeDoc, { backgroundColor: colors.error }]} onPress={() => setDocumentUri('')} accessibilityRole="button">
               <Ionicons name="close" size={16} color="#fff" />
             </Pressable>
+            <Button
+              title={scanningDoc ? 'Scanning with Gemini AI...' : '✨ Auto-Fill from Document (AI OCR)'}
+              variant="secondary"
+              onPress={handleScanDocument}
+              disabled={scanningDoc}
+              style={{ marginTop: 10 }}
+              accessibilityLabel="Scan document with AI OCR"
+            />
           </View>
         ) : (
           <Pressable style={[styles.docPicker, { borderColor: colors.border, backgroundColor: colors.card }]} onPress={handlePickDocument} accessibilityRole="button">

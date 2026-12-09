@@ -1,0 +1,192 @@
+import * as FileSystem from 'expo-file-system/legacy';
+import { subDays, parseISO } from 'date-fns';
+import { HealthEvent, Pet } from '../types/PetCare';
+
+const GEMINI_ENDPOINT =
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+
+export interface GeminiAdviceItem {
+  id: string;
+  icon: string;
+  title: string;
+  body: string;
+  priority: 'low' | 'medium' | 'high';
+}
+
+export interface SymptomTriageResult {
+  urgency: 'low' | 'moderate' | 'urgent';
+  summary: string;
+  vetQuestions: string[];
+  homeCareTips: string[];
+}
+
+export interface ScannedHealthEvent {
+  title?: string;
+  type?: HealthEvent['type'];
+  date?: string;
+  nextDueDate?: string;
+  notes?: string;
+}
+
+function getApiKey(): string {
+  return (process.env.EXPO_PUBLIC_GEMINI_API_KEY ?? '').trim();
+}
+
+export function isGeminiConfigured(): boolean {
+  return getApiKey().length > 0;
+}
+
+export function buildPetContext(pet: Pet): string {
+  const cutoff30 = subDays(new Date(), 30);
+  const recentSymptoms = (pet.symptoms ?? [])
+    .filter((s) => parseISO(s.date) >= cutoff30)
+    .map((s) => `${s.date.split('T')[0]}: ${s.description} (${s.severity})${s.notes ? ` - ${s.notes}` : ''}`);
+
+  const meds = (pet.medications ?? []).map(
+    (m) =>
+      `${m.name} (${m.dosage}, ${
+        m.frequency === 'custom' && m.customIntervalDays ? `every ${m.customIntervalDays}d` : m.frequency
+      })`
+  );
+
+  const recentVaccines = pet.healthEvents
+    .filter((e) => e.type === 'vaccine')
+    .slice(0, 5)
+    .map((v) => `${v.title} on ${v.date.split('T')[0]}${v.nextDueDate ? ` (next: ${v.nextDueDate.split('T')[0]})` : ''}`);
+
+  return [
+    `Pet: ${pet.name} (${pet.type}, breed: ${pet.breed || 'unknown'}, gender: ${pet.gender})`,
+    `DOB: ${pet.dateOfBirth ? pet.dateOfBirth.split('T')[0] : 'unknown'} | Weight: ${pet.weightKg} kg | Neutered: ${pet.isNeutered ? 'yes' : 'unknown/no'}`,
+    `Allergies: ${pet.allergies || 'none'} | Chronic conditions: ${pet.chronicConditions || 'none'}`,
+    `Food target: ${pet.foodTargetGrams} g/day | Water target: ${pet.waterTargetServings} servings/day`,
+    `Active medications: ${meds.length ? meds.join('; ') : 'none'}`,
+    `Recent vaccines: ${recentVaccines.length ? recentVaccines.join('; ') : 'none'}`,
+    `Recent symptoms (30d): ${recentSymptoms.length ? recentSymptoms.join('; ') : 'none'}`,
+  ].join('\n');
+}
+
+function extractJsonText(raw: string): string {
+  const cleaned = raw.trim();
+  const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  return fenceMatch ? fenceMatch[1].trim() : cleaned;
+}
+
+async function callGemini(parts: Array<Record<string, unknown>>): Promise<string> {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    throw new Error('GEMINI_NOT_CONFIGURED');
+  }
+
+  const response = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        temperature: 0.3,
+        responseMimeType: 'application/json',
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Gemini API error: ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('Empty response from Gemini API');
+  return extractJsonText(text);
+}
+
+export async function getGeminiPetAdvice(
+  pet: Pet,
+  language: string
+): Promise<GeminiAdviceItem[]> {
+  const prompt = `You are a helpful veterinary wellness assistant. Analyze the pet profile below and return strictly a JSON array of 4 to 6 concise, practical care recommendations written in language code "${language}".
+Each item must have: {"title": string, "body": string, "priority": "high" | "medium" | "low", "icon": "scale-outline" | "walk-outline" | "medical-outline" | "paw-outline" | "water-outline" | "warning-outline"}.
+Never diagnose diseases; recommend a veterinarian for medical concerns.
+
+${buildPetContext(pet)}`;
+
+  const jsonText = await callGemini([{ text: prompt }]);
+  const parsed = JSON.parse(jsonText) as Array<Partial<GeminiAdviceItem>>;
+  if (!Array.isArray(parsed)) return [];
+
+  return parsed
+    .filter((item) => typeof item.title === 'string' && typeof item.body === 'string')
+    .map((item, index) => ({
+      id: `gemini-adv-${index}`,
+      title: item.title!,
+      body: item.body!,
+      priority:
+        item.priority === 'high' || item.priority === 'medium' || item.priority === 'low'
+          ? item.priority
+          : 'medium',
+      icon: typeof item.icon === 'string' ? item.icon : 'sparkles-outline',
+    }));
+}
+
+export async function getGeminiSymptomTriage(
+  pet: Pet,
+  language: string
+): Promise<SymptomTriageResult> {
+  const prompt = `You are a cautious veterinary triage assistant (NOT a replacement for a licensed vet). Review this pet's profile and symptoms, and respond strictly in JSON written in language code "${language}":
+{"urgency": "low" | "moderate" | "urgent", "summary": string, "vetQuestions": string[], "homeCareTips": string[]}
+
+${buildPetContext(pet)}`;
+
+  const jsonText = await callGemini([{ text: prompt }]);
+  const parsed = JSON.parse(jsonText) as Partial<SymptomTriageResult>;
+
+  return {
+    urgency:
+      parsed.urgency === 'urgent' || parsed.urgency === 'moderate' || parsed.urgency === 'low'
+        ? parsed.urgency
+        : 'moderate',
+    summary: typeof parsed.summary === 'string' ? parsed.summary : 'Monitor closely and consult your vet.',
+    vetQuestions: Array.isArray(parsed.vetQuestions)
+      ? parsed.vetQuestions.filter((q): q is string => typeof q === 'string').slice(0, 4)
+      : [],
+    homeCareTips: Array.isArray(parsed.homeCareTips)
+      ? parsed.homeCareTips.filter((tip): tip is string => typeof tip === 'string').slice(0, 4)
+      : [],
+  };
+}
+
+export async function scanHealthDocumentWithGemini(
+  imageUri: string
+): Promise<ScannedHealthEvent | null> {
+  const base64 = await FileSystem.readAsStringAsync(imageUri, {
+    encoding: FileSystem.EncodingType.Base64,
+  });
+
+  const prompt = `Extract veterinary health record details from this vaccine card, prescription, or vet receipt image.
+Return strictly JSON:
+{"title": string, "type": "vaccine" | "vet_visit" | "medication" | "deworming", "date": "YYYY-MM-DD", "nextDueDate": "YYYY-MM-DD or empty", "notes": string}
+Use empty string if a field is not visible.`;
+
+  const jsonText = await callGemini([
+    { text: prompt },
+    { inline_data: { mime_type: 'image/jpeg', data: base64 } },
+  ]);
+
+  const parsed = JSON.parse(jsonText) as Record<string, unknown>;
+  const validTypes: HealthEvent['type'][] = ['vaccine', 'vet_visit', 'medication', 'deworming'];
+  const isoRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+  return {
+    title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : undefined,
+    type: validTypes.includes(parsed.type as HealthEvent['type'])
+      ? (parsed.type as HealthEvent['type'])
+      : undefined,
+    date: typeof parsed.date === 'string' && isoRegex.test(parsed.date) ? parsed.date : undefined,
+    nextDueDate:
+      typeof parsed.nextDueDate === 'string' && isoRegex.test(parsed.nextDueDate)
+        ? parsed.nextDueDate
+        : undefined,
+    notes: typeof parsed.notes === 'string' && parsed.notes.trim() ? parsed.notes.trim() : undefined,
+  };
+}

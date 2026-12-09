@@ -38,6 +38,7 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn().mockResolvedValue({ granted: true, status: 'granted' }),
   requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: true, status: 'granted' }),
   scheduleNotificationAsync: jest.fn().mockResolvedValue('mock-notification-id'),
+  getAllScheduledNotificationsAsync: jest.fn().mockResolvedValue([]),
   cancelAllScheduledNotificationsAsync: jest.fn().mockResolvedValue(undefined),
   cancelScheduledNotificationAsync: jest.fn().mockResolvedValue(undefined),
   SchedulableTriggerInputTypes: { DATE: 'date', DAILY: 'daily' },
@@ -46,7 +47,9 @@ jest.mock('expo-notifications', () => ({
 jest.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///mock-document-directory/',
   writeAsStringAsync: jest.fn().mockResolvedValue(undefined),
-  EncodingType: { UTF8: 'utf8' },
+  readAsStringAsync: jest.fn().mockResolvedValue('{"version":1,"pets":[]}'),
+  getInfoAsync: jest.fn().mockResolvedValue({ exists: false }),
+  EncodingType: { UTF8: 'utf8', Base64: 'base64' },
 }));
 
 jest.mock('expo-sharing', () => ({
@@ -56,6 +59,8 @@ jest.mock('expo-sharing', () => ({
 
 jest.mock('expo-calendar', () => ({
   requestCalendarPermissionsAsync: jest.fn().mockResolvedValue({ status: 'granted' }),
+  getCalendarsAsync: jest.fn().mockResolvedValue([{ id: 'mock-calendar-id', allowsModifications: true, source: { isLocalAccount: true } }]),
+  EntityTypes: { EVENT: 'event' },
   getDefaultCalendarAsync: jest.fn().mockResolvedValue({ id: 'mock-calendar-id' }),
   createEventAsync: jest.fn().mockResolvedValue('mock-event-id'),
 }));

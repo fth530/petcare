@@ -1,28 +1,27 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { format, parseISO } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { Avatar } from '../components/Avatar';
-import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
-import { exportPetPassportAsPDF } from '../services/PDFService';
-import { formatAge } from '../utils/dateUtils';
+import { exportPetPassportAsPDF, exportVetVisitReportAsPDF } from '../services/PDFService';
+import { formatAge, formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetPassport'>;
 
-export const PetPassportScreen: React.FC<Props> = ({ route }) => {
+export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [exporting, setExporting] = useState(false);
+  const [exportingReport, setExportingReport] = useState(false);
 
   const handleExportPDF = async () => {
     if (!pet) return;
@@ -33,6 +32,18 @@ export const PetPassportScreen: React.FC<Props> = ({ route }) => {
       Alert.alert(t('errorTitle'), t('pdfExportError'));
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleExportVetReport = async () => {
+    if (!pet) return;
+    setExportingReport(true);
+    try {
+      await exportVetVisitReportAsPDF(pet);
+    } catch {
+      Alert.alert(t('errorTitle'), t('pdfExportError'));
+    } finally {
+      setExportingReport(false);
     }
   };
 
@@ -88,10 +99,15 @@ export const PetPassportScreen: React.FC<Props> = ({ route }) => {
       {/* Basic info */}
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Section title={t('age')} icon="information-circle-outline">
-          <InfoRow label={t('dateOfBirth')} value={pet.dateOfBirth ? format(parseISO(pet.dateOfBirth), 'dd MMM yyyy') : '—'} />
+          <InfoRow label={t('dateOfBirth')} value={pet.dateOfBirth ? formatLocalizedDate(pet.dateOfBirth, 'dd MMM yyyy', language) : '—'} />
           <InfoRow label={t('age')} value={pet.dateOfBirth ? (formatAge(pet.dateOfBirth, t) ?? '—') : '—'} />
           <InfoRow label={t('gender')} value={pet.gender === 'male' ? t('male') : t('female')} />
           <InfoRow label={t('weightLabel')} value={`${pet.weightKg} kg`} />
+          <InfoRow label="Microchip ID" value={pet.microchipId || '—'} />
+          <InfoRow label="Neutered / Spayed" value={pet.isNeutered ? 'Yes' : 'No / Unknown'} />
+          {pet.allergies ? <InfoRow label="Allergies" value={pet.allergies} /> : null}
+          {pet.chronicConditions ? <InfoRow label="Chronic Conditions" value={pet.chronicConditions} /> : null}
+          {pet.emergencyContact ? <InfoRow label="Emergency Contact" value={pet.emergencyContact} /> : null}
         </Section>
       </Card>
 
@@ -118,8 +134,8 @@ export const PetPassportScreen: React.FC<Props> = ({ route }) => {
                 <View style={{ flex: 1 }}>
                   <Typography style={{ fontWeight: '600', color: colors.text }}>{v.title}</Typography>
                   <Typography variant="caption" style={{ color: colors.subtext }}>
-                    {format(parseISO(v.date), 'dd MMM yyyy')}
-                    {v.nextDueDate ? ` → ${format(parseISO(v.nextDueDate), 'dd MMM yyyy')}` : ''}
+                    {formatLocalizedDate(v.date, 'dd MMM yyyy', language)}
+                    {v.nextDueDate ? ` → ${formatLocalizedDate(v.nextDueDate, 'dd MMM yyyy', language)}` : ''}
                   </Typography>
                 </View>
               </View>
@@ -130,7 +146,7 @@ export const PetPassportScreen: React.FC<Props> = ({ route }) => {
 
       {/* Active medications */}
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
-        <Section title={t('activeMedications')} icon="pill-outline">
+        <Section title={t('activeMedications')} icon="medkit-outline">
           {activeMeds.length === 0 ? (
             <Typography variant="caption" style={{ color: colors.subtext, padding: 8 }}>{t('noMedications')}</Typography>
           ) : (
@@ -147,12 +163,26 @@ export const PetPassportScreen: React.FC<Props> = ({ route }) => {
         </Section>
       </Card>
 
-      {/* Export button */}
+      {/* Export buttons */}
       <Button
         title={exporting ? t('generatingPdf') : t('exportPassport')}
         onPress={handleExportPDF}
         style={styles.exportBtn}
         accessibilityLabel={t('exportPassport')}
+      />
+      <Button
+        title={exportingReport ? t('generatingPdf') : t('vetVisitReport')}
+        variant="secondary"
+        onPress={handleExportVetReport}
+        style={{ marginBottom: 12 }}
+        accessibilityLabel={t('vetVisitReport')}
+      />
+      <Button
+        title={t('lostPetPoster')}
+        variant="danger"
+        onPress={() => navigation.navigate('LostPetPoster', { petId })}
+        style={{ marginBottom: 24 }}
+        accessibilityLabel={t('lostPetPoster')}
       />
     </ScrollView>
   );

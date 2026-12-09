@@ -12,12 +12,13 @@ import { TextInput } from '../components/TextInput';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { addMedicationReminderToCalendar } from '../services/CalendarService';
 import { Medication } from '../types/PetCare';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Medications'>;
 type Frequency = Medication['frequency'];
 
-const FREQ_OPTIONS: Frequency[] = ['daily', 'weekly', 'monthly', 'as_needed'];
+const FREQ_OPTIONS: Frequency[] = ['daily', 'weekly', 'monthly', 'as_needed', 'custom'];
 
 const isValidIsoDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v).getTime());
 const todayStr = () => new Date().toISOString().split('T')[0];
@@ -26,15 +27,19 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const addMedication = usePetStore((s) => s.addMedication);
+  const updateMedication = usePetStore((s) => s.updateMedication);
   const deleteMedication = usePetStore((s) => s.deleteMedication);
   const logMedicationDose = usePetStore((s) => s.logMedicationDose);
   const { colors } = useTheme();
   const { t } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingMedId, setEditingMedId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [dosage, setDosage] = useState('');
   const [frequency, setFrequency] = useState<Frequency>('daily');
+  const [customIntervalStr, setCustomIntervalStr] = useState('90');
+  const [reminderTimesStr, setReminderTimesStr] = useState('');
   const [startDate, setStartDate] = useState(todayStr());
   const [endDate, setEndDate] = useState('');
   const [notes, setNotes] = useState('');
@@ -45,30 +50,98 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
   );
 
   const freqLabel: Record<Frequency, string> = {
-    daily: t('freqDaily'), weekly: t('freqWeekly'),
-    monthly: t('freqMonthly'), as_needed: t('freqAsNeeded'),
+    daily: t('freqDaily'),
+    weekly: t('freqWeekly'),
+    monthly: t('freqMonthly'),
+    as_needed: t('freqAsNeeded'),
+    custom: 'Custom',
   };
 
-  const handleAdd = () => {
+  const formatMedSchedule = (med: Medication): string => {
+    const base =
+      med.frequency === 'custom' && med.customIntervalDays
+        ? `Every ${med.customIntervalDays}d`
+        : freqLabel[med.frequency];
+    return med.reminderTimes?.length ? `${base} · ${med.reminderTimes.join(', ')}` : base;
+  };
+
+  const resetForm = () => {
+    setEditingMedId(null);
+    setName('');
+    setDosage('');
+    setFrequency('daily');
+    setCustomIntervalStr('90');
+    setReminderTimesStr('');
+    setStartDate(todayStr());
+    setEndDate('');
+    setNotes('');
+  };
+
+  const openAddModal = () => {
+    resetForm();
+    setModalVisible(true);
+  };
+
+  const openEditModal = (med: Medication) => {
+    setEditingMedId(med.id);
+    setName(med.name);
+    setDosage(med.dosage);
+    setFrequency(med.frequency);
+    setCustomIntervalStr(med.customIntervalDays ? String(med.customIntervalDays) : '90');
+    setReminderTimesStr(med.reminderTimes?.join(', ') ?? '');
+    setStartDate(med.startDate.split('T')[0]);
+    setEndDate(med.endDate ? med.endDate.split('T')[0] : '');
+    setNotes(med.notes ?? '');
+    setModalVisible(true);
+  };
+
+  const handleSave = () => {
     if (!name.trim() || !dosage.trim()) return;
     if (!isValidIsoDate(startDate)) { Alert.alert(t('invalidDate'), t('invalidDateMsg')); return; }
     if (endDate && !isValidIsoDate(endDate)) { Alert.alert(t('invalidDate'), t('invalidDateMsg')); return; }
-    addMedication(petId, {
-      name: name.trim(), dosage: dosage.trim(), frequency,
+    const customDays = frequency === 'custom' ? parseInt(customIntervalStr, 10) : undefined;
+    if (frequency === 'custom' && (!customDays || isNaN(customDays) || customDays < 1)) {
+      Alert.alert(t('invalidDuration'), t('durationPositiveMsg'));
+      return;
+    }
+    const parsedTimes = reminderTimesStr
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^\d{1,2}:\d{2}$/.test(s));
+
+    const payload = {
+      name: name.trim(),
+      dosage: dosage.trim(),
+      frequency,
+      customIntervalDays: customDays,
+      reminderTimes: parsedTimes.length ? parsedTimes : undefined,
       startDate: new Date(startDate).toISOString(),
       endDate: endDate ? new Date(endDate).toISOString() : undefined,
       notes: notes.trim() || undefined,
-    });
+    };
+    if (editingMedId) {
+      updateMedication(petId, editingMedId, payload);
+    } else {
+      addMedication(petId, payload);
+    }
     setModalVisible(false);
-    setName(''); setDosage(''); setFrequency('daily');
-    setStartDate(todayStr()); setEndDate(''); setNotes('');
+    resetForm();
   };
 
-  const handleDelete = (medId: string, medName: string) => {
+  const handleDelete = (medId: string) => {
     Alert.alert(t('deleteMedication'), t('deleteMedicationConfirm'), [
       { text: t('cancel'), style: 'cancel' },
       { text: t('delete'), style: 'destructive', onPress: () => deleteMedication(petId, medId) },
     ]);
+  };
+
+  const handleAddToCalendar = async (med: Medication) => {
+    if (!pet) return;
+    const success = await addMedicationReminderToCalendar(pet.name, med.name, med.dosage, new Date());
+    Alert.alert(
+      success ? t('addedToCalendar') : t('permissionNeeded'),
+      success ? `"${med.name}" ${t('eventAddedMsg')}` : t('calendarPermissionMsg')
+    );
   };
 
   const handleLogDose = (medId: string) => {
@@ -80,7 +153,7 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <Button title={`+ ${t('addMedication')}`} onPress={() => setModalVisible(true)} style={styles.addBtn} accessibilityLabel={t('addMedication')} />
+      <Button title={`+ ${t('addMedication')}`} onPress={openAddModal} style={styles.addBtn} accessibilityLabel={t('addMedication')} />
 
       {sortedMeds.length === 0 ? (
         <Card style={[styles.emptyCard, { backgroundColor: colors.card }]}>
@@ -90,7 +163,7 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
       ) : (
         sortedMeds.map((med) => {
           const lastDose = med.logs.length
-            ? med.logs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
+            ? [...med.logs].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
             : null;
           return (
             <Card key={med.id} style={[styles.medCard, { backgroundColor: colors.card }]}>
@@ -100,11 +173,19 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Typography style={{ fontWeight: '700', fontSize: 16, color: colors.text }}>{med.name}</Typography>
-                  <Typography variant="caption" style={{ color: colors.subtext }}>{med.dosage} · {freqLabel[med.frequency]}</Typography>
+                  <Typography variant="caption" style={{ color: colors.subtext }}>{med.dosage} · {formatMedSchedule(med)}</Typography>
                 </View>
-                <Pressable onPress={() => handleDelete(med.id, med.name)} accessibilityRole="button" accessibilityLabel={t('delete')}>
-                  <Ionicons name="trash-outline" size={18} color={colors.error} />
-                </Pressable>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Pressable onPress={() => handleAddToCalendar(med)} accessibilityRole="button" accessibilityLabel={t('calendar')}>
+                    <Ionicons name="calendar-outline" size={18} color={colors.primary[500]} />
+                  </Pressable>
+                  <Pressable onPress={() => openEditModal(med)} accessibilityRole="button" accessibilityLabel={t('editMedication')}>
+                    <Ionicons name="create-outline" size={18} color={colors.subtext} />
+                  </Pressable>
+                  <Pressable onPress={() => handleDelete(med.id)} accessibilityRole="button" accessibilityLabel={t('delete')}>
+                    <Ionicons name="trash-outline" size={18} color={colors.error} />
+                  </Pressable>
+                </View>
               </View>
 
               <View style={[styles.medInfo, { borderTopColor: colors.border }]}>
@@ -137,7 +218,9 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
       <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
         <View style={styles.overlay}>
           <ScrollView style={[styles.modal, { backgroundColor: colors.card }]} keyboardShouldPersistTaps="handled">
-            <Typography variant="heading" style={{ marginBottom: 16, color: colors.text }}>{t('addMedication')}</Typography>
+            <Typography variant="heading" style={{ marginBottom: 16, color: colors.text }}>
+              {editingMedId ? t('editMedication') : t('addMedication')}
+            </Typography>
 
             <TextInput label={`${t('medicationName')} *`} value={name} onChangeText={setName} placeholder="e.g., Heartgard Plus" />
             <TextInput label={`${t('dosage')} *`} value={dosage} onChangeText={setDosage} placeholder="e.g., 1 chewable" />
@@ -153,6 +236,22 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
               ))}
             </View>
 
+            {frequency === 'custom' && (
+              <TextInput
+                label="Repeat Every (days) *"
+                value={customIntervalStr}
+                onChangeText={setCustomIntervalStr}
+                keyboardType="numeric"
+                placeholder="e.g., 90 (every 3 months) or 2"
+              />
+            )}
+            <TextInput
+              label="Dose Times (optional, HH:MM)"
+              value={reminderTimesStr}
+              onChangeText={setReminderTimesStr}
+              placeholder="e.g., 08:00, 20:00"
+              autoCapitalize="none"
+            />
             <TextInput label={t('startDate')} value={startDate} onChangeText={setStartDate} autoCapitalize="none" autoCorrect={false} placeholder="2025-01-01" />
             <TextInput label={t('endDate')} value={endDate} onChangeText={setEndDate} autoCapitalize="none" autoCorrect={false} placeholder="2025-12-31" />
             <TextInput label={t('notes')} value={notes} onChangeText={setNotes} placeholder="Any notes..." multiline numberOfLines={2} />
@@ -160,7 +259,7 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
             <View style={styles.actionRow}>
               <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => setModalVisible(false)} />
               <View style={{ width: 12 }} />
-              <Button title={t('save')} style={styles.actionBtn} onPress={handleAdd} />
+              <Button title={t('save')} style={styles.actionBtn} onPress={handleSave} />
             </View>
           </ScrollView>
         </View>

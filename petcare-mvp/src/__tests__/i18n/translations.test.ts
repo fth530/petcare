@@ -4,10 +4,13 @@ const ALL_LANGS = Object.keys(translations) as Language[];
 const EN_KEYS = Object.keys(translations.en) as TranslationKey[];
 
 describe('translations', () => {
-  it('contains exactly 8 languages', () => {
-    expect(ALL_LANGS).toHaveLength(8);
+  it('contains exactly 14 languages', () => {
+    expect(ALL_LANGS).toHaveLength(14);
     expect(ALL_LANGS).toEqual(
-      expect.arrayContaining(['en', 'tr', 'de', 'es', 'pt-BR', 'fr', 'ja', 'it'])
+      expect.arrayContaining([
+        'en', 'tr', 'de', 'es', 'pt-BR', 'fr', 'ja', 'it',
+        'ko', 'nl', 'zh-CN', 'ar', 'pl', 'ru',
+      ])
     );
   });
 
@@ -25,7 +28,7 @@ describe('translations', () => {
   it('all values are non-empty strings', () => {
     for (const lang of ALL_LANGS) {
       const obj = translations[lang] as Record<string, string>;
-      for (const [key, val] of Object.entries(obj)) {
+      for (const [_key, val] of Object.entries(obj)) {
         expect(typeof val).toBe('string');
         expect(val.length).toBeGreaterThan(0);
       }
@@ -93,6 +96,31 @@ describe('translations', () => {
     expect(translations.tr.dog).toBe('Köpek');
     expect(translations.tr.onboardingSkip).toBe('Atla');
     expect(translations.tr.onboardingGetStarted).toBe('Başla 🐾');
+  });
+
+  it('Korean, Dutch, Chinese, Arabic, Polish, and Russian spot-checks', () => {
+    expect(translations.ko.save).toBe('저장');
+    expect(translations.ko.dog).toBe('강아지');
+    expect(translations.nl.save).toBe('Opslaan');
+    expect(translations.nl.dog).toBe('Hond');
+    expect(translations['zh-CN'].save).toBe('保存');
+    expect(translations['zh-CN'].dog).toBe('狗狗');
+    expect(translations.ar.save).toBe('حفظ');
+    expect(translations.ar.dog).toBe('كلب');
+    expect(translations.pl.save).toBe('Zapisz');
+    expect(translations.pl.dog).toBe('Pies');
+    expect(translations.ru.save).toBe('Сохранить');
+    expect(translations.ru.dog).toBe('Собака');
+  });
+
+  it('new feature keys exist in every language', () => {
+    const NEW_KEYS: TranslationKey[] = ['toxicGuide', 'lostPetPoster', 'familySync', 'vetVisitReport'];
+    for (const lang of ALL_LANGS) {
+      const obj = translations[lang] as Record<TranslationKey, string>;
+      for (const key of NEW_KEYS) {
+        expect(obj[key]).toBeTruthy();
+      }
+    }
   });
 
   it('onboarding titles contain newline for line break', () => {

@@ -2,16 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, parseISO, isSameDay, addMonths, subMonths, isToday } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, parseISO, addMonths, subMonths, isToday } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
-import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { addHealthEventToCalendar } from '../services/CalendarService';
 import { HealthEvent } from '../types/PetCare';
+import { formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Calendar'>;
 
@@ -28,8 +28,9 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
   const monthDays = useMemo(() => {
     const start = startOfMonth(currentMonth);
@@ -49,15 +50,20 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
   }, [pet?.healthEvents]);
 
   const selectedDayEvents = useMemo(() => {
-    const upcoming: { date: Date; event: HealthEvent }[] = [];
+    const upcoming: { date: Date; event: HealthEvent; key: string }[] = [];
     if (!pet) return upcoming;
     for (const event of pet.healthEvents) {
-      upcoming.push({ date: parseISO(event.date), event });
+      const parsed = parseISO(event.date);
+      upcoming.push({ date: parsed, event, key: format(parsed, 'yyyy-MM-dd') });
     }
     return upcoming
-      .filter((e) => e.date >= startOfMonth(currentMonth) && e.date <= endOfMonth(currentMonth))
+      .filter((e) =>
+        selectedDayKey
+          ? e.key === selectedDayKey
+          : e.date >= startOfMonth(currentMonth) && e.date <= endOfMonth(currentMonth)
+      )
       .sort((a, b) => a.date.getTime() - b.date.getTime());
-  }, [pet?.healthEvents, currentMonth]);
+  }, [pet, currentMonth, selectedDayKey]);
 
   const startPadding = monthDays[0].getDay();
 
@@ -76,13 +82,13 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       {/* Month navigation */}
       <View style={styles.monthNav}>
-        <Pressable onPress={() => setCurrentMonth(subMonths(currentMonth, 1))} style={styles.navBtn} accessibilityRole="button" accessibilityLabel="Previous month">
+        <Pressable onPress={() => { setCurrentMonth(subMonths(currentMonth, 1)); setSelectedDayKey(null); }} style={styles.navBtn} accessibilityRole="button" accessibilityLabel="Previous month">
           <Ionicons name="chevron-back" size={22} color={colors.primary[500]} />
         </Pressable>
         <Typography style={{ fontSize: 18, fontWeight: '700', color: colors.text }}>
-          {format(currentMonth, 'MMMM yyyy')}
+          {formatLocalizedDate(currentMonth, 'MMMM yyyy', language)}
         </Typography>
-        <Pressable onPress={() => setCurrentMonth(addMonths(currentMonth, 1))} style={styles.navBtn} accessibilityRole="button" accessibilityLabel="Next month">
+        <Pressable onPress={() => { setCurrentMonth(addMonths(currentMonth, 1)); setSelectedDayKey(null); }} style={styles.navBtn} accessibilityRole="button" accessibilityLabel="Next month">
           <Ionicons name="chevron-forward" size={22} color={colors.primary[500]} />
         </Pressable>
       </View>
@@ -102,9 +108,20 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
             const key = format(day, 'yyyy-MM-dd');
             const events = eventsMap[key] ?? [];
             const isT = isToday(day);
+            const isSelected = selectedDayKey === key;
             return (
-              <View key={key} style={[styles.dayCell, isT && { backgroundColor: colors.primary[100], borderRadius: 8 }]}>
-                <Typography style={[styles.dayNum, { color: isT ? colors.primary[700] : colors.text, fontWeight: isT ? '700' : '400' }]}>
+              <Pressable
+                key={key}
+                onPress={() => setSelectedDayKey((prev) => (prev === key ? null : key))}
+                accessibilityRole="button"
+                accessibilityLabel={format(day, 'dd MMM yyyy')}
+                style={[
+                  styles.dayCell,
+                  isT && { backgroundColor: colors.primary[100], borderRadius: 8 },
+                  isSelected && { borderWidth: 1.5, borderColor: colors.primary[500], borderRadius: 8 },
+                ]}
+              >
+                <Typography style={[styles.dayNum, { color: isT || isSelected ? colors.primary[700] : colors.text, fontWeight: isT || isSelected ? '700' : '400' }]}>
                   {day.getDate()}
                 </Typography>
                 <View style={styles.dotRow}>
@@ -112,7 +129,7 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
                     <View key={e.id} style={[styles.dot, { backgroundColor: EVENT_COLORS[e.type] }]} />
                   ))}
                 </View>
-              </View>
+              </Pressable>
             );
           })}
         </View>
@@ -131,9 +148,20 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
       </View>
 
       {/* Events this month */}
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>
-        {t('events').toUpperCase()} — {format(currentMonth, 'MMMM')}
-      </Typography>
+      <View style={styles.eventsHeaderRow}>
+        <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext, marginBottom: 0 }]}>
+          {t('events').toUpperCase()} — {selectedDayKey ? formatLocalizedDate(selectedDayKey, 'dd MMM', language) : formatLocalizedDate(currentMonth, 'MMMM', language)}
+        </Typography>
+        <Pressable
+          onPress={() => navigation.navigate('AddEditHealthEvent', { petId })}
+          accessibilityRole="button"
+          accessibilityLabel={t('addHealthEvent')}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+        >
+          <Ionicons name="add-circle-outline" size={20} color={colors.accent[500]} />
+          <Typography style={{ color: colors.accent[500], fontWeight: '600', fontSize: 13 }}>{t('add')}</Typography>
+        </Pressable>
+      </View>
       {selectedDayEvents.length === 0 ? (
         <Card style={[styles.emptyCard, { backgroundColor: colors.card }]}>
           <Ionicons name="calendar-outline" size={36} color={colors.neutral[300]} />
@@ -142,16 +170,21 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
       ) : (
         <Card style={{ backgroundColor: colors.card, padding: 0, overflow: 'hidden' }}>
           {selectedDayEvents.map((item, i) => (
-            <View key={item.event.id} style={[styles.eventRow, { borderBottomColor: colors.border, borderBottomWidth: i < selectedDayEvents.length - 1 ? 1 : 0 }]}>
+            <Pressable
+              key={item.event.id}
+              onPress={() => navigation.navigate('AddEditHealthEvent', { petId, eventId: item.event.id })}
+              accessibilityRole="button"
+              style={[styles.eventRow, { borderBottomColor: colors.border, borderBottomWidth: i < selectedDayEvents.length - 1 ? 1 : 0 }]}
+            >
               <View style={[styles.eventDot, { backgroundColor: EVENT_COLORS[item.event.type] }]} />
               <View style={{ flex: 1 }}>
                 <Typography style={{ fontWeight: '600', color: colors.text }}>{item.event.title}</Typography>
-                <Typography variant="caption" style={{ color: colors.subtext }}>{format(item.date, 'dd MMM yyyy')}</Typography>
+                <Typography variant="caption" style={{ color: colors.subtext }}>{formatLocalizedDate(item.date, 'dd MMM yyyy', language)}</Typography>
               </View>
-              <Pressable onPress={() => handleAddToCalendar(item.event)} accessibilityRole="button">
+              <Pressable onPress={() => handleAddToCalendar(item.event)} accessibilityRole="button" accessibilityLabel={t('addedToCalendar')}>
                 <Ionicons name="calendar-outline" size={18} color={colors.primary[500]} />
               </Pressable>
-            </View>
+            </Pressable>
           ))}
         </Card>
       )}
@@ -176,6 +209,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   sectionLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 1, marginBottom: 8, marginLeft: 4 },
+  eventsHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   emptyCard: { alignItems: 'center', paddingVertical: 28 },
   eventRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
   eventDot: { width: 10, height: 10, borderRadius: 5 },

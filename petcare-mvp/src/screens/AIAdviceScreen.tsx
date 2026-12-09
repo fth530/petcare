@@ -1,16 +1,22 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import React, { useMemo, useState, useCallback } from 'react';
+import { View, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { subDays, parseISO, differenceInDays } from 'date-fns';
+import { subDays, parseISO, differenceInDays, addDays } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Pet } from '../types/PetCare';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
+import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import {
+  isGeminiConfigured,
+  getGeminiPetAdvice,
+  GeminiAdviceItem,
+} from '../services/GeminiService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AIAdvice'>;
 
@@ -47,6 +53,36 @@ function getBreedTip(breed: string): string {
 function generateAdvice(pet: Pet): AdviceItem[] {
   const items: AdviceItem[] = [];
   const now = new Date();
+
+  // Severe / recent symptoms alert
+  const recentSevere = (pet.symptoms ?? []).filter(
+    (s) => s.severity === 'severe' && parseISO(s.date) >= subDays(now, 7)
+  );
+  if (recentSevere.length > 0) {
+    items.push({
+      id: 'symptom-severe',
+      icon: 'warning-outline',
+      title: 'Urgent Symptom Alert',
+      body: `${pet.name} has ${recentSevere.length} severe symptom(s) logged recently ("${recentSevere[0].description}"). Contact your veterinarian promptly.`,
+      priority: 'high',
+    });
+  }
+
+  // Overdue care tasks
+  const overdueTasks = (pet.careTasks ?? []).filter((task) => {
+    if (!task.lastDone) return true;
+    const due = addDays(parseISO(task.lastDone), task.frequencyDays);
+    return differenceInDays(due, now) < 0;
+  });
+  if (overdueTasks.length > 0) {
+    items.push({
+      id: 'care-overdue',
+      icon: 'checkmark-circle-outline',
+      title: 'Overdue Care Tasks',
+      body: `${overdueTasks.length} care task(s) are overdue (${overdueTasks.map((t) => t.name).slice(0, 2).join(', ')}).`,
+      priority: 'high',
+    });
+  }
 
   // Weight advice
   if (pet.weightKg > 30) {
@@ -129,12 +165,6 @@ function generateAdvice(pet: Pet): AdviceItem[] {
   return items;
 }
 
-const PRIORITY_COLORS: Record<Priority, string> = {
-  high: '#ef4444',
-  medium: '#f59e0b',
-  low: '#10b981',
-};
-
 const PRIORITY_LABELS: Record<Priority, string> = {
   high: 'High',
   medium: 'Medium',
@@ -145,59 +175,92 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const { colors } = useTheme();
-  const { t } = useTranslation();
-  const [loading, setLoading] = useState(true);
+  const { t, language } = useTranslation();
 
-  useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 2000);
-    return () => clearTimeout(timer);
-  }, []);
+  const [aiAdvice, setAiAdvice] = useState<GeminiAdviceItem[] | null>(null);
+  const [loadingAI, setLoadingAI] = useState(false);
 
-  const advice = useMemo(() => (pet ? generateAdvice(pet) : []), [pet]);
+  const localAdvice = useMemo(() => (pet ? generateAdvice(pet) : []), [pet]);
+  const advice = aiAdvice ?? localAdvice;
+  const geminiReady = isGeminiConfigured();
+
+  const handleAskGemini = useCallback(async () => {
+    if (!pet) return;
+    if (!geminiReady) {
+      Alert.alert('Gemini API', 'Add EXPO_PUBLIC_GEMINI_API_KEY to your .env file to enable live Gemini AI advice.');
+      return;
+    }
+    setLoadingAI(true);
+    try {
+      const items = await getGeminiPetAdvice(pet, language);
+      if (items.length > 0) setAiAdvice(items);
+    } catch {
+      Alert.alert(t('errorTitle'), 'Could not reach Gemini AI. Showing offline smart recommendations.');
+    } finally {
+      setLoadingAI(false);
+    }
+  }, [pet, geminiReady, language, t]);
 
   if (!pet) return null;
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      {/* Coming soon banner */}
+      {/* AI Mode Banner */}
       <View style={[styles.banner, { backgroundColor: colors.primary[100], borderColor: colors.primary[500] }]}>
         <Ionicons name="sparkles-outline" size={20} color={colors.primary[500]} />
         <Typography style={{ color: colors.primary[700], marginLeft: 8, flex: 1, fontSize: 13 }}>
-          {t('aiComingSoon')}
+          {aiAdvice
+            ? 'Live Gemini AI recommendations (context-aware)'
+            : geminiReady
+            ? 'Gemini AI connected — tap below for personalized AI analysis.'
+            : 'Offline Smart Rules active · Add EXPO_PUBLIC_GEMINI_API_KEY in .env for Gemini AI.'}
         </Typography>
       </View>
 
-      {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary[500]} />
-          <Typography variant="caption" style={{ color: colors.subtext, marginTop: 16 }}>{t('aiLoading')}</Typography>
-        </View>
-      ) : (
-        <>
-          <Typography variant="caption" style={[styles.subtitle, { color: colors.subtext }]}>
-            {advice.length} recommendations for {pet.name}
-          </Typography>
+      <Button
+        title={loadingAI ? t('aiLoading') : aiAdvice ? 'Refresh Gemini AI Advice' : 'Ask Gemini AI'}
+        onPress={handleAskGemini}
+        disabled={loadingAI}
+        style={{ marginBottom: 14 }}
+        accessibilityLabel="Ask Gemini AI"
+      />
 
-          {advice.map((item) => (
-            <Card key={item.id} style={[styles.adviceCard, { backgroundColor: colors.card }]}>
-              <View style={styles.adviceHeader}>
-                <View style={[styles.iconCircle, { backgroundColor: colors.primary[100] }]}>
-                  <Ionicons name={item.icon as any} size={22} color={colors.primary[500]} />
-                </View>
-                <View style={styles.adviceTitleRow}>
-                  <Typography style={{ fontWeight: '700', color: colors.text, flex: 1 }}>{item.title}</Typography>
-                  <View style={[styles.priorityBadge, { backgroundColor: PRIORITY_COLORS[item.priority] + '22' }]}>
-                    <Typography style={{ fontSize: 11, fontWeight: '600', color: PRIORITY_COLORS[item.priority] }}>
-                      {PRIORITY_LABELS[item.priority]}
-                    </Typography>
-                  </View>
+      {loadingAI && (
+        <View style={{ alignItems: 'center', paddingVertical: 16 }}>
+          <ActivityIndicator size="small" color={colors.primary[500]} />
+        </View>
+      )}
+
+      <Typography variant="caption" style={[styles.subtitle, { color: colors.subtext }]}>
+        {advice.length} recommendations for {pet.name}
+      </Typography>
+
+      {advice.map((item) => {
+        const badgeColor =
+          item.priority === 'high'
+            ? colors.error
+            : item.priority === 'medium'
+            ? colors.warning
+            : colors.success;
+        return (
+          <Card key={item.id} style={[styles.adviceCard, { backgroundColor: colors.card }]}>
+            <View style={styles.adviceHeader}>
+              <View style={[styles.iconCircle, { backgroundColor: colors.primary[100] }]}>
+                <Ionicons name={item.icon as React.ComponentProps<typeof Ionicons>['name']} size={22} color={colors.primary[500]} />
+              </View>
+              <View style={styles.adviceTitleRow}>
+                <Typography style={{ fontWeight: '700', color: colors.text, flex: 1 }}>{item.title}</Typography>
+                <View style={[styles.priorityBadge, { backgroundColor: `${badgeColor}22` }]}>
+                  <Typography style={{ fontSize: 11, fontWeight: '600', color: badgeColor }}>
+                    {PRIORITY_LABELS[item.priority]}
+                  </Typography>
                 </View>
               </View>
-              <Typography style={{ color: colors.subtext, lineHeight: 20, marginTop: 8 }}>{item.body}</Typography>
-            </Card>
-          ))}
-        </>
-      )}
+            </View>
+            <Typography style={{ color: colors.subtext, lineHeight: 20, marginTop: 8 }}>{item.body}</Typography>
+          </Card>
+        );
+      })}
 
       <View style={{ height: 32 }} />
     </ScrollView>
@@ -212,7 +275,6 @@ const styles = StyleSheet.create({
     padding: 12, borderRadius: styling.borderRadius,
     borderWidth: 1, marginBottom: 16,
   },
-  loadingContainer: { alignItems: 'center', paddingVertical: 60 },
   subtitle: { marginBottom: 12 },
   adviceCard: { marginBottom: 12, padding: 14 },
   adviceHeader: { flexDirection: 'row', alignItems: 'flex-start' },

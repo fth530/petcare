@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Text, StyleSheet, Pressable, PressableProps, ViewStyle, TextStyle, GestureResponderEvent, StyleProp, Animated } from 'react-native';
-import { colors, styling } from '../theme';
+import { styling } from '../theme';
+import { useTheme } from '../context/ThemeContext';
 import * as Haptics from 'expo-haptics';
 
 interface ButtonProps extends PressableProps {
@@ -23,6 +24,7 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...props
 }) => {
+  const { colors } = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
@@ -51,10 +53,10 @@ export const Button: React.FC<ButtonProps> = ({
   const getTextColor = () => {
     if (disabled) return colors.neutral[500];
     switch (variant) {
-      case 'primary': return colors.neutral.white;
+      case 'primary': return '#FFFFFF';
       case 'secondary': return colors.primary[700];
-      case 'danger': return colors.neutral.white;
-      default: return colors.neutral.white;
+      case 'danger': return '#FFFFFF';
+      default: return '#FFFFFF';
     }
   };
 
