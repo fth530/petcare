@@ -6,18 +6,27 @@ export interface HealthEvent {
   nextDueDate?: string;
   notes?: string;
   documentUri?: string;
+  /** Vaccine plan state. Missing means a recorded event (done). */
+  status?: 'planned' | 'done' | 'not_needed';
+  /** Template dose this event came from, e.g. 'dog-core-3'. */
+  planId?: string;
+  /** Repeat after it is done, in months (vaccine plans). */
+  repeatMonths?: number;
 }
 
 export interface FoodLog {
   id: string;
   date: string;
   amountGrams: number;
+  /** Household member who logged it. */
+  by?: string;
 }
 
 export interface WaterLog {
   id: string;
   date: string;
   servings: number;
+  by?: string;
 }
 
 export interface WeightLog {
@@ -43,6 +52,7 @@ export interface VetInfo {
 export interface MedicationDoseLog {
   id: string;
   date: string;
+  by?: string;
 }
 
 export interface Medication {

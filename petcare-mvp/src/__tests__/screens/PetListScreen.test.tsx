@@ -84,11 +84,12 @@ describe('PetListScreen', () => {
       usePetStore.getState().addPet({ ...BASE, name: 'Rex' });
       usePetStore.getState().addPet({ ...BASE, name: 'Coco' });
     });
-    const { getByText } = render(
+    const { getAllByText } = render(
       <PetListScreen navigation={navigation} route={route} />
     );
-    expect(getByText('Buddy')).toBeTruthy();
-    expect(getByText('Rex')).toBeTruthy();
-    expect(getByText('Coco')).toBeTruthy();
+    // Names show on each pet card and again in the Today card's rows.
+    expect(getAllByText('Buddy').length).toBeGreaterThan(0);
+    expect(getAllByText('Rex').length).toBeGreaterThan(0);
+    expect(getAllByText('Coco').length).toBeGreaterThan(0);
   });
 });

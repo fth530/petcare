@@ -4,6 +4,7 @@ import {
   differenceInDays,
   parseISO,
   format,
+  isValid,
   Locale,
 } from 'date-fns';
 import {
@@ -101,4 +102,12 @@ export function formatAge(dateOfBirth: string, t: (key: TranslationKey) => strin
 
 export function todayPrefix(): string {
   return new Date().toISOString().split('T')[0];
+}
+
+/** Short due date: day and month, plus the year when it isn't the current year. */
+export function formatDueDate(input: string | Date, language: Language, now: Date = new Date()): string {
+  const date = typeof input === 'string' ? parseISO(input) : input;
+  if (!isValid(date)) return typeof input === 'string' ? input : '';
+  const pattern = date.getFullYear() === now.getFullYear() ? 'MMM d' : 'MMM d, yyyy';
+  return formatLocalizedDate(date, pattern, language);
 }

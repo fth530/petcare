@@ -326,3 +326,31 @@ describe('petStore', () => {
     });
   });
 });
+
+describe('demo data localization', () => {
+  const { localizeDemoPet, DEMO_PET_ID } = require('../store/petStore');
+  const { translations } = require('../i18n/translations');
+  const trT = (k: string) => translations.tr[k];
+  const base = {
+    id: DEMO_PET_ID, name: 'Max', type: 'dog', breed: 'Lab', gender: 'male', weightKg: 30,
+    foodTargetGrams: 300, waterTargetServings: 4, vet: { name: '', clinic: '', phone: '', notes: '' },
+    healthEvents: [{ id: 'event-1', type: 'vaccine', title: 'Rabies Booster', date: '2026-01-01' },
+      { id: 'event-2', type: 'vet_visit', title: 'My own title', date: '2026-01-01' }],
+    careTasks: [{ id: 'ct-3', name: 'Dental', type: 'dental', frequencyDays: 7 }],
+    foodLogs: [], waterLogs: [], weightLogs: [], groomingLogs: [], medications: [], activityLogs: [],
+    expenses: [], photos: [], symptoms: [],
+  };
+  it('translates untouched sample labels and keeps edited ones', () => {
+    const out = localizeDemoPet(base, trT);
+    expect(out.healthEvents[0].title).toBe('Kuduz aşısı');
+    expect(out.healthEvents[1].title).toBe('My own title');
+    expect(out.careTasks[0].name).toBe('Diş Bakımı');
+    // switching back to English uses the Turkish label as a known sample value
+    const en = localizeDemoPet(out, (k: string) => translations.en[k]);
+    expect(en.healthEvents[0].title).toBe('Rabies booster');
+  });
+  it('leaves other pets alone', () => {
+    const other = { ...base, id: 'someone' };
+    expect(localizeDemoPet(other, trT)).toBe(other);
+  });
+});
