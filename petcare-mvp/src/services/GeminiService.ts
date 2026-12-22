@@ -2,8 +2,14 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { subDays, parseISO } from 'date-fns';
 import { HealthEvent, Pet } from '../types/PetCare';
 
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+import { authHeaders, isSupabaseConfigured, supabaseUrl } from './SupabaseClient';
+
+/**
+ * Gemini is called through the `gemini-proxy` Supabase Edge Function, which keeps the API key on
+ * the server. Anything prefixed EXPO_PUBLIC_ is compiled into the app and readable by anyone who
+ * downloads it, so the key must never be shipped to the client.
+ */
+const GEMINI_PROXY_PATH = '/functions/v1/gemini-proxy';
 
 export interface GeminiAdviceItem {
   id: string;
@@ -28,12 +34,8 @@ export interface ScannedHealthEvent {
   notes?: string;
 }
 
-function getApiKey(): string {
-  return (process.env.EXPO_PUBLIC_GEMINI_API_KEY ?? '').trim();
-}
-
 export function isGeminiConfigured(): boolean {
-  return getApiKey().length > 0;
+  return isSupabaseConfigured();
 }
 
 export function buildPetContext(pet: Pet): string {
@@ -72,31 +74,22 @@ function extractJsonText(raw: string): string {
 }
 
 async function callGemini(parts: Array<Record<string, unknown>>): Promise<string> {
-  const apiKey = getApiKey();
-  if (!apiKey) {
+  if (!isGeminiConfigured()) {
     throw new Error('GEMINI_NOT_CONFIGURED');
   }
 
-  const response = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+  const response = await fetch(supabaseUrl(GEMINI_PROXY_PATH), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      generationConfig: {
-        temperature: 0.3,
-        responseMimeType: 'application/json',
-      },
-    }),
+    headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+    body: JSON.stringify({ parts }),
   });
 
   if (!response.ok) {
     throw new Error(`Gemini API error: ${response.status}`);
   }
 
-  const data = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  const data = (await response.json()) as { text?: string };
+  const text = data.text;
   if (!text) throw new Error('Empty response from Gemini API');
   return extractJsonText(text);
 }
