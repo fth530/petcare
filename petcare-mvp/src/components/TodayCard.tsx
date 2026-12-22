@@ -95,7 +95,6 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
       case 'water': return `${t('water')} · ${item.progress}/${item.target}`;
       case 'medication': return item.title ?? t('medDue');
       case 'care': return item.title ?? t('careItem');
-      case 'vaccine': return item.title ?? '';
       case 'supply': return t('lowStockTitle').replace('{name}', item.title ?? '');
       case 'vaccine': return item.count ? t('vaccinesDueCount').replace('{n}', String(item.count)) : (item.title ?? '');
     }
