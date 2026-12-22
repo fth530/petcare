@@ -75,14 +75,25 @@ drop trigger if exists household_creator_membership on public.household_snapshot
 drop function if exists public.add_household_creator();
 
 -- Creates the household (the caller becomes its first member) or, for an existing household,
--- saves the new snapshot if the caller is a member. Returns false if the code belongs to a
--- household the caller hasn't joined.
-create or replace function public.save_household(p_code text, p_payload jsonb, p_updated_at timestamptz)
-returns boolean
+-- saves the new snapshot if the caller is a member.
+-- p_expected_updated_at is the version the app merged against: if someone else saved since then,
+-- nothing is written and 'conflict' is returned, so the app pulls, merges again and retries
+-- instead of overwriting their changes.
+-- Returns 'ok', 'conflict' or 'forbidden' (the code belongs to a household the caller hasn't joined).
+drop function if exists public.save_household(text, jsonb, timestamptz);
+create or replace function public.save_household(
+  p_code text,
+  p_payload jsonb,
+  p_updated_at timestamptz,
+  p_expected_updated_at timestamptz default null
+)
+returns text
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  current_version timestamptz;
 begin
   if auth.uid() is null then
     raise exception 'not signed in';
@@ -94,17 +105,26 @@ begin
 
   if found then
     insert into public.household_members (household_code, user_id) values (p_code, auth.uid());
-    return true;
+    return 'ok';
   end if;
 
   if not public.is_household_member(p_code) then
-    return false;
+    return 'forbidden';
+  end if;
+
+  select updated_at into current_version
+  from public.household_snapshots
+  where household_code = p_code
+  for update;
+
+  if p_expected_updated_at is distinct from current_version then
+    return 'conflict';
   end if;
 
   update public.household_snapshots
   set payload = p_payload, updated_at = coalesce(p_updated_at, now())
   where household_code = p_code;
-  return true;
+  return 'ok';
 end;
 $$;
 
@@ -129,8 +149,8 @@ begin
 end;
 $$;
 
-revoke all on function public.save_household(text, jsonb, timestamptz) from public, anon;
-grant execute on function public.save_household(text, jsonb, timestamptz) to authenticated;
+revoke all on function public.save_household(text, jsonb, timestamptz, timestamptz) from public, anon;
+grant execute on function public.save_household(text, jsonb, timestamptz, timestamptz) to authenticated;
 revoke all on function public.join_household(text) from public, anon;
 grant execute on function public.join_household(text) to authenticated;
 revoke all on function public.is_household_member(text) from public, anon;
