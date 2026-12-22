@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Pet, HealthEvent, FoodLog, WaterLog, WeightLog, GroomingLog,
   Medication, ActivityLog, Expense, Photo,
-  CareTask, Symptom, InsurancePolicy, SavedVetClinic,
+  CareTask, Symptom, InsurancePolicy, SavedVetClinic, Supply,
 } from '../types/PetCare';
 import { translations, TranslationKey } from '../i18n/translations';
 
@@ -13,6 +13,7 @@ interface PetStore {
   pets: Pet[];
   insurancePolicies: InsurancePolicy[];
   savedVetClinics: SavedVetClinic[];
+  supplies: Supply[];
   isLoading: boolean;
   hasHydrated: boolean;
 
@@ -72,6 +73,12 @@ interface PetStore {
   deleteVetClinic: (clinicId: string) => void;
 
   importPets: (pets: Pet[]) => void;
+
+  addSupply: (supply: Omit<Supply, 'id' | 'updatedAt'>) => void;
+  updateSupply: (supplyId: string, updates: Partial<Omit<Supply, 'id'>>) => void;
+  deleteSupply: (supplyId: string) => void;
+  /** Adds what was bought to the amount left. */
+  restockSupply: (supplyId: string, amount: number) => void;
 
   loadMockDataIfEmpty: () => void;
   /** Re-label the untouched demo pet's sample entries in the current language. */
@@ -198,6 +205,14 @@ export function localizeDemoPet(pet: Pet, t: (key: TranslationKey) => string): P
   return next;
 }
 
+/** Lowers matching supplies by an amount, never below zero. */
+function consumeSupplies(supplies: Supply[] | undefined, match: (s: Supply) => boolean, amount: number): Supply[] {
+  const list = supplies ?? [];
+  if (!list.some(match)) return list;
+  const now = new Date().toISOString();
+  return list.map((x) => (match(x) ? { ...x, quantity: Math.max(x.quantity - amount, 0), updatedAt: now } : x));
+}
+
 const generateId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -210,6 +225,7 @@ export const usePetStore = create<PetStore>()(
       pets: [],
       insurancePolicies: [],
       savedVetClinics: [],
+      supplies: [],
       isLoading: false,
       hasHydrated: false,
 
@@ -342,6 +358,7 @@ export const usePetStore = create<PetStore>()(
           pets: patchPet(state.pets, petId, (p) => ({
             foodLogs: [...p.foodLogs, { ...logData, id: generateId() }],
           })),
+          supplies: consumeSupplies(state.supplies, (x) => x.kind === 'food' && x.unit === 'g' && x.petId === petId, logData.amountGrams),
         })),
 
       addWaterLog: (petId, logData) =>
@@ -418,6 +435,7 @@ export const usePetStore = create<PetStore>()(
                 : m
             ),
           })),
+          supplies: consumeSupplies(state.supplies, (x) => x.medicationId === medId && x.unit === 'pcs', 1),
         })),
 
       addActivityLog: (petId, logData) =>
@@ -550,6 +568,28 @@ export const usePetStore = create<PetStore>()(
         set({
           pets: importedPets,
         }),
+
+      addSupply: (supplyData) =>
+        set((state) => ({
+          supplies: [...(state.supplies ?? []), { ...supplyData, id: generateId(), updatedAt: new Date().toISOString() }],
+        })),
+
+      updateSupply: (supplyId, updates) =>
+        set((state) => ({
+          supplies: (state.supplies ?? []).map((x) =>
+            x.id === supplyId ? { ...x, ...updates, updatedAt: new Date().toISOString() } : x),
+        })),
+
+      deleteSupply: (supplyId) =>
+        set((state) => ({ supplies: (state.supplies ?? []).filter((x) => x.id !== supplyId) })),
+
+      restockSupply: (supplyId, amount) =>
+        set((state) => ({
+          supplies: (state.supplies ?? []).map((x) =>
+            x.id === supplyId && amount > 0
+              ? { ...x, quantity: x.quantity + amount, updatedAt: new Date().toISOString() }
+              : x),
+        })),
     }),
     {
       name: 'petcare-storage',
@@ -558,6 +598,7 @@ export const usePetStore = create<PetStore>()(
         pets: state.pets,
         insurancePolicies: state.insurancePolicies,
         savedVetClinics: state.savedVetClinics,
+        supplies: state.supplies,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

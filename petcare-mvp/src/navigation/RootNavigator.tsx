@@ -27,6 +27,7 @@ import { LostPetPosterScreen } from '../screens/LostPetPosterScreen';
 import { FamilySyncScreen } from '../screens/FamilySyncScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { VaccinePlanScreen } from '../screens/VaccinePlanScreen';
+import { SuppliesScreen } from '../screens/SuppliesScreen';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { useOnboardingStore } from '../store/onboardingStore';
@@ -58,6 +59,7 @@ export type RootStackParamList = {
   LostPetPoster: { petId: string };
   FamilySync: undefined;
   VaccinePlan: { petId: string };
+  Supplies: { petId?: string } | undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -234,6 +236,11 @@ export const RootNavigator = () => {
               name="VaccinePlan"
               component={VaccinePlanScreen}
               options={{ ...mainScreenOptions, title: t('vaccinePlan') }}
+            />
+            <Stack.Screen
+              name="Supplies"
+              component={SuppliesScreen}
+              options={{ ...mainScreenOptions, title: t('stockTitle') }}
             />
           </>
         )}

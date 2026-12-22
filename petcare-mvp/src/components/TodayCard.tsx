@@ -6,14 +6,18 @@ import { Card } from './Card';
 import { Typography } from './Typography';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
-import { Pet } from '../types/PetCare';
+import { Pet, Supply } from '../types/PetCare';
 import { usePetStore } from '../store/petStore';
 import { buildTodayItems, TodayItem } from '../utils/todayItems';
+import { lowSupplies } from '../utils/supplies';
 
 interface TodayCardProps {
   pets: Pet[];
   onOpenPet: (petId: string) => void;
   onOpenVaccine?: (petId: string, eventId: string) => void;
+  /** Supplies to warn about when they are running low. */
+  supplies?: Supply[];
+  onOpenSupplies?: () => void;
   /** Called after a quick log so callers can sync or warn. */
   onLogged?: (item: TodayItem) => void;
   /** Lets a caller veto a food log (e.g. a double-feeding warning). Return false to stop. */
@@ -32,10 +36,10 @@ export function groupVaccines(items: TodayItem[]): TodayItem[] {
 
 const ICONS: Record<TodayItem['kind'], string> = {
   food: 'restaurant-outline', water: 'water-outline', medication: 'medkit-outline',
-  care: 'checkmark-circle-outline', vaccine: 'shield-checkmark-outline',
+  care: 'checkmark-circle-outline', vaccine: 'shield-checkmark-outline', supply: 'cube-outline',
 };
 
-export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVaccine, onLogged, beforeFoodLog, now }) => {
+export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVaccine, supplies, onOpenSupplies, onLogged, beforeFoodLog, now }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const addFoodLog = usePetStore((s) => s.addFoodLog);
@@ -44,7 +48,14 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
   const markCareTaskDone = usePetStore((s) => s.markCareTaskDone);
   const [showDone, setShowDone] = useState(false);
 
-  const items = useMemo(() => pets.flatMap((p) => groupVaccines(buildTodayItems(p, now ?? new Date()))), [pets, now]);
+  const items = useMemo(() => {
+    const at = now ?? new Date();
+    const supplyItems: TodayItem[] = lowSupplies(supplies ?? [], pets, at).map(({ supply, daysLeft }) => ({
+      id: `supply-${supply.id}`, petId: supply.petId ?? '', petName: pets.find((p) => p.id === supply.petId)?.name ?? '',
+      kind: 'supply', done: false, refId: supply.id, title: supply.name, daysUntil: daysLeft,
+    }));
+    return [...pets.flatMap((p) => groupVaccines(buildTodayItems(p, at))), ...supplyItems];
+  }, [pets, supplies, now]);
   const open = items.filter((i) => !i.done);
   const done = items.filter((i) => i.done);
   const multiPet = pets.length > 1;
@@ -70,6 +81,9 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
       case 'vaccine':
         if (item.refId && onOpenVaccine) onOpenVaccine(item.petId, item.refId); else onOpenPet(item.petId);
         return;
+      case 'supply':
+        onOpenSupplies?.();
+        return;
     }
     tick();
     onLogged?.(item);
@@ -81,11 +95,15 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
       case 'water': return `${t('water')} · ${item.progress}/${item.target}`;
       case 'medication': return item.title ?? t('medDue');
       case 'care': return item.title ?? t('careItem');
+      case 'supply': return t('lowStockTitle').replace('{name}', item.title ?? '');
       case 'vaccine': return item.count ? t('vaccinesDueCount').replace('{n}', String(item.count)) : (item.title ?? '');
     }
   };
 
   const sub = (item: TodayItem): string | null => {
+    if (item.kind === 'supply') {
+      return item.daysUntil === 0 ? t('runOut') : t('daysLeftN').replace('{n}', String(item.daysUntil));
+    }
     if (item.kind !== 'vaccine') return multiPet ? item.petName : null;
     const status = (item.daysUntil ?? 0) < 0 ? t('vaccineOverdue') : t('vaccineDueSoon');
     return multiPet ? `${item.petName} · ${status}` : status;
@@ -98,6 +116,7 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
       case 'medication': return t('actionGave');
       case 'care': return t('actionDone');
       case 'vaccine': return t('actionView');
+      case 'supply': return t('actionView');
     }
   };
 
@@ -106,7 +125,10 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
       : item.kind === 'vaccine' ? ((item.daysUntil ?? 0) < 0 ? colors.error : colors.violet[500])
       : item.kind === 'medication' ? colors.violet[500]
       : item.kind === 'care' ? colors.success
+      : item.kind === 'supply' ? ((item.daysUntil ?? 0) === 0 ? colors.error : colors.warning)
       : colors.primary[500];
+
+  const outlined = (item: TodayItem) => item.kind === 'vaccine' || item.kind === 'supply';
 
   const renderRow = (item: TodayItem, isLast: boolean) => {
     const color = tint(item);
@@ -116,18 +138,18 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
         <View style={[styles.icon, { backgroundColor: `${color}1F` }]}>
           <Ionicons name={(item.done ? 'checkmark' : ICONS[item.kind]) as any} size={18} color={item.done ? colors.success : color} />
         </View>
-        <Pressable style={{ flex: 1 }} onPress={() => onOpenPet(item.petId)} accessibilityRole="button" accessibilityLabel={`${item.petName}, ${label(item)}`}>
+        <Pressable style={{ flex: 1 }} onPress={() => (item.kind === 'supply' ? onOpenSupplies?.() : onOpenPet(item.petId))} accessibilityRole="button" accessibilityLabel={`${item.petName}, ${label(item)}`}>
           <Typography style={{ color: item.done ? colors.subtext : colors.text, fontWeight: '600' }} numberOfLines={1}>{label(item)}</Typography>
           {subtitle ? <Typography variant="caption" style={{ color: colors.subtext }} numberOfLines={1}>{subtitle}</Typography> : null}
         </Pressable>
         {!item.done && (
           <Pressable
             onPress={() => act(item)}
-            style={[styles.action, { backgroundColor: item.kind === 'vaccine' ? colors.card : colors.primary[500], borderColor: item.kind === 'vaccine' ? colors.border : colors.primary[500] }]}
+            style={[styles.action, { backgroundColor: outlined(item) ? colors.card : colors.primary[500], borderColor: outlined(item) ? colors.border : colors.primary[500] }]}
             accessibilityRole="button"
             accessibilityLabel={`${actionLabel(item)} ${item.petName} ${label(item)}`}
           >
-            <Typography style={{ color: item.kind === 'vaccine' ? colors.text : '#FFFFFF', fontWeight: '700', fontSize: 13 }}>{actionLabel(item)}</Typography>
+            <Typography style={{ color: outlined(item) ? colors.text : '#FFFFFF', fontWeight: '700', fontSize: 13 }}>{actionLabel(item)}</Typography>
           </Pressable>
         )}
       </View>

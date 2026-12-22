@@ -165,3 +165,22 @@ export interface Pet {
   careTasks: CareTask[];
   symptoms: Symptom[];
 }
+
+/** Something the household keeps in stock: food, litter, medicine. */
+export interface Supply {
+  id: string;
+  name: string;
+  kind: 'food' | 'litter' | 'medicine' | 'other';
+  unit: 'g' | 'pcs';
+  /** Amount left, in grams or pieces. */
+  quantity: number;
+  /** Use per day; when missing it is estimated from linked logs. */
+  dailyUse?: number;
+  /** Food linked to a pet is reduced by that pet's food logs. */
+  petId?: string;
+  /** Medicine linked to a medication is reduced by one per logged dose. */
+  medicationId?: string;
+  /** Warn when this many days or fewer are left. */
+  warnDays: number;
+  updatedAt: string;
+}

@@ -40,6 +40,7 @@ const FadeInView: React.FC<{ delay: number; children: React.ReactNode }> = ({ de
 
 export const PetListScreen: React.FC<Props> = ({ navigation }) => {
   const pets = usePetStore((state) => state.pets);
+  const supplies = usePetStore((state) => state.supplies);
   const { colors, isDark } = useTheme();
   const { t, language } = useTranslation();
   const [search, setSearch] = useState('');
@@ -370,6 +371,8 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
         pets={pets}
         onOpenPet={(petId) => navigation.navigate('PetProfile', { petId })}
         onOpenVaccine={(petId) => navigation.navigate('VaccinePlan', { petId })}
+        supplies={supplies}
+        onOpenSupplies={() => navigation.navigate('Supplies')}
       />
 
       {/* Search */}
