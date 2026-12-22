@@ -60,14 +60,24 @@ export async function joinCloudHousehold(householdCode: string): Promise<boolean
   return (await response.json()) === true;
 }
 
+export type SaveResult = 'ok' | 'conflict';
+
+export interface CloudHouseholdRow {
+  payload: CloudHouseholdSnapshot;
+  /** Server version of the snapshot, passed back as expectedUpdatedAt when saving. */
+  updatedAt: string;
+}
+
 /**
  * Saves the snapshot. Creates the household (with this device as its first member) if the code is
- * new; otherwise only members may overwrite it.
+ * new; otherwise only members may overwrite it, and only if nobody saved since `expectedUpdatedAt`
+ * (the version this snapshot was merged against). Returns 'conflict' in that case.
  */
 export async function pushHouseholdSnapshot(
   householdCode: string,
-  snapshot: CloudHouseholdSnapshot
-): Promise<boolean> {
+  snapshot: CloudHouseholdSnapshot,
+  expectedUpdatedAt: string | null = null
+): Promise<SaveResult> {
   const response = await fetch(supabaseUrl('/rest/v1/rpc/save_household'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
@@ -75,21 +85,19 @@ export async function pushHouseholdSnapshot(
       p_code: normaliseCode(householdCode),
       p_payload: snapshot,
       p_updated_at: snapshot.updatedAt,
+      p_expected_updated_at: expectedUpdatedAt,
     }),
   });
 
   if (!response.ok) {
     throw new Error(`Cloud sync push failed (${response.status})`);
   }
-  if ((await response.json()) !== true) {
-    throw new Error('NOT_A_MEMBER');
-  }
-  return true;
+  const result = (await response.json()) as string;
+  if (result === 'ok' || result === 'conflict') return result;
+  throw new Error('NOT_A_MEMBER');
 }
 
-export async function pullHouseholdSnapshot(
-  householdCode: string
-): Promise<CloudHouseholdSnapshot | null> {
+export async function pullHouseholdRow(householdCode: string): Promise<CloudHouseholdRow | null> {
   const joined = await joinCloudHousehold(householdCode);
   if (!joined) return null;
 
@@ -103,9 +111,15 @@ export async function pullHouseholdSnapshot(
     throw new Error(`Cloud sync pull failed (${response.status})`);
   }
 
-  const rows = (await response.json()) as Array<{ payload?: CloudHouseholdSnapshot }>;
+  const rows = (await response.json()) as Array<{ payload?: CloudHouseholdSnapshot; updated_at?: string }>;
   if (!Array.isArray(rows) || rows.length === 0 || !rows[0].payload) {
     return null;
   }
-  return rows[0].payload;
+  return { payload: rows[0].payload, updatedAt: rows[0].updated_at ?? rows[0].payload.updatedAt };
+}
+
+export async function pullHouseholdSnapshot(
+  householdCode: string
+): Promise<CloudHouseholdSnapshot | null> {
+  return (await pullHouseholdRow(householdCode))?.payload ?? null;
 }
