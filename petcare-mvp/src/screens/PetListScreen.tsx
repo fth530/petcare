@@ -366,7 +366,11 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
       </LinearGradient>
 
       {/* Today: quick logging across pets */}
-      <TodayCard pets={pets} onOpenPet={(petId) => navigation.navigate('PetProfile', { petId })} />
+      <TodayCard
+        pets={pets}
+        onOpenPet={(petId) => navigation.navigate('PetProfile', { petId })}
+        onOpenVaccine={(petId) => navigation.navigate('VaccinePlan', { petId })}
+      />
 
       {/* Search */}
       <View style={[styles.searchRow, { backgroundColor: colors.card, borderColor: colors.border }]}>

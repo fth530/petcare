@@ -12,6 +12,8 @@ export interface HealthEvent {
   planId?: string;
   /** Repeat after it is done, in months (vaccine plans). */
   repeatMonths?: number;
+  /** Vaccine name without the dose label, used to title the next repeat. */
+  seriesTitle?: string;
 }
 
 export interface FoodLog {

@@ -95,10 +95,14 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   type QuickItem = { icon: string; color: string; label: string; screen: string; noParam?: boolean };
   const quickGroups: { title: string; rows: QuickItem[][] }[] = [
     { title: t('groupHealth'), rows: [[
+      { icon: 'shield-checkmark-outline', color: colors.violet[500], label: t('vaccinePlan'), screen: 'VaccinePlan' },
       { icon: 'medkit-outline', color: colors.primary[500], label: t('medications'), screen: 'Medications' },
       { icon: 'id-card-outline', color: colors.primary[700], label: t('petPassport'), screen: 'PetPassport' },
       { icon: 'pulse-outline', color: colors.error, label: t('symptoms'), screen: 'Symptoms' },
+    ], [
       { icon: 'map-outline', color: colors.teal[500], label: t('vetMap'), screen: 'VetMap', noParam: true },
+      { icon: 'umbrella-outline', color: colors.success, label: t('insurance'), screen: 'Insurance', noParam: true },
+      { icon: 'warning-outline', color: colors.error, label: t('toxicGuide'), screen: 'ToxicGuide' },
     ]] },
     { title: t('groupDailyCare'), rows: [[
       { icon: 'checkmark-circle-outline', color: colors.success, label: t('careSchedule'), screen: 'CareSchedule' },
@@ -114,8 +118,6 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
     ], [
       { icon: 'images-outline', color: colors.primary[500], label: t('photos'), screen: 'PhotoAlbum' },
       { icon: 'sparkles-outline', color: colors.warning, label: t('aiAdvice'), screen: 'AIAdvice' },
-      { icon: 'shield-checkmark-outline', color: colors.success, label: t('insurance'), screen: 'Insurance', noParam: true },
-      { icon: 'warning-outline', color: colors.error, label: t('toxicGuide'), screen: 'ToxicGuide' },
     ]] },
   ];
 
@@ -344,6 +346,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
                   <Typography variant="caption" style={{ color: colors.text, fontWeight: '600', marginTop: 8, textAlign: 'center', fontSize: 11 }} numberOfLines={2}>{item.label}</Typography>
                 </Pressable>
               ))}
+              {Array.from({ length: Math.max(0, 4 - row.length) }).map((_, k) => <View key={`pad-${k}`} style={{ flex: 1 }} />)}
             </View>
           ))}
         </View>

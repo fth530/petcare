@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { addMonths, differenceInCalendarMonths, isValid, parseISO } from 'date-fns';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -24,6 +25,12 @@ interface PetStore {
   addHealthEvent: (petId: string, event: Omit<HealthEvent, 'id'>) => void;
   updateHealthEvent: (petId: string, eventId: string, updates: Partial<Omit<HealthEvent, 'id'>>) => void;
   deleteHealthEvent: (petId: string, eventId: string) => void;
+  /** Adds planned vaccine doses; a planId already on the pet is skipped. */
+  addPlannedVaccines: (petId: string, doses: Array<{ title: string; seriesTitle: string; date: string; planId: string; repeatMonths?: number }>) => void;
+  /** Marks a vaccine given now and plans the repeat when the dose has one. */
+  markVaccineDone: (petId: string, eventId: string, at?: Date) => void;
+  markVaccineNotNeeded: (petId: string, eventId: string) => void;
+  restoreVaccine: (petId: string, eventId: string) => void;
 
   addFoodLog: (petId: string, log: Omit<FoodLog, 'id'>) => void;
   addWaterLog: (petId: string, log: Omit<WaterLog, 'id'>) => void;
@@ -266,6 +273,67 @@ export const usePetStore = create<PetStore>()(
         set((state) => ({
           pets: patchPet(state.pets, petId, (p) => ({
             healthEvents: p.healthEvents.filter((e) => e.id !== eventId),
+          })),
+        })),
+
+      addPlannedVaccines: (petId, doses) =>
+        set((state) => ({
+          pets: patchPet(state.pets, petId, (p) => {
+            const existing = new Set(p.healthEvents.map((e) => e.planId).filter(Boolean));
+            const added: HealthEvent[] = doses
+              .filter((d) => !existing.has(d.planId))
+              .map((d) => ({
+                id: generateId(), type: 'vaccine', title: d.title, seriesTitle: d.seriesTitle,
+                date: d.date, nextDueDate: d.date, status: 'planned', planId: d.planId,
+                repeatMonths: d.repeatMonths,
+              }));
+            return { healthEvents: [...p.healthEvents, ...added] };
+          }),
+        })),
+
+      markVaccineDone: (petId, eventId, at = new Date()) =>
+        set((state) => ({
+          pets: patchPet(state.pets, petId, (p) => {
+            const ev = p.healthEvents.find((e) => e.id === eventId);
+            if (!ev || ev.type !== 'vaccine' || (ev.status === 'done' && !ev.nextDueDate)) return {};
+            const nowIso = at.toISOString();
+            if (ev.status === 'planned' || ev.status === 'not_needed') {
+              const done: HealthEvent = { ...ev, status: 'done', date: nowIso, nextDueDate: undefined };
+              const next: HealthEvent[] = ev.repeatMonths
+                ? [{
+                    id: generateId(), type: 'vaccine', title: ev.seriesTitle ?? ev.title, seriesTitle: ev.seriesTitle,
+                    date: addMonths(at, ev.repeatMonths).toISOString(),
+                    nextDueDate: addMonths(at, ev.repeatMonths).toISOString(),
+                    status: 'planned', planId: `${ev.planId ?? ev.id}+${ev.repeatMonths}m`, repeatMonths: ev.repeatMonths,
+                  }]
+                : [];
+              return { healthEvents: [...p.healthEvents.map((e) => (e.id === eventId ? done : e)), ...next] };
+            }
+            // A recorded vaccine whose next due date has come: record today's dose with the same interval.
+            const last = parseISO(ev.date);
+            const due = ev.nextDueDate ? parseISO(ev.nextDueDate) : null;
+            const months = due && isValid(due) && isValid(last) ? Math.max(differenceInCalendarMonths(due, last), 1) : 12;
+            const record: HealthEvent = {
+              id: generateId(), type: 'vaccine', title: ev.title, date: nowIso,
+              nextDueDate: addMonths(at, months).toISOString(), status: 'done',
+            };
+            return { healthEvents: [...p.healthEvents.map((e) => (e.id === eventId ? { ...e, nextDueDate: undefined } : e)), record] };
+          }),
+        })),
+
+      markVaccineNotNeeded: (petId, eventId) =>
+        set((state) => ({
+          pets: patchPet(state.pets, petId, (p) => ({
+            healthEvents: p.healthEvents.map((e) =>
+              e.id === eventId ? { ...e, status: 'not_needed' as const, nextDueDate: undefined } : e),
+          })),
+        })),
+
+      restoreVaccine: (petId, eventId) =>
+        set((state) => ({
+          pets: patchPet(state.pets, petId, (p) => ({
+            healthEvents: p.healthEvents.map((e) =>
+              e.id === eventId && e.status === 'not_needed' ? { ...e, status: 'planned' as const, nextDueDate: e.date } : e),
           })),
         })),
 

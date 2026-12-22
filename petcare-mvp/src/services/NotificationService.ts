@@ -92,7 +92,7 @@ export function planVaccineReminders(pets: Pet[], now: Date = new Date()): Vacci
   const items: VaccineReminderPlanItem[] = [];
   for (const pet of pets) {
     for (const event of pet.healthEvents) {
-      if (event.type !== 'vaccine' || !event.nextDueDate) continue;
+      if (event.type !== 'vaccine' || !event.nextDueDate || event.status === 'not_needed') continue;
       const due = parseISO(event.nextDueDate);
       if (!isValid(due)) continue;
       const dueDay = setMinutes(setHours(startOfDay(due), VACCINE_REMINDER_HOUR), 0);
