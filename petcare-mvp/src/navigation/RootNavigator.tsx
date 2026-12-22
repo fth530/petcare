@@ -26,6 +26,7 @@ import { ToxicGuideScreen } from '../screens/ToxicGuideScreen';
 import { LostPetPosterScreen } from '../screens/LostPetPosterScreen';
 import { FamilySyncScreen } from '../screens/FamilySyncScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
+import { VaccinePlanScreen } from '../screens/VaccinePlanScreen';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { useOnboardingStore } from '../store/onboardingStore';
@@ -56,6 +57,7 @@ export type RootStackParamList = {
   ToxicGuide: { petId?: string };
   LostPetPoster: { petId: string };
   FamilySync: undefined;
+  VaccinePlan: { petId: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -227,6 +229,11 @@ export const RootNavigator = () => {
               name="FamilySync"
               component={FamilySyncScreen}
               options={{ ...mainScreenOptions, title: t('familySync') }}
+            />
+            <Stack.Screen
+              name="VaccinePlan"
+              component={VaccinePlanScreen}
+              options={{ ...mainScreenOptions, title: t('vaccinePlan') }}
             />
           </>
         )}

@@ -42,10 +42,14 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
     if (!title.trim()) return;
     if (!isValidIsoDate(dateStr)) { Alert.alert(t('invalidDate'), t('invalidDateMsg')); return; }
     if (nextDueDateStr && !isValidIsoDate(nextDueDateStr)) { Alert.alert(t('invalidDate'), t('invalidDateMsg')); return; }
+    // A planned vaccine dose is due on its own date, so the two move together.
+    const isPlanned = existing?.status === 'planned';
     const data: Omit<HealthEvent, 'id'> = {
       title: title.trim(), type,
       date: new Date(dateStr).toISOString(),
-      nextDueDate: nextDueDateStr ? new Date(nextDueDateStr).toISOString() : undefined,
+      nextDueDate: isPlanned
+        ? new Date(dateStr).toISOString()
+        : nextDueDateStr ? new Date(nextDueDateStr).toISOString() : undefined,
       notes: notes.trim() || undefined,
       documentUri: documentUri || undefined,
     };
