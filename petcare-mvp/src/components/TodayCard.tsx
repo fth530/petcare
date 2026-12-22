@@ -54,9 +54,8 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
       id: `supply-${supply.id}`, petId: supply.petId ?? '', petName: pets.find((p) => p.id === supply.petId)?.name ?? '',
       kind: 'supply', done: false, refId: supply.id, title: supply.name, daysUntil: daysLeft,
     }));
-    return [...pets.flatMap((p) => buildTodayItems(p, at)), ...supplyItems];
+    return [...pets.flatMap((p) => groupVaccines(buildTodayItems(p, at))), ...supplyItems];
   }, [pets, supplies, now]);
-  const items = useMemo(() => pets.flatMap((p) => groupVaccines(buildTodayItems(p, now ?? new Date()))), [pets, now]);
   const open = items.filter((i) => !i.done);
   const done = items.filter((i) => i.done);
   const multiPet = pets.length > 1;
