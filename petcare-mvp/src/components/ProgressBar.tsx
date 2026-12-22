@@ -28,11 +28,11 @@ export const ProgressBar: React.FC<ProgressBarProps> = React.memo(({ progress, s
   });
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.neutral[200] }, style]}>
+    <View style={[styles.container, { backgroundColor: colors.neutral[100] }, style]}>
       <Animated.View
         style={[
           styles.fill,
-          { width: animatedWidth, backgroundColor: color ?? colors.accent[500] },
+          { width: animatedWidth, backgroundColor: color ?? colors.primary[500] },
         ]}
       />
     </View>
@@ -43,13 +43,13 @@ ProgressBar.displayName = 'ProgressBar';
 
 const styles = StyleSheet.create({
   container: {
-    height: 12,
-    borderRadius: 6,
+    height: 10,
+    borderRadius: 999,
     overflow: 'hidden',
     width: '100%',
   },
   fill: {
     height: '100%',
-    borderRadius: 6,
+    borderRadius: 999,
   },
 });

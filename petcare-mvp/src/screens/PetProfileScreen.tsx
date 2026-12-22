@@ -9,9 +9,10 @@ import { Avatar } from '../components/Avatar';
 import { ProgressBar } from '../components/ProgressBar';
 import { Button } from '../components/Button';
 import { TextInput } from '../components/TextInput';
-import { styling } from '../theme';
+import { heroGradient, styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { isAfter, parseISO, addDays, differenceInDays } from 'date-fns';
 import { FOOD_MAX_GRAMS, HEALTH_EVENTS_DISPLAY_LIMIT } from '../constants';
@@ -29,7 +30,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   const deleteHealthEvent = usePetStore((s) => s.deleteHealthEvent);
   const logMedicationDose = usePetStore((s) => s.logMedicationDose);
   const markCareTaskDone = usePetStore((s) => s.markCareTaskDone);
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t, language } = useTranslation();
 
   const [foodModalVisible, setFoodModalVisible] = useState(false);
@@ -44,10 +45,10 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
       headerRight: () => (
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Pressable onPress={() => shareHealthSummary(pet).catch(() => {})} accessibilityRole="button" accessibilityLabel={t('shareProfile')}>
-            <Ionicons name="share-outline" size={22} color={colors.accent[500]} />
+            <Ionicons name="share-outline" size={22} color={colors.primary[700]} />
           </Pressable>
           <Pressable onPress={() => navigation.navigate('AddEditPet', { petId })} accessibilityRole="button" accessibilityLabel={t('edit')}>
-            <Typography style={{ color: colors.accent[500], fontWeight: '600' }}>{t('edit')}</Typography>
+            <Typography style={{ color: colors.primary[700], fontWeight: '600' }}>{t('edit')}</Typography>
           </Pressable>
         </View>
       ),
@@ -188,25 +189,34 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
       {/* Header */}
-      <View style={styles.header}>
-        <Avatar uri={pet.avatarUri} size={96} style={styles.largeAvatar} />
-        <Typography variant="heading" style={[styles.petName, { color: colors.text }]}>{pet.name}</Typography>
-        <Typography variant="caption" style={{ color: colors.subtext, fontSize: 15 }}>{pet.breed}, {pet.weightKg} kg</Typography>
-        {age && <Typography variant="caption" style={{ color: colors.primary[500], marginTop: 4 }}>{t('age')}: {age}</Typography>}
-      </View>
+      <LinearGradient
+        colors={isDark ? heroGradient.dark : heroGradient.light}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.hero}
+      >
+        <View style={styles.heroAvatarRing}>
+          <Avatar uri={pet.avatarUri} size={76} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Typography variant="heading" style={styles.petName}>{pet.name}</Typography>
+          <Typography style={styles.heroSub}>{[pet.breed, `${pet.weightKg} kg`].filter(Boolean).join(' · ')}</Typography>
+          {age && <Typography style={styles.heroAge}>{t('age')}: {age}</Typography>}
+        </View>
+      </LinearGradient>
 
       {/* Stat cards */}
       <View style={styles.statsRow}>
         {[
-          { icon: 'scale-bathroom', color: colors.primary[500], value: `${pet.weightKg} kg`, label: t('weightLabel') },
-          { icon: 'bowl-outline', color: colors.accent[500], value: lastFed, label: t('lastFed') },
-          { icon: null, value: nextVaccine ? formatLocalizedDate(nextVaccine.dueDate, 'MMM d', language) : t('noneYet'), label: t('nextVaccine'), isIonicons: true },
+          { icon: 'scale-bathroom', color: colors.primary[700], value: `${pet.weightKg} kg`, label: t('weightLabel') },
+          { icon: 'bowl-outline', color: colors.teal[500], value: lastFed, label: t('lastFed') },
+          { icon: null, color: colors.violet[500], value: nextVaccine ? formatLocalizedDate(nextVaccine.dueDate, 'MMM d', language) : t('noneYet'), label: t('nextVaccine'), isIonicons: true },
         ].map((s, i) => (
           <Card key={i} style={[styles.statCard, { backgroundColor: colors.card }]}>
             {s.isIonicons
-              ? <Ionicons name="medical-outline" size={24} color={colors.success} />
-              : <MaterialCommunityIcons name={s.icon as any} size={24} color={s.color} />}
-            <Typography style={[styles.statValue, { color: colors.text }]}>{s.value}</Typography>
+              ? <Ionicons name="medical-outline" size={22} color={s.color} />
+              : <MaterialCommunityIcons name={s.icon as any} size={22} color={s.color} />}
+            <Typography style={[styles.statValue, { color: s.color }]}>{s.value}</Typography>
             <Typography variant="caption" style={{ color: colors.subtext }}>{s.label}</Typography>
           </Card>
         ))}
@@ -273,10 +283,10 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
             <Typography style={[styles.nutritionLabel, { color: colors.text }]}>{t('water')}</Typography>
             <Typography variant="caption" style={{ color: colors.subtext }}>{todaysWater} / {waterTarget} {t('servings')}</Typography>
           </View>
-          <ProgressBar progress={waterProgress} style={styles.progressBar} color={colors.primary[500]} />
+          <ProgressBar progress={waterProgress} style={styles.progressBar} color={colors.teal[500]} />
         </View>
         <View style={styles.actionRow}>
-          <Button title={`+ ${t('food')}`} variant="secondary" style={styles.actionBtn} onPress={() => setFoodModalVisible(true)} accessibilityLabel={t('logFood')} />
+          <Button title={`+ ${t('food')}`} variant="primary" style={styles.actionBtn} onPress={() => setFoodModalVisible(true)} accessibilityLabel={t('logFood')} />
           <View style={{ width: 12 }} />
           <Button title={`+ ${t('water')}`} variant="secondary" style={styles.actionBtn} onPress={handleAddWater} accessibilityLabel={t('water')} />
         </View>
@@ -286,15 +296,17 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
       <View style={[styles.quickRow, { paddingHorizontal: styling.spacing[16] }]}>
         {[
           { icon: 'trending-up-outline', color: colors.primary[500], label: t('weightHistory'), screen: 'WeightHistory' },
-          { icon: 'cut-outline', color: colors.accent[500], label: t('grooming'), screen: 'Grooming' },
+          { icon: 'cut-outline', color: colors.violet[500], label: t('grooming'), screen: 'Grooming' },
           { icon: 'bar-chart-outline', color: colors.success, label: t('stats'), screen: 'Statistics' },
           { icon: 'calendar-outline', color: colors.warning, label: t('calendar'), screen: 'Calendar' },
         ].map((item) => (
-          <Pressable key={item.screen} style={[styles.quickBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+          <Pressable key={item.screen} style={[styles.quickBtn, isDark ? styling.shadowDark : styling.shadow, { backgroundColor: colors.card }]}
             onPress={() => navigation.navigate(item.screen as any, { petId })}
             accessibilityRole="button" accessibilityLabel={item.label}>
-            <Ionicons name={item.icon as any} size={22} color={item.color} />
-            <Typography variant="caption" style={{ color: colors.subtext, marginTop: 4, textAlign: 'center' }}>{item.label}</Typography>
+            <View style={[styles.quickIcon, { backgroundColor: `${item.color}1F` }]}>
+              <Ionicons name={item.icon as any} size={20} color={item.color} />
+            </View>
+            <Typography variant="caption" style={{ color: colors.text, fontWeight: '600', marginTop: 8, textAlign: 'center', fontSize: 11 }} numberOfLines={2}>{item.label}</Typography>
           </Pressable>
         ))}
       </View>
@@ -307,11 +319,13 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
           { icon: 'wallet-outline', color: colors.warning, label: t('budget'), screen: 'Budget' },
           { icon: 'images-outline', color: colors.primary[500], label: t('photos'), screen: 'PhotoAlbum' },
         ].map((item) => (
-          <Pressable key={item.screen} style={[styles.quickBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+          <Pressable key={item.screen} style={[styles.quickBtn, isDark ? styling.shadowDark : styling.shadow, { backgroundColor: colors.card }]}
             onPress={() => navigation.navigate(item.screen as any, { petId })}
             accessibilityRole="button" accessibilityLabel={item.label}>
-            <Ionicons name={item.icon as any} size={22} color={item.color} />
-            <Typography variant="caption" style={{ color: colors.subtext, marginTop: 4, textAlign: 'center' }}>{item.label}</Typography>
+            <View style={[styles.quickIcon, { backgroundColor: `${item.color}1F` }]}>
+              <Ionicons name={item.icon as any} size={20} color={item.color} />
+            </View>
+            <Typography variant="caption" style={{ color: colors.text, fontWeight: '600', marginTop: 8, textAlign: 'center', fontSize: 11 }} numberOfLines={2}>{item.label}</Typography>
           </Pressable>
         ))}
       </View>
@@ -324,11 +338,13 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
           { icon: 'nutrition-outline', color: colors.success, label: t('nutritionAnalysis'), screen: 'Nutrition' },
           { icon: 'sparkles-outline', color: colors.warning, label: t('aiAdvice'), screen: 'AIAdvice' },
         ].map((item) => (
-          <Pressable key={item.screen} style={[styles.quickBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+          <Pressable key={item.screen} style={[styles.quickBtn, isDark ? styling.shadowDark : styling.shadow, { backgroundColor: colors.card }]}
             onPress={() => navigation.navigate(item.screen as any, { petId })}
             accessibilityRole="button" accessibilityLabel={item.label}>
-            <Ionicons name={item.icon as any} size={22} color={item.color} />
-            <Typography variant="caption" style={{ color: colors.subtext, marginTop: 4, textAlign: 'center' }}>{item.label}</Typography>
+            <View style={[styles.quickIcon, { backgroundColor: `${item.color}1F` }]}>
+              <Ionicons name={item.icon as any} size={20} color={item.color} />
+            </View>
+            <Typography variant="caption" style={{ color: colors.text, fontWeight: '600', marginTop: 8, textAlign: 'center', fontSize: 11 }} numberOfLines={2}>{item.label}</Typography>
           </Pressable>
         ))}
       </View>
@@ -341,11 +357,13 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
           { icon: 'pulse-outline', color: colors.error, label: t('symptoms'), screen: 'Symptoms' },
           { icon: 'warning-outline', color: colors.warning, label: t('toxicGuide'), screen: 'ToxicGuide' },
         ].map((item: any) => (
-          <Pressable key={item.screen} style={[styles.quickBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+          <Pressable key={item.screen} style={[styles.quickBtn, isDark ? styling.shadowDark : styling.shadow, { backgroundColor: colors.card }]}
             onPress={() => navigation.navigate(item.screen as any, item.noParam ? undefined : { petId })}
             accessibilityRole="button" accessibilityLabel={item.label}>
-            <Ionicons name={item.icon as any} size={22} color={item.color} />
-            <Typography variant="caption" style={{ color: colors.subtext, marginTop: 4, textAlign: 'center' }}>{item.label}</Typography>
+            <View style={[styles.quickIcon, { backgroundColor: `${item.color}1F` }]}>
+              <Ionicons name={item.icon as any} size={20} color={item.color} />
+            </View>
+            <Typography variant="caption" style={{ color: colors.text, fontWeight: '600', marginTop: 8, textAlign: 'center', fontSize: 11 }} numberOfLines={2}>{item.label}</Typography>
           </Pressable>
         ))}
       </View>
@@ -442,12 +460,14 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   missingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: { alignItems: 'center', padding: styling.spacing[24] },
-  largeAvatar: { marginBottom: styling.spacing[16] },
-  petName: { fontSize: 30, marginBottom: styling.spacing[4] },
+  hero: { flexDirection: 'row', alignItems: 'center', margin: styling.spacing[16], marginBottom: styling.spacing[16], padding: 20, borderRadius: styling.radius.lg, gap: 16 },
+  heroAvatarRing: { padding: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.3)' },
+  petName: { fontSize: 28, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.5, marginBottom: 2 },
+  heroSub: { color: 'rgba(255,255,255,0.92)', fontSize: 15 },
+  heroAge: { color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 4 },
   statsRow: { flexDirection: 'row', paddingHorizontal: styling.spacing[16], justifyContent: 'space-between', marginBottom: styling.spacing[16] },
   statCard: { flex: 1, marginHorizontal: 4, alignItems: 'center', padding: styling.spacing[12], marginBottom: 0 },
-  statValue: { fontWeight: 'bold', marginTop: 8, marginBottom: 2 },
+  statValue: { fontWeight: '700', fontSize: 16, marginTop: 6, marginBottom: 2 },
   sectionCard: { marginHorizontal: styling.spacing[16], marginBottom: styling.spacing[16] },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: styling.spacing[12] },
   sectionTitle: { fontSize: 17, marginBottom: styling.spacing[12] },
@@ -458,7 +478,8 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: styling.spacing[8] },
   actionBtn: { flex: 1, paddingVertical: 12 },
   quickRow: { flexDirection: 'row', marginBottom: styling.spacing[16], gap: 8 },
-  quickBtn: { flex: 1, alignItems: 'center', padding: styling.spacing[12], borderRadius: styling.borderRadius, borderWidth: 1 },
+  quickBtn: { flex: 1, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, borderRadius: styling.radius.lg },
+  quickIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   callRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   eventItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1 },
   eventIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
