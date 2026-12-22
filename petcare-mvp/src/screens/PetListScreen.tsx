@@ -20,7 +20,7 @@ import { Card } from '../components/Card';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { ProgressBar } from '../components/ProgressBar';
-import { styling } from '../theme';
+import { heroGradient, styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { Pet } from '../types/PetCare';
@@ -59,7 +59,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
           accessibilityLabel={t('addPet')}
           accessibilityRole="button"
         >
-          <Ionicons name="add-circle" size={28} color={colors.accent[500]} />
+          <Ionicons name="add-circle" size={30} color={colors.primary[500]} />
         </Pressable>
       ),
       headerLeft: () => (
@@ -157,14 +157,14 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
             accessibilityLabel={`${t('edit')} ${item.name}`}
             accessibilityRole="button"
           >
-            <Card style={[styles.petCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Card style={[styles.petCard, { backgroundColor: colors.card }]}>
               {/* Top Row */}
               <View style={styles.petCardTop}>
                 <View style={styles.avatarWrap}>
                   <Avatar
                     uri={item.avatarUri}
                     size={62}
-                    style={{ borderWidth: 2, borderColor: colors.primary[500] }}
+                    style={{ borderWidth: 3, borderColor: colors.primary[100] }}
                   />
                   <View style={[styles.speciesBadge, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <Typography style={{ fontSize: 12 }}>{speciesEmoji}</Typography>
@@ -201,7 +201,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
               </View>
 
               {/* Daily Nutrition Mini Bars */}
-              <View style={[styles.miniStatsBox, { backgroundColor: isDark ? 'rgba(15,23,42,0.55)' : colors.neutral[50], borderColor: colors.border }]}>
+              <View style={styles.miniStatsBox}>
                 <View style={styles.miniBarCol}>
                   <View style={styles.miniBarLabelRow}>
                     <Typography variant="caption" style={{ color: colors.subtext, fontSize: 11 }}>
@@ -211,7 +211,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
                       {todaysFood}/{foodTarget}g
                     </Typography>
                   </View>
-                  <ProgressBar progress={foodProg} color={colors.accent[500]} style={styles.miniBar} />
+                  <ProgressBar progress={foodProg} color={colors.primary[500]} style={styles.miniBar} />
                 </View>
                 <View style={{ width: 12 }} />
                 <View style={styles.miniBarCol}>
@@ -223,7 +223,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
                       {todaysWater}/{waterTarget}
                     </Typography>
                   </View>
-                  <ProgressBar progress={waterProg} color={colors.primary[500]} style={styles.miniBar} />
+                  <ProgressBar progress={waterProg} color={colors.teal[500]} style={styles.miniBar} />
                 </View>
               </View>
 
@@ -316,15 +316,13 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
     );
   }
 
-  const heroGradient: [string, string] = isDark
-    ? ['#1E3A8A', '#312E81']
-    : ['#F97316', '#FB923C'];
+  const gradient = isDark ? heroGradient.dark : heroGradient.light;
 
   const ListHeader = (
     <View>
       {/* Hero Summary Card */}
       <LinearGradient
-        colors={heroGradient}
+        colors={gradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.heroCard}
@@ -388,8 +386,8 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
             style={[
               styles.chip,
               {
-                borderColor: filter === key ? colors.primary[500] : colors.border,
-                backgroundColor: filter === key ? colors.primary[100] : colors.card,
+                borderColor: filter === key ? colors.text : colors.border,
+                backgroundColor: filter === key ? colors.text : colors.card,
               },
             ]}
             accessibilityRole="button"
@@ -398,8 +396,8 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
             <Typography
               style={{
                 fontSize: 13,
-                color: filter === key ? colors.primary[700] : colors.subtext,
-                fontWeight: filter === key ? '600' : '400',
+                color: filter === key ? colors.background : colors.subtext,
+                fontWeight: '600',
               }}
             >
               {label}
@@ -432,12 +430,12 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
           navigation.navigate('AddEditPet', {});
         }}
-        style={[styles.addPetDashed, { borderColor: colors.accent[500], backgroundColor: colors.card }]}
+        style={[styles.addPetDashed, { borderColor: colors.primary[500], backgroundColor: colors.primary[100] }]}
         accessibilityRole="button"
         accessibilityLabel={t('addPet')}
       >
-        <Ionicons name="add-circle-outline" size={22} color={colors.accent[500]} />
-        <Typography style={{ color: colors.accent[500], fontWeight: '700', marginLeft: 8, fontSize: 14 }}>
+        <Ionicons name="add-circle-outline" size={22} color={colors.primary[700]} />
+        <Typography style={{ color: colors.primary[700], fontWeight: '700', marginLeft: 8, fontSize: 14 }}>
           {t('addPet')}
         </Typography>
       </Pressable>
@@ -503,7 +501,7 @@ const styles = StyleSheet.create({
 
   // Hero card
   heroCard: {
-    borderRadius: 20,
+    borderRadius: styling.radius.lg,
     padding: 18,
     marginBottom: 14,
     overflow: 'hidden',
@@ -538,7 +536,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     textTransform: 'capitalize',
   },
-  heroTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 2 },
+  heroTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '800', marginTop: 2, letterSpacing: -0.5 },
   heroPawCircle: {
     width: 44,
     height: 44,
@@ -550,9 +548,9 @@ const styles = StyleSheet.create({
   heroStatsRow: { flexDirection: 'row', gap: 8 },
   heroStatPill: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderRadius: 12,
-    paddingVertical: 10,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: styling.radius.md,
+    paddingVertical: 12,
     paddingHorizontal: 8,
     alignItems: 'center',
   },
@@ -563,15 +561,15 @@ const styles = StyleSheet.create({
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: styling.borderRadius,
+    borderRadius: styling.radius.md,
     borderWidth: 1,
-    paddingHorizontal: styling.spacing[12],
-    paddingVertical: 10,
-    marginBottom: 10,
+    paddingHorizontal: styling.spacing[16],
+    paddingVertical: 12,
+    marginBottom: 12,
   },
   searchInput: { flex: 1, fontSize: 15, padding: 0 },
   filterRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
-  chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1 },
+  chip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: styling.radius.full, borderWidth: 1 },
   compareBtn: {
     paddingVertical: 10,
     paddingHorizontal: 16,
@@ -582,7 +580,7 @@ const styles = StyleSheet.create({
   },
 
   // Pet Card
-  petCard: { borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 14 },
+  petCard: { borderRadius: styling.radius.lg, padding: 16, marginBottom: 14 },
   petCardTop: { flexDirection: 'row', alignItems: 'center' },
   avatarWrap: { position: 'relative', marginRight: 14 },
   speciesBadge: {
@@ -602,10 +600,7 @@ const styles = StyleSheet.create({
   weightPill: { marginLeft: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
   miniStatsBox: {
     flexDirection: 'row',
-    marginTop: 12,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1,
+    marginTop: 14,
   },
   miniBarCol: { flex: 1 },
   miniBarLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },

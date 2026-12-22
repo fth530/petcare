@@ -28,7 +28,7 @@ Card.displayName = 'Card';
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: styling.borderRadius,
+    borderRadius: styling.radius.lg,
     padding: styling.spacing[16],
     marginBottom: styling.spacing[16],
   },

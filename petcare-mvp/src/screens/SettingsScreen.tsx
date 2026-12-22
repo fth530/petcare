@@ -156,7 +156,9 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const Row = ({ icon, label, children }: { icon: string; label: string; children: React.ReactNode }) => (
     <View style={[styles.row, { borderBottomColor: colors.border }]}>
       <View style={styles.rowLeft}>
-        <Ionicons name={icon as any} size={20} color={colors.primary[500]} style={{ marginRight: 12 }} />
+        <View style={[styles.rowIcon, { backgroundColor: colors.primary[100] }]}>
+          <Ionicons name={icon as any} size={18} color={colors.primary[700]} />
+        </View>
         <Typography style={{ color: colors.text }}>{label}</Typography>
       </View>
       {children}
@@ -252,9 +254,10 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16 },
-  sectionLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 1, marginBottom: 8, marginLeft: 4 },
+  sectionLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.2, marginBottom: 8, marginLeft: 4 },
+  rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   card: { marginBottom: 24, padding: 0, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   rowLeft: { flexDirection: 'row', alignItems: 'center' },
   langRow: { flexDirection: 'row', flexWrap: 'wrap', padding: 10, gap: 8 },
   langBtn: { width: '47%', paddingVertical: 10, borderRadius: styling.borderRadius, borderWidth: 1, alignItems: 'center' },

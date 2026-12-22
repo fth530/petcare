@@ -56,7 +56,7 @@ describe('PetProfileScreen', () => {
       <PetProfileScreen navigation={navigation} route={route} />
     );
     expect(getByText('Max')).toBeTruthy();
-    expect(getByText('Golden Retriever, 32 kg')).toBeTruthy();
+    expect(getByText('Golden Retriever · 32 kg')).toBeTruthy();
   });
 
   it("shows Today's Nutrition section", () => {

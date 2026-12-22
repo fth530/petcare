@@ -43,10 +43,10 @@ export const Button: React.FC<ButtonProps> = ({
   const getBackgroundColor = () => {
     if (disabled) return colors.neutral[200];
     switch (variant) {
-      case 'primary': return colors.accent[500];
+      case 'primary': return colors.primary[500];
       case 'secondary': return colors.primary[100];
       case 'danger': return colors.error;
-      default: return colors.accent[500];
+      default: return colors.primary[500];
     }
   };
 
@@ -92,9 +92,9 @@ export const Button: React.FC<ButtonProps> = ({
 
 const styles = StyleSheet.create({
   button: {
-    paddingVertical: styling.spacing[16],
+    paddingVertical: 14,
     paddingHorizontal: styling.spacing[24],
-    borderRadius: styling.borderRadius,
+    borderRadius: styling.radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
