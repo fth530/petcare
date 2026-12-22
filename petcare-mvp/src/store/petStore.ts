@@ -8,6 +8,7 @@ import {
   CareTask, Symptom, InsurancePolicy, SavedVetClinic, Supply,
 } from '../types/PetCare';
 import { translations, TranslationKey } from '../i18n/translations';
+import { useHouseholdStore } from './householdStore';
 
 interface PetStore {
   pets: Pet[];
@@ -213,6 +214,17 @@ function consumeSupplies(supplies: Supply[] | undefined, match: (s: Supply) => b
   return list.map((x) => (match(x) ? { ...x, quantity: Math.max(x.quantity - amount, 0), updatedAt: now } : x));
 }
 
+/** Name stamped on logs while this device is in a household, so the family log shows who did it. */
+function currentActor(): string | undefined {
+  const { householdCode, memberName } = useHouseholdStore.getState();
+  return householdCode && memberName ? memberName : undefined;
+}
+
+const withActor = <T extends object>(log: T): T & { by?: string } => {
+  const by = (log as { by?: string }).by ?? currentActor();
+  return by ? { ...log, by } : log;
+};
+
 const generateId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -314,7 +326,7 @@ export const usePetStore = create<PetStore>()(
             if (!ev || ev.type !== 'vaccine' || (ev.status === 'done' && !ev.nextDueDate)) return {};
             const nowIso = at.toISOString();
             if (ev.status === 'planned' || ev.status === 'not_needed') {
-              const done: HealthEvent = { ...ev, status: 'done', date: nowIso, nextDueDate: undefined };
+              const done: HealthEvent = { ...ev, status: 'done', date: nowIso, nextDueDate: undefined, doneBy: currentActor() };
               const next: HealthEvent[] = ev.repeatMonths
                 ? [{
                     id: generateId(), type: 'vaccine', title: ev.seriesTitle ?? ev.title, seriesTitle: ev.seriesTitle,
@@ -331,7 +343,7 @@ export const usePetStore = create<PetStore>()(
             const months = due && isValid(due) && isValid(last) ? Math.max(differenceInCalendarMonths(due, last), 1) : 12;
             const record: HealthEvent = {
               id: generateId(), type: 'vaccine', title: ev.title, date: nowIso,
-              nextDueDate: addMonths(at, months).toISOString(), status: 'done',
+              nextDueDate: addMonths(at, months).toISOString(), status: 'done', doneBy: currentActor(),
             };
             return { healthEvents: [...p.healthEvents.map((e) => (e.id === eventId ? { ...e, nextDueDate: undefined } : e)), record] };
           }),
@@ -356,7 +368,7 @@ export const usePetStore = create<PetStore>()(
       addFoodLog: (petId, logData) =>
         set((state) => ({
           pets: patchPet(state.pets, petId, (p) => ({
-            foodLogs: [...p.foodLogs, { ...logData, id: generateId() }],
+            foodLogs: [...p.foodLogs, withActor({ ...logData, id: generateId() })],
           })),
           supplies: consumeSupplies(state.supplies, (x) => x.kind === 'food' && x.unit === 'g' && x.petId === petId, logData.amountGrams),
         })),
@@ -364,7 +376,7 @@ export const usePetStore = create<PetStore>()(
       addWaterLog: (petId, logData) =>
         set((state) => ({
           pets: patchPet(state.pets, petId, (p) => ({
-            waterLogs: [...p.waterLogs, { ...logData, id: generateId() }],
+            waterLogs: [...p.waterLogs, withActor({ ...logData, id: generateId() })],
           })),
         })),
 
@@ -431,7 +443,7 @@ export const usePetStore = create<PetStore>()(
           pets: patchPet(state.pets, petId, (p) => ({
             medications: (p.medications ?? []).map((m) =>
               m.id === medId
-                ? { ...m, logs: [...m.logs, { id: generateId(), date: new Date().toISOString() }] }
+                ? { ...m, logs: [...m.logs, withActor({ id: generateId(), date: new Date().toISOString() })] }
                 : m
             ),
           })),
@@ -505,7 +517,7 @@ export const usePetStore = create<PetStore>()(
         set((state) => ({
           pets: patchPet(state.pets, petId, (p) => ({
             careTasks: (p.careTasks ?? []).map((t) =>
-              t.id === taskId ? { ...t, lastDone: new Date().toISOString() } : t
+              t.id === taskId ? { ...t, lastDone: new Date().toISOString(), lastDoneBy: currentActor() } : t
             ),
           })),
         })),

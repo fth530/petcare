@@ -1,4 +1,4 @@
-import { InsurancePolicy, Pet, SavedVetClinic } from '../types/PetCare';
+import { InsurancePolicy, Pet, SavedVetClinic, Supply } from '../types/PetCare';
 import { HouseholdActivity, HouseholdMember } from '../store/householdStore';
 import { authHeaders, isSupabaseConfigured, supabaseUrl } from './SupabaseClient';
 
@@ -9,6 +9,8 @@ export interface CloudHouseholdSnapshot {
   pets: Pet[];
   insurancePolicies: InsurancePolicy[];
   savedVetClinics: SavedVetClinic[];
+  /** Shared stock; missing in snapshots saved by older app versions. */
+  supplies?: Supply[];
   members: HouseholdMember[];
   activityFeed: HouseholdActivity[];
 }

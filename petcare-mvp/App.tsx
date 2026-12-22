@@ -9,6 +9,7 @@ import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { I18nProvider, useTranslation } from './src/i18n';
 import { useReminderSync } from './src/hooks/useReminderSync';
+import { useHouseholdAutoSync } from './src/hooks/useHouseholdAutoSync';
 
 function AppInner() {
   const petHasHydrated = usePetStore((state) => state.hasHydrated);
@@ -18,6 +19,7 @@ function AppInner() {
   const { t, language } = useTranslation();
   const hasCompletedOnboarding = useOnboardingStore((s) => s.hasCompletedOnboarding);
   useReminderSync();
+  useHouseholdAutoSync();
 
   useEffect(() => {
     if (petHasHydrated) loadMockDataIfEmpty();

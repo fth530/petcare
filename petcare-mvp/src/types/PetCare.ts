@@ -14,6 +14,8 @@ export interface HealthEvent {
   repeatMonths?: number;
   /** Vaccine name without the dose label, used to title the next repeat. */
   seriesTitle?: string;
+  /** Household member who marked the dose done. */
+  doneBy?: string;
 }
 
 export interface FoodLog {
@@ -101,6 +103,8 @@ export interface CareTask {
   type: 'bath' | 'nails' | 'dental' | 'deworming' | 'flea_treatment' | 'ear_clean' | 'other';
   frequencyDays: number;
   lastDone?: string;
+  /** Household member who marked it done last. */
+  lastDoneBy?: string;
   notes?: string;
 }
 

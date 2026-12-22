@@ -18,6 +18,7 @@ import { parseISO } from 'date-fns';
 import { FOOD_MAX_GRAMS, HEALTH_EVENTS_DISPLAY_LIMIT } from '../constants';
 import { formatAge, formatDueDate, formatLocalizedDate } from '../utils/dateUtils';
 import { isCareTaskDue, isMedicationDue, vaccineDueDate } from '../utils/todayItems';
+import { useFeedingGuard } from '../hooks/useFeedingGuard';
 import { shareHealthSummary } from '../services/ExportService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetProfile'>;
@@ -129,18 +130,23 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
     return Array.from(new Set(values));
   }, [lastFoodAmount, foodTarget]);
 
-  const logPresetFood = useCallback((amount: number) => {
-    addFoodLog(petId, { date: new Date().toISOString(), amountGrams: amount });
-    Keyboard.dismiss(); setFoodModalVisible(false); setFoodAmount('');
-  }, [petId, addFoodLog]);
+  const feedingGuard = useFeedingGuard();
+
+  /** Logs a meal, asking first when the pet was fed in the last two hours. */
+  const logFood = useCallback((amount: number) => {
+    const run = () => {
+      addFoodLog(petId, { date: new Date().toISOString(), amountGrams: amount });
+      Keyboard.dismiss(); setFoodModalVisible(false); setFoodAmount('');
+    };
+    if (!pet || feedingGuard(pet, amount, run)) run();
+  }, [petId, pet, addFoodLog, feedingGuard]);
+
+  const logPresetFood = logFood;
 
   const handleAddFood = useCallback(() => {
     const amount = parseInt(foodAmount, 10);
-    if (!isNaN(amount) && amount > 0 && amount <= FOOD_MAX_GRAMS) {
-      addFoodLog(petId, { date: new Date().toISOString(), amountGrams: amount });
-      Keyboard.dismiss(); setFoodModalVisible(false); setFoodAmount('');
-    }
-  }, [foodAmount, petId, addFoodLog]);
+    if (!isNaN(amount) && amount > 0 && amount <= FOOD_MAX_GRAMS) logFood(amount);
+  }, [foodAmount, logFood]);
 
   const handleAddWeight = useCallback(() => {
     const kg = parseFloat(weightInput);
