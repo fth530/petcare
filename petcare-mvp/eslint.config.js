@@ -23,7 +23,6 @@ module.exports = [
     },
     rules: {
       ...tsPlugin.configs.recommended.rules,
-      'react/react-in-jsx-scope': 'off',
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'react-hooks/rules-of-hooks': 'error',
