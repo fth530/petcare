@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
 import { Medication, Pet } from '../types/PetCare';
+import type { Language } from '../i18n/translations';
+import { fill, translate } from '../i18n/translate';
 import {
   addDays,
   addMonths,
@@ -88,7 +90,8 @@ export interface VaccineReminderPlanItem {
  * Plans two reminders per upcoming vaccine: 3 days before and on the due day,
  * both at VACCINE_REMINDER_HOUR local time. Reminders already in the past are skipped.
  */
-export function planVaccineReminders(pets: Pet[], now: Date = new Date()): VaccineReminderPlanItem[] {
+export function planVaccineReminders(pets: Pet[], now: Date = new Date(), language: Language = 'en'): VaccineReminderPlanItem[] {
+  const tr = (k: Parameters<typeof translate>[1], v: Record<string, string | number>) => fill(translate(language, k), v);
   const items: VaccineReminderPlanItem[] = [];
   for (const pet of pets) {
     for (const event of pet.healthEvents) {
@@ -97,14 +100,14 @@ export function planVaccineReminders(pets: Pet[], now: Date = new Date()): Vacci
       if (!isValid(due)) continue;
       const dueDay = setMinutes(setHours(startOfDay(due), VACCINE_REMINDER_HOUR), 0);
       const candidates: Array<{ suffix: string; date: Date; body: string }> = [
-        { suffix: 'pre', date: subDays(dueDay, 3), body: `${event.title} is due in 3 days` },
-        { suffix: 'due', date: dueDay, body: `${event.title} is due today` },
+        { suffix: 'pre', date: subDays(dueDay, 3), body: tr('notifVaccineIn3', { title: event.title }) },
+        { suffix: 'due', date: dueDay, body: tr('notifVaccineToday', { title: event.title }) },
       ];
       for (const c of candidates) {
         if (c.date.getTime() <= now.getTime()) continue;
         items.push({
           identifier: `vaccine-${pet.id}-${event.id}-${c.suffix}`,
-          title: `🐾 ${pet.name} — Vaccine Due ${c.suffix === 'due' ? 'Today' : 'Soon'}`,
+          title: `🐾 ${tr(c.suffix === 'due' ? 'notifVaccineTodayTitle' : 'notifVaccineSoonTitle', { name: pet.name })}`,
           body: c.body,
           date: c.date,
           data: { petId: pet.id, eventId: event.id },
@@ -115,12 +118,12 @@ export function planVaccineReminders(pets: Pet[], now: Date = new Date()): Vacci
   return items;
 }
 
-export async function scheduleVaccineReminders(pets: Pet[]): Promise<void> {
+export async function scheduleVaccineReminders(pets: Pet[], language: Language = 'en'): Promise<void> {
   const Notifications = getNotifications();
   if (!Notifications) return;
   try {
     await cancelRemindersByPrefix('vaccine-');
-    for (const item of planVaccineReminders(pets)) {
+    for (const item of planVaccineReminders(pets, new Date(), language)) {
       await Notifications.scheduleNotificationAsync({
         identifier: item.identifier,
         content: { title: item.title, body: item.body, data: item.data },
@@ -200,7 +203,7 @@ function stepFor(med: Medication): DoseStep | null {
  *   notifications for the doses in the next MEDICATION_WINDOW_DAYS days
  * "As needed" medications and those without dose times get no reminders.
  */
-export function planMedicationReminders(pets: Pet[], now: Date = new Date()): MedicationReminderPlanItem[] {
+export function planMedicationReminders(pets: Pet[], now: Date = new Date(), language: Language = 'en'): MedicationReminderPlanItem[] {
   const repeating: MedicationReminderPlanItem[] = [];
   const oneOff: MedicationReminderPlanItem[] = [];
   const windowEnd = addDays(now, MEDICATION_WINDOW_DAYS);
@@ -221,7 +224,9 @@ export function planMedicationReminders(pets: Pet[], now: Date = new Date()): Me
       if (!times.length) continue;
 
       const title = `💊 ${pet.name} — ${med.name}`;
-      const body = med.dosage ? `Time to give ${med.dosage} of ${med.name}` : `Time to give ${med.name}`;
+      const body = med.dosage
+        ? fill(translate(language, 'notifMedBody'), { dose: med.dosage, med: med.name })
+        : fill(translate(language, 'notifMedBodyNoDose'), { med: med.name });
       const data = { petId: pet.id, medicationId: med.id };
       const startedAlready = start.getTime() <= now.getTime();
 
@@ -276,13 +281,13 @@ function dateOf(item: MedicationReminderPlanItem): number {
   return item.trigger.kind === 'date' ? item.trigger.date.getTime() : 0;
 }
 
-export async function scheduleMedicationReminders(pets: Pet[]): Promise<void> {
+export async function scheduleMedicationReminders(pets: Pet[], language: Language = 'en'): Promise<void> {
   const Notifications = getNotifications();
   if (!Notifications) return;
   try {
     await cancelRemindersByPrefix('med-');
     const types = Notifications.SchedulableTriggerInputTypes;
-    for (const item of planMedicationReminders(pets)) {
+    for (const item of planMedicationReminders(pets, new Date(), language)) {
       const t = item.trigger;
       const trigger =
         t.kind === 'daily'
@@ -301,7 +306,7 @@ export async function scheduleMedicationReminders(pets: Pet[]): Promise<void> {
   }
 }
 
-export async function scheduleDailyFeedingReminder(hour: number, minute: number): Promise<void> {
+export async function scheduleDailyFeedingReminder(hour: number, minute: number, language: Language = 'en'): Promise<void> {
   const Notifications = getNotifications();
   if (!Notifications) return;
   try {
@@ -310,8 +315,8 @@ export async function scheduleDailyFeedingReminder(hour: number, minute: number)
     await Notifications.scheduleNotificationAsync({
       identifier: id,
       content: {
-        title: '🍖 Time to feed your pets!',
-        body: "Don't forget to log today's meal.",
+        title: `🍖 ${translate(language, 'notifFeedTitle')}`,
+        body: translate(language, 'notifFeedBody'),
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute },
     });
@@ -340,27 +345,48 @@ export async function cancelAllReminders(): Promise<void> {
   }
 }
 
-export async function scheduleBirthdayReminders(pets: Pet[]): Promise<void> {
+export interface BirthdayReminderPlanItem {
+  identifier: string;
+  title: string;
+  body: string;
+  date: Date;
+  data: { petId: string };
+}
+
+/**
+ * The next birthday of each pet with a birth date, at VACCINE_REMINDER_HOUR local time.
+ * Before, the reminder was set for midnight, so it arrived while people slept.
+ */
+export function planBirthdayReminders(pets: Pet[], now: Date = new Date(), language: Language = 'en'): BirthdayReminderPlanItem[] {
+  const items: BirthdayReminderPlanItem[] = [];
+  for (const pet of pets) {
+    if (!pet.dateOfBirth) continue;
+    const dob = parseISO(pet.dateOfBirth);
+    if (!isValid(dob)) continue;
+    const at = (year: number) => new Date(year, dob.getMonth(), dob.getDate(), VACCINE_REMINDER_HOUR, 0, 0);
+    let next = at(now.getFullYear());
+    if (next.getTime() <= now.getTime()) next = at(now.getFullYear() + 1);
+    items.push({
+      identifier: `birthday-${pet.id}`,
+      title: `🎂 ${fill(translate(language, 'notifBirthdayTitle'), { name: pet.name })}`,
+      body: fill(translate(language, 'notifBirthdayBody'), { name: pet.name }),
+      date: next,
+      data: { petId: pet.id },
+    });
+  }
+  return items;
+}
+
+export async function scheduleBirthdayReminders(pets: Pet[], language: Language = 'en'): Promise<void> {
   const Notifications = getNotifications();
   if (!Notifications) return;
   try {
     await cancelRemindersByPrefix('birthday-');
-    for (const pet of pets) {
-      if (!pet.dateOfBirth) continue;
-      const dob = parseISO(pet.dateOfBirth);
-      const now = new Date();
-      let nextBirthday = new Date(now.getFullYear(), dob.getMonth(), dob.getDate());
-      if (nextBirthday <= now) nextBirthday = new Date(now.getFullYear() + 1, dob.getMonth(), dob.getDate());
-      const identifier = `birthday-${pet.id}`;
-      await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {});
+    for (const item of planBirthdayReminders(pets, new Date(), language)) {
       await Notifications.scheduleNotificationAsync({
-        identifier,
-        content: {
-          title: `🎂 Happy Birthday, ${pet.name}!`,
-          body: `Today is ${pet.name}'s birthday! Give them extra love!`,
-          data: { petId: pet.id },
-        },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: nextBirthday },
+        identifier: item.identifier,
+        content: { title: item.title, body: item.body, data: item.data },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: item.date },
       });
     }
   } catch {

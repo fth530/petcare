@@ -16,6 +16,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { ActivityLog } from '../types/PetCare';
 import { formatLocalizedDate } from '../utils/dateUtils';
+import { parseDecimal } from '../utils/numbers';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ActivityLog'>;
 type ActType = ActivityLog['type'];
@@ -66,7 +67,7 @@ export const ActivityLogScreen: React.FC<Props> = ({ route }) => {
   const handleAdd = () => {
     const dur = parseInt(durationStr, 10);
     if (isNaN(dur) || dur <= 0) { Alert.alert(t('invalidDuration'), t('durationPositiveMsg')); return; }
-    const dist = distanceStr ? parseFloat(distanceStr) : undefined;
+    const dist = distanceStr ? parseDecimal(distanceStr) : undefined;
     addActivityLog(petId, {
       date: new Date().toISOString(),
       type: actType,

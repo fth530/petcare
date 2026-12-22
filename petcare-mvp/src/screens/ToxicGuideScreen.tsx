@@ -282,7 +282,7 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
               {pet?.vet?.phone ? `${t('callVet')}: ${pet.vet.name || pet.vet.clinic}` : t('emergencyVet')}
             </Typography>
             <Typography variant="caption" style={{ color: colors.subtext }}>
-              Suspected poisoning? Tap for immediate help.
+              {t('poisonBanner')}
             </Typography>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.error} />

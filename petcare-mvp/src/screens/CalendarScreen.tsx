@@ -11,7 +11,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { addHealthEventToCalendar } from '../services/CalendarService';
 import { HealthEvent } from '../types/PetCare';
-import { formatLocalizedDate } from '../utils/dateUtils';
+import { formatLocalizedDate, getDateLocale } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Calendar'>;
 
@@ -22,13 +22,17 @@ const EVENT_COLORS: Record<HealthEvent['type'], string> = {
   deworming: '#ef4444',
 };
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const { colors } = useTheme();
   const { t, language, upper } = useTranslation();
+  // Sunday-first short weekday names in the app language (the grid below starts on Sunday).
+  const weekdays = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => format(new Date(2023, 0, 1 + i), 'EEEEEE', { locale: getDateLocale(language) })),
+    [language]
+  );
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
@@ -96,7 +100,7 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
       {/* Calendar grid */}
       <Card style={[styles.calendarCard, { backgroundColor: colors.card }]}>
         <View style={styles.weekdayRow}>
-          {WEEKDAYS.map((d) => (
+          {weekdays.map((d) => (
             <Typography key={d} style={[styles.weekday, { color: colors.subtext }]}>{d}</Typography>
           ))}
         </View>

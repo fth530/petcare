@@ -215,22 +215,11 @@ describe('petStore', () => {
     });
   });
 
-  describe('loadMockDataIfEmpty', () => {
-    it('loads mock data when pets list is empty', () => {
-      act(() => {
-        usePetStore.getState().loadMockDataIfEmpty();
-      });
-      expect(usePetStore.getState().pets.length).toBeGreaterThan(0);
-    });
-
-    it('does not overwrite existing pets', () => {
-      const { addPet } = usePetStore.getState();
-      act(() => {
-        addPet({ ...BASE_PET, name: 'Existing' });
-        usePetStore.getState().loadMockDataIfEmpty();
-      });
-      expect(usePetStore.getState().pets).toHaveLength(1);
-      expect(usePetStore.getState().pets[0].name).toBe('Existing');
+  describe('no sample data', () => {
+    it('starts empty and never adds a sample pet', () => {
+      expect(usePetStore.getState().pets).toHaveLength(0);
+      act(() => { usePetStore.getState().removeUntouchedDemoPet(); });
+      expect(usePetStore.getState().pets).toHaveLength(0);
     });
   });
 
@@ -327,30 +316,59 @@ describe('petStore', () => {
   });
 });
 
-describe('demo data localization', () => {
-  const { localizeDemoPet, DEMO_PET_ID } = require('../store/petStore');
-  const { translations } = require('../i18n/translations');
-  const trT = (k: string) => translations.tr[k];
-  const base = {
-    id: DEMO_PET_ID, name: 'Max', type: 'dog', breed: 'Lab', gender: 'male', weightKg: 30,
-    foodTargetGrams: 300, waterTargetServings: 4, vet: { name: '', clinic: '', phone: '', notes: '' },
-    healthEvents: [{ id: 'event-1', type: 'vaccine', title: 'Rabies Booster', date: '2026-01-01' },
-      { id: 'event-2', type: 'vet_visit', title: 'My own title', date: '2026-01-01' }],
-    careTasks: [{ id: 'ct-3', name: 'Dental', type: 'dental', frequencyDays: 7 }],
-    foodLogs: [], waterLogs: [], weightLogs: [], groomingLogs: [], medications: [], activityLogs: [],
-    expenses: [], photos: [], symptoms: [],
-  };
-  it('translates untouched sample labels and keeps edited ones', () => {
-    const out = localizeDemoPet(base, trT);
-    expect(out.healthEvents[0].title).toBe('Kuduz aşısı');
-    expect(out.healthEvents[1].title).toBe('My own title');
-    expect(out.careTasks[0].name).toBe('Diş Bakımı');
-    // switching back to English uses the Turkish label as a known sample value
-    const en = localizeDemoPet(out, (k: string) => translations.en[k]);
-    expect(en.healthEvents[0].title).toBe('Rabies booster');
+describe('old sample pet clean-up', () => {
+  const { isUntouchedDemoPet, DEMO_PET_ID } = require('../store/petStore');
+  const VET = { name: '', clinic: '', phone: '', notes: '' };
+  const demo = () => ({
+    id: DEMO_PET_ID, name: 'Max', type: 'dog', breed: 'Golden Retriever', gender: 'male', weightKg: 32,
+    foodTargetGrams: 320, waterTargetServings: 4, vet: VET,
+    healthEvents: [{ id: 'event-1', type: 'vaccine', title: 'Rabies Booster', date: '2026-01-01' }],
+    foodLogs: [{ id: 'food-1', date: '2026-01-01', amountGrams: 150 }], waterLogs: [], weightLogs: [{ id: 'w-1', date: '2026-01-01', weightKg: 30 }],
+    groomingLogs: [], medications: [{ id: 'med-1', name: 'Heartgard Plus', dosage: '1', frequency: 'monthly', startDate: '2026-01-01', logs: [{ id: 'dose-1', date: '2026-01-01' }] }],
+    activityLogs: [], expenses: [], photos: [], careTasks: [{ id: 'ct-1', name: 'Bath', type: 'bath', frequencyDays: 14 }], symptoms: [],
   });
-  it('leaves other pets alone', () => {
-    const other = { ...base, id: 'someone' };
-    expect(localizeDemoPet(other, trT)).toBe(other);
+
+  it('removes the sample pet when nothing was added to it', () => {
+    expect(isUntouchedDemoPet(demo())).toBe(true);
+    usePetStore.setState({ pets: [demo(), { ...demo(), id: 'real', name: 'Pamuk' }] as any });
+    usePetStore.getState().removeUntouchedDemoPet();
+    expect(usePetStore.getState().pets.map((p) => p.name)).toEqual(['Pamuk']);
+  });
+
+  it('keeps the sample pet once the user logged something for it', () => {
+    const used = demo();
+    used.foodLogs.push({ id: 'user-log', date: '2026-02-01', amountGrams: 100 });
+    expect(isUntouchedDemoPet(used)).toBe(false);
+    const dosed = demo();
+    dosed.medications[0].logs.push({ id: 'new-dose', date: '2026-02-01' });
+    expect(isUntouchedDemoPet(dosed)).toBe(false);
+    expect(isUntouchedDemoPet({ ...demo(), id: 'other' })).toBe(false);
+  });
+});
+
+describe('deleting a pet', () => {
+  it('removes its insurance policies and unlinks its supplies', () => {
+    act(() => {
+      usePetStore.setState({ supplies: [] } as any);
+      usePetStore.getState().addPet({ ...BASE_PET, name: 'Zeytin' });
+      usePetStore.getState().addPet({ ...BASE_PET, name: 'Pamuk' });
+    });
+    const [zeytin, pamuk] = usePetStore.getState().pets;
+    act(() => {
+      usePetStore.getState().addMedication(pamuk.id, { name: 'Pill', dosage: '1', frequency: 'daily', startDate: '2026-12-01T00:00:00.000Z' } as any);
+    });
+    const medId = usePetStore.getState().pets[1].medications[0].id;
+    act(() => {
+      usePetStore.getState().addInsurancePolicy({ provider: 'A', policyNumber: '1', monthlyPremium: 10, startDate: '2026-01-01', petId: pamuk.id } as any);
+      usePetStore.getState().addInsurancePolicy({ provider: 'B', policyNumber: '2', monthlyPremium: 10, startDate: '2026-01-01', petId: zeytin.id } as any);
+      usePetStore.getState().addSupply({ name: 'Cat food', kind: 'food', unit: 'g', quantity: 1000, warnDays: 5, petId: pamuk.id } as any);
+      usePetStore.getState().addSupply({ name: 'Pills', kind: 'medicine', unit: 'pcs', quantity: 10, warnDays: 5, medicationId: medId } as any);
+    });
+    act(() => usePetStore.getState().deletePet(pamuk.id));
+    const s = usePetStore.getState();
+    expect(s.pets.map((p) => p.name)).toEqual(['Zeytin']);
+    expect(s.insurancePolicies.map((p) => p.provider)).toEqual(['B']);
+    expect(s.supplies).toHaveLength(2);
+    expect(s.supplies.every((x) => !x.petId && !x.medicationId)).toBe(true);
   });
 });

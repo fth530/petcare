@@ -22,6 +22,7 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { formatLocalizedDate } from '../utils/dateUtils';
+import { parseDecimal } from '../utils/numbers';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Insurance'>;
 
@@ -98,7 +99,7 @@ export const InsuranceScreen: React.FC<Props> = () => {
   const handleSave = useCallback(() => {
     const trimmedProvider = provider.trim();
     const trimmedNumber = policyNumber.trim();
-    const premium = parseFloat(monthlyPremium);
+    const premium = parseDecimal(monthlyPremium);
 
     if (!trimmedProvider || !trimmedNumber) {
       Alert.alert(t('errorTitle'), 'Provider and Policy Number are required.');
@@ -117,8 +118,8 @@ export const InsuranceScreen: React.FC<Props> = () => {
       return;
     }
 
-    const parsedCoverage = coverageLimit ? parseFloat(coverageLimit) : undefined;
-    const parsedDeductible = deductible ? parseFloat(deductible) : undefined;
+    const parsedCoverage = coverageLimit ? parseDecimal(coverageLimit) : undefined;
+    const parsedDeductible = deductible ? parseDecimal(deductible) : undefined;
 
     const payload: Omit<InsurancePolicy, 'id'> = {
       petId,

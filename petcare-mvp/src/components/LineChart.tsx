@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Path, Circle, Line, Text as SvgText, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { useTheme } from '../context/ThemeContext';
+import { useTranslation } from '../i18n';
 
 interface DataPoint {
   x: number; // timestamp or index
@@ -25,6 +26,7 @@ export const LineChart: React.FC<LineChartProps> = ({
   color,
 }) => {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const lineColor = color ?? colors.primary[500];
   const pad = { top: 20, right: 16, bottom: 32, left: 40 };
   const chartW = width - pad.left - pad.right;
@@ -34,7 +36,7 @@ export const LineChart: React.FC<LineChartProps> = ({
     return (
       <View style={[styles.empty, { width, height }]}>
         <Text style={{ color: colors.subtext, fontSize: 12 }}>
-          Not enough data
+          {t('notEnoughData')}
         </Text>
       </View>
     );

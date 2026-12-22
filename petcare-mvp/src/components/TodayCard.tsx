@@ -93,7 +93,10 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
     switch (item.kind) {
       case 'food': return `${t('food')} · ${item.progress}/${item.target} g`;
       case 'water': return `${t('water')} · ${item.progress}/${item.target}`;
-      case 'medication': return item.title ?? t('medDue');
+      case 'medication': {
+        const name = item.title ?? t('medDue');
+        return item.target ? `${name} · ${item.progress}/${item.target}` : name;
+      }
       case 'care': return item.title ?? t('careItem');
       case 'supply': return t('lowStockTitle').replace('{name}', item.title ?? '');
       case 'vaccine': return item.count ? t('vaccinesDueCount').replace('{n}', String(item.count)) : (item.title ?? '');
@@ -104,7 +107,7 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
     if (item.kind === 'supply') {
       return item.daysUntil === 0 ? t('runOut') : t('daysLeftN').replace('{n}', String(item.daysUntil));
     }
-    if (item.kind !== 'vaccine') return multiPet ? item.petName : null;
+    if (item.kind !== 'vaccine' || item.count) return multiPet ? item.petName : null;
     const status = (item.daysUntil ?? 0) < 0 ? t('vaccineOverdue') : t('vaccineDueSoon');
     return multiPet ? `${item.petName} · ${status}` : status;
   };

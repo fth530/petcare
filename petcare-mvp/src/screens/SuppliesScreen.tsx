@@ -14,6 +14,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation, TranslationKey } from '../i18n';
 import { daysLeft, DEFAULT_WARN_DAYS } from '../utils/supplies';
 import { confirmAction } from '../utils/confirm';
+import { parseDecimal } from '../utils/numbers';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Supplies'>;
 
@@ -58,9 +59,9 @@ export const SuppliesScreen: React.FC<Props> = ({ route }) => {
 
   const save = () => {
     if (!draft) return;
-    const quantity = parseFloat(draft.quantity.replace(',', '.'));
+    const quantity = parseDecimal(draft.quantity);
     if (!draft.name.trim() || isNaN(quantity) || quantity < 0) return;
-    const dailyUse = parseFloat(draft.dailyUse.replace(',', '.'));
+    const dailyUse = parseDecimal(draft.dailyUse);
     const warnDays = parseInt(draft.warnDays, 10);
     const data = {
       name: draft.name.trim(), kind: draft.kind, unit: draft.unit, quantity,
@@ -188,7 +189,7 @@ export const SuppliesScreen: React.FC<Props> = ({ route }) => {
               <Button title={t('cancel')} variant="secondary" style={{ flex: 1 }} onPress={() => setRestockFor(null)} />
               <View style={{ width: 12 }} />
               <Button title={t('save')} style={{ flex: 1 }} onPress={() => {
-                const n = parseFloat(restockAmount.replace(',', '.'));
+                const n = parseDecimal(restockAmount);
                 if (restockFor && !isNaN(n) && n > 0) restockSupply(restockFor.id, n);
                 setRestockFor(null);
               }} />
