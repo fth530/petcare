@@ -104,6 +104,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
       { icon: 'map-outline', color: colors.teal[500], label: t('vetMap'), screen: 'VetMap', noParam: true },
       { icon: 'umbrella-outline', color: colors.success, label: t('insurance'), screen: 'Insurance', noParam: true },
       { icon: 'warning-outline', color: colors.error, label: t('toxicGuide'), screen: 'ToxicGuide' },
+      { icon: 'qr-code-outline', color: colors.primary[700], label: t('shareCard'), screen: 'PetShare' },
     ]] },
     { title: t('groupDailyCare'), rows: [[
       { icon: 'checkmark-circle-outline', color: colors.success, label: t('careSchedule'), screen: 'CareSchedule' },

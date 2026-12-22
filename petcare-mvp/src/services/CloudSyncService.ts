@@ -1,6 +1,7 @@
 import { InsurancePolicy, Pet, SavedVetClinic, Supply } from '../types/PetCare';
 import { HouseholdActivity, HouseholdMember } from '../store/householdStore';
 import { authHeaders, isSupabaseConfigured, supabaseUrl } from './SupabaseClient';
+import { secureRandomBytes } from '../utils/random';
 
 export interface CloudHouseholdSnapshot {
   version: 1;
@@ -23,19 +24,8 @@ const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 /** 10 characters from a 32-letter alphabet ≈ 50 bits, so codes can't realistically be guessed. */
 export const INVITE_CODE_LENGTH = 10;
 
-function randomBytes(count: number): Uint8Array {
-  const bytes = new Uint8Array(count);
-  const cryptoObj = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
-  if (cryptoObj?.getRandomValues) {
-    cryptoObj.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < count; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  return bytes;
-}
-
 export function generateInviteCode(): string {
-  const bytes = randomBytes(INVITE_CODE_LENGTH);
+  const bytes = secureRandomBytes(INVITE_CODE_LENGTH);
   let suffix = '';
   for (let i = 0; i < INVITE_CODE_LENGTH; i++) {
     // 256 is a multiple of 32, so this mapping has no bias

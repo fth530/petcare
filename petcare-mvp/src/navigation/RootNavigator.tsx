@@ -29,6 +29,7 @@ import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { VaccinePlanScreen } from '../screens/VaccinePlanScreen';
 import { SuppliesScreen } from '../screens/SuppliesScreen';
 import { FamilyLogScreen } from '../screens/FamilyLogScreen';
+import { PetShareScreen } from '../screens/PetShareScreen';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { useOnboardingStore } from '../store/onboardingStore';
@@ -62,6 +63,7 @@ export type RootStackParamList = {
   VaccinePlan: { petId: string };
   Supplies: { petId?: string } | undefined;
   FamilyLog: undefined;
+  PetShare: { petId: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -248,6 +250,11 @@ export const RootNavigator = () => {
               name="FamilyLog"
               component={FamilyLogScreen}
               options={{ ...mainScreenOptions, title: t('familyLog') }}
+            />
+            <Stack.Screen
+              name="PetShare"
+              component={PetShareScreen}
+              options={{ ...mainScreenOptions, title: t('shareCard') }}
             />
           </>
         )}
