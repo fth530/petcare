@@ -10,6 +10,7 @@ import { LineChart } from '../components/LineChart';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Statistics'>;
 type Range = 7 | 30;
@@ -18,7 +19,7 @@ export const StatisticsScreen: React.FC<Props> = ({ route }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { width } = useWindowDimensions();
   const [range, setRange] = useState<Range>(7);
 
@@ -46,8 +47,8 @@ export const StatisticsScreen: React.FC<Props> = ({ route }) => {
     const avgFood = activeFoodDays.length ? Math.round(activeFoodDays.reduce((s, d) => s + d.food, 0) / activeFoodDays.length) : 0;
     const avgWater = activeWaterDays.length ? (activeWaterDays.reduce((s, d) => s + d.water, 0) / activeWaterDays.length).toFixed(1) : 0;
 
-    const foodChartData = days.map((d, i) => ({ x: i, y: d.food, label: format(parseISO(d.date), 'MM/dd') }));
-    const waterChartData = days.map((d, i) => ({ x: i, y: d.water, label: format(parseISO(d.date), 'MM/dd') }));
+    const foodChartData = days.map((d, i) => ({ x: i, y: d.food, label: formatLocalizedDate(d.date, 'MM/dd', language) }));
+    const waterChartData = days.map((d, i) => ({ x: i, y: d.water, label: formatLocalizedDate(d.date, 'MM/dd', language) }));
 
     const healthEvents = pet.healthEvents.filter((e) => parseISO(e.date) >= cutoff).length;
     const groomingCount = (pet.groomingLogs ?? []).filter((g) => parseISO(g.date) >= cutoff).length;

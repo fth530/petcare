@@ -71,9 +71,12 @@ jest.mock('expo-print', () => ({
 
 jest.mock('./src/i18n', () => {
   const { translations } = require('./src/i18n/translations');
+  const { upperLocalized } = require('./src/i18n/casing');
   return {
+    upperLocalized,
     useTranslation: () => ({
       t: (key) => translations.en[key] ?? key,
+      upper: (text) => upperLocalized(text, 'en'),
       language: 'en',
       setLanguage: jest.fn(),
     }),

@@ -28,7 +28,7 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const { colors } = useTheme();
-  const { t, language } = useTranslation();
+  const { t, language, upper } = useTranslation();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
@@ -150,7 +150,7 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
       {/* Events this month */}
       <View style={styles.eventsHeaderRow}>
         <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext, marginBottom: 0 }]}>
-          {t('events').toUpperCase()} — {selectedDayKey ? formatLocalizedDate(selectedDayKey, 'dd MMM', language) : formatLocalizedDate(currentMonth, 'MMMM', language)}
+          {upper(t('events'))} — {selectedDayKey ? formatLocalizedDate(selectedDayKey, 'dd MMM', language) : formatLocalizedDate(currentMonth, 'MMMM', language)}
         </Typography>
         <Pressable
           onPress={() => navigation.navigate('AddEditHealthEvent', { petId })}

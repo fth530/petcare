@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Alert, useWindowDimensions } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Typography } from '../components/Typography';
@@ -14,6 +14,7 @@ import { Modal } from 'react-native';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WeightHistory'>;
 
@@ -23,7 +24,7 @@ export const WeightHistoryScreen: React.FC<Props> = ({ route }) => {
   const addWeightLog = usePetStore((s) => s.addWeightLog);
   const deleteWeightLog = usePetStore((s) => s.deleteWeightLog);
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { width } = useWindowDimensions();
   const [modalVisible, setModalVisible] = useState(false);
   const [weightInput, setWeightInput] = useState('');
@@ -36,7 +37,7 @@ export const WeightHistoryScreen: React.FC<Props> = ({ route }) => {
     sortedLogs.map((l) => ({
       x: parseISO(l.date).getTime(),
       y: l.weightKg,
-      label: format(parseISO(l.date), 'MMM d'),
+      label: formatLocalizedDate(l.date, 'MMM d', language),
     })),
     [sortedLogs]);
 
@@ -81,11 +82,11 @@ export const WeightHistoryScreen: React.FC<Props> = ({ route }) => {
               style={[styles.logRow, { borderBottomColor: colors.border }]}
               onLongPress={() => handleDelete(log.id, log.weightKg)}
               accessibilityRole="button"
-              accessibilityLabel={`${log.weightKg} kg on ${format(parseISO(log.date), 'MMM d yyyy')}`}
+              accessibilityLabel={`${log.weightKg} kg on ${formatLocalizedDate(log.date, 'MMM d yyyy', language)}`}
             >
               <View>
                 <Typography style={{ fontWeight: '600', color: colors.text }}>{log.weightKg} kg</Typography>
-                <Typography variant="caption" style={{ color: colors.subtext }}>{format(parseISO(log.date), 'dd MMM yyyy, HH:mm')}</Typography>
+                <Typography variant="caption" style={{ color: colors.subtext }}>{formatLocalizedDate(log.date, 'dd MMM yyyy, HH:mm', language)}</Typography>
               </View>
               <Ionicons name="trash-outline" size={18} color={colors.error} onPress={() => handleDelete(log.id, log.weightKg)} />
             </Pressable>

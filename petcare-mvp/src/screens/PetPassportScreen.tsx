@@ -19,7 +19,7 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const { colors } = useTheme();
-  const { t, language } = useTranslation();
+  const { t, language, upper } = useTranslation();
   const [exporting, setExporting] = useState(false);
   const [exportingReport, setExportingReport] = useState(false);
 
@@ -60,7 +60,7 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <Ionicons name={icon as any} size={16} color={colors.primary[500]} />
-        <Typography style={[styles.sectionTitle, { color: colors.primary[500] }]}>{title.toUpperCase()}</Typography>
+        <Typography style={[styles.sectionTitle, { color: colors.primary[500] }]}>{upper(title)}</Typography>
       </View>
       {children}
     </View>

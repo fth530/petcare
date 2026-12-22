@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Alert, Modal } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { format, parseISO, startOfMonth, startOfYear } from 'date-fns';
+import { parseISO, startOfMonth, startOfYear } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Typography } from '../components/Typography';
@@ -13,6 +13,7 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { Expense } from '../types/PetCare';
+import { formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Budget'>;
 type Category = Expense['category'];
@@ -35,7 +36,7 @@ export const BudgetScreen: React.FC<Props> = ({ route }) => {
   const addExpense = usePetStore((s) => s.addExpense);
   const deleteExpense = usePetStore((s) => s.deleteExpense);
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [category, setCategory] = useState<Category>('vet');
@@ -151,7 +152,7 @@ export const BudgetScreen: React.FC<Props> = ({ route }) => {
               <View style={{ flex: 1 }}>
                 <Typography style={{ fontWeight: '600', color: colors.text }}>{exp.description}</Typography>
                 <Typography variant="caption" style={{ color: colors.subtext }}>
-                  {catLabel[exp.category]} · {format(parseISO(exp.date), 'dd MMM yyyy')}
+                  {catLabel[exp.category]} · {formatLocalizedDate(exp.date, 'dd MMM yyyy', language)}
                 </Typography>
               </View>
               <Typography style={{ fontWeight: '700', color: colors.text, marginRight: 12 }}>${exp.amount.toFixed(2)}</Typography>
