@@ -14,9 +14,10 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { isAfter, parseISO, addDays, differenceInDays } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { FOOD_MAX_GRAMS, HEALTH_EVENTS_DISPLAY_LIMIT } from '../constants';
-import { formatAge, formatLocalizedDate } from '../utils/dateUtils';
+import { formatAge, formatDueDate, formatLocalizedDate } from '../utils/dateUtils';
+import { isCareTaskDue, isMedicationDue, vaccineDueDate } from '../utils/todayItems';
 import { shareHealthSummary } from '../services/ExportService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetProfile'>;
@@ -83,12 +84,10 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const nextVaccine = useMemo(() => {
     if (!pet) return null;
-    const now = new Date();
     return (
       pet.healthEvents
-        .filter((e) => e.type === 'vaccine')
-        .map((e) => ({ event: e, dueDate: e.nextDueDate ?? e.date }))
-        .filter(({ dueDate }) => isAfter(parseISO(dueDate), now))
+        .map((e) => ({ event: e, dueDate: vaccineDueDate(e) }))
+        .filter((x): x is { event: typeof x.event; dueDate: string } => Boolean(x.dueDate))
         .sort((a, b) => parseISO(a.dueDate).getTime() - parseISO(b.dueDate).getTime())[0] ?? null
     );
   }, [pet?.healthEvents]);
@@ -172,7 +171,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
 
     for (const med of pet.medications ?? []) {
       const doneToday = med.logs.some((l) => l.date.startsWith(today));
-      if (med.frequency === 'daily' || doneToday) {
+      if (isMedicationDue(med, now) || doneToday) {
         items.push({
           id: `chk-med-${med.id}`,
           label: `${med.name} (${med.dosage})`,
@@ -186,9 +185,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
 
     for (const task of pet.careTasks ?? []) {
       const doneToday = Boolean(task.lastDone?.startsWith(today));
-      const isDue = !task.lastDone
-        ? true
-        : differenceInDays(addDays(parseISO(task.lastDone), task.frequencyDays), now) <= 0;
+      const isDue = isCareTaskDue(task, now);
       if (isDue || doneToday) {
         items.push({
           id: `chk-care-${task.id}`,
@@ -249,7 +246,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
         {[
           { icon: 'scale-bathroom', color: colors.primary[700], value: `${pet.weightKg} kg`, label: t('weightLabel') },
           { icon: 'bowl-outline', color: colors.teal[500], value: lastFed, label: t('lastFed') },
-          { icon: null, color: colors.violet[500], value: nextVaccine ? formatLocalizedDate(nextVaccine.dueDate, 'MMM d', language) : t('noneYet'), label: t('nextVaccine'), isIonicons: true },
+          { icon: null, color: colors.violet[500], value: nextVaccine ? formatDueDate(nextVaccine.dueDate, language) : t('noneYet'), label: t('nextVaccine'), isIonicons: true },
         ].map((s, i) => (
           <Card key={i} style={[styles.statCard, { backgroundColor: colors.card }]}>
             {s.isIonicons

@@ -6,6 +6,7 @@ import {
   Medication, ActivityLog, Expense, Photo,
   CareTask, Symptom, InsurancePolicy, SavedVetClinic,
 } from '../types/PetCare';
+import { translations, TranslationKey } from '../i18n/translations';
 
 interface PetStore {
   pets: Pet[];
@@ -66,6 +67,8 @@ interface PetStore {
   importPets: (pets: Pet[]) => void;
 
   loadMockDataIfEmpty: () => void;
+  /** Re-label the untouched demo pet's sample entries in the current language. */
+  localizeDemoData: (t: (key: TranslationKey) => string) => void;
 }
 
 const mockPet: Pet = {
@@ -143,6 +146,51 @@ const mockPet: Pet = {
   symptoms: [],
 };
 
+export const DEMO_PET_ID = 'mock-1';
+
+/** Which sample entry carries which translated label. */
+const DEMO_LABELS: Array<{ list: 'healthEvents' | 'careTasks' | 'expenses' | 'medications'; id: string; field: string; key: TranslationKey }> = [
+  { list: 'healthEvents', id: 'event-1', field: 'title', key: 'demoRabies' },
+  { list: 'healthEvents', id: 'event-2', field: 'title', key: 'demoAnnualCheckup' },
+  { list: 'careTasks', id: 'ct-1', field: 'name', key: 'bath' },
+  { list: 'careTasks', id: 'ct-2', field: 'name', key: 'demoNailTrim' },
+  { list: 'careTasks', id: 'ct-3', field: 'name', key: 'dental' },
+  { list: 'expenses', id: 'exp-1', field: 'description', key: 'demoAnnualCheckup' },
+  { list: 'expenses', id: 'exp-2', field: 'description', key: 'demoDryFood' },
+  { list: 'medications', id: 'med-1', field: 'dosage', key: 'demoChewable' },
+  { list: 'medications', id: 'med-1', field: 'notes', key: 'demoGiveWithFood' },
+];
+
+// Labels the demo data shipped with before it was translated.
+const LEGACY_DEMO_VALUES: Partial<Record<TranslationKey, string[]>> = {
+  demoRabies: ['Rabies Booster'], demoAnnualCheckup: ['Annual Checkup'], demoNailTrim: ['Nail Trim'],
+  demoDryFood: ['Dry food 10kg'], demoGiveWithFood: ['Give with food'], demoChewable: ['1 chewable'],
+};
+
+function knownDemoValues(key: TranslationKey): Set<string> {
+  const values = new Set<string>(LEGACY_DEMO_VALUES[key] ?? []);
+  for (const lang of Object.values(translations)) values.add((lang as Record<string, string>)[key]);
+  return values;
+}
+
+/** Relabels demo entries the user hasn't edited. Pure, exported for tests. */
+export function localizeDemoPet(pet: Pet, t: (key: TranslationKey) => string): Pet {
+  if (pet.id !== DEMO_PET_ID) return pet;
+  let next: Pet = pet;
+  for (const label of DEMO_LABELS) {
+    const list = (next[label.list] ?? []) as unknown as Array<Record<string, unknown>>;
+    const idx = list.findIndex((item) => item.id === label.id);
+    if (idx < 0) continue;
+    const current = list[idx][label.field];
+    const wanted = t(label.key);
+    if (typeof current !== 'string' || current === wanted || !knownDemoValues(label.key).has(current)) continue;
+    const copy = [...list];
+    copy[idx] = { ...copy[idx], [label.field]: wanted };
+    next = { ...next, [label.list]: copy };
+  }
+  return next;
+}
+
 const generateId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -164,6 +212,12 @@ export const usePetStore = create<PetStore>()(
         if (get().pets.length === 0) {
           set({ pets: [mockPet] });
         }
+      },
+
+      localizeDemoData: (t) => {
+        const pets = get().pets;
+        const next = pets.map((p) => localizeDemoPet(p, t));
+        if (next.some((p, i) => p !== pets[i])) set({ pets: next });
       },
 
       addPet: (petData) =>

@@ -24,7 +24,8 @@ import { heroGradient, styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { Pet } from '../types/PetCare';
-import { formatAge, formatLocalizedDate } from '../utils/dateUtils';
+import { formatAge, formatDueDate, formatLocalizedDate } from '../utils/dateUtils';
+import { TodayCard } from '../components/TodayCard';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetList'>;
 type Filter = 'all' | 'dog' | 'cat' | 'other';
@@ -140,6 +141,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
       }).length;
 
       const nextEvent = item.healthEvents
+        .filter((e) => e.status !== 'not_needed')
         .map((e) => ({ title: e.title, due: e.nextDueDate ?? e.date }))
         .filter((e) => isAfter(parseISO(e.due), now))
         .sort((a, b) => parseISO(a.due).getTime() - parseISO(b.due).getTime())[0];
@@ -236,7 +238,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
                     <View style={[styles.statusPill, { backgroundColor: `${colors.success}1A` }]}>
                       <Ionicons name="calendar-outline" size={12} color={colors.success} />
                       <Typography style={{ color: colors.success, fontSize: 11, fontWeight: '600', marginLeft: 4 }} numberOfLines={1}>
-                        {nextEvent.title} · {formatLocalizedDate(nextEvent.due, 'dd MMM', language)}
+                        {nextEvent.title} · {formatDueDate(nextEvent.due, language)}
                       </Typography>
                     </View>
                   )}
@@ -362,6 +364,9 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         </View>
       </LinearGradient>
+
+      {/* Today: quick logging across pets */}
+      <TodayCard pets={pets} onOpenPet={(petId) => navigation.navigate('PetProfile', { petId })} />
 
       {/* Search */}
       <View style={[styles.searchRow, { backgroundColor: colors.card, borderColor: colors.border }]}>

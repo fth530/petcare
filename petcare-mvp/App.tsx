@@ -7,19 +7,26 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
-import { I18nProvider } from './src/i18n';
+import { I18nProvider, useTranslation } from './src/i18n';
 import { useReminderSync } from './src/hooks/useReminderSync';
 
 function AppInner() {
   const petHasHydrated = usePetStore((state) => state.hasHydrated);
   const loadMockDataIfEmpty = usePetStore((state) => state.loadMockDataIfEmpty);
+  const localizeDemoData = usePetStore((state) => state.localizeDemoData);
   const { isDark } = useTheme();
+  const { t, language } = useTranslation();
   const hasCompletedOnboarding = useOnboardingStore((s) => s.hasCompletedOnboarding);
   useReminderSync();
 
   useEffect(() => {
     if (petHasHydrated) loadMockDataIfEmpty();
   }, [petHasHydrated, loadMockDataIfEmpty]);
+
+  // Sample entries follow the app language until the user edits them.
+  useEffect(() => {
+    if (petHasHydrated) localizeDemoData(t);
+  }, [petHasHydrated, language, t, localizeDemoData]);
 
   if (!hasCompletedOnboarding) {
     return (

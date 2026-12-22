@@ -1,0 +1,157 @@
+import React, { useMemo, useState } from 'react';
+import { View, Pressable, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { Card } from './Card';
+import { Typography } from './Typography';
+import { useTheme } from '../context/ThemeContext';
+import { useTranslation } from '../i18n';
+import { Pet } from '../types/PetCare';
+import { usePetStore } from '../store/petStore';
+import { buildTodayItems, TodayItem } from '../utils/todayItems';
+
+interface TodayCardProps {
+  pets: Pet[];
+  onOpenPet: (petId: string) => void;
+  onOpenVaccine?: (petId: string, eventId: string) => void;
+  /** Called after a quick log so callers can sync or warn. */
+  onLogged?: (item: TodayItem) => void;
+  /** Lets a caller veto a food log (e.g. a double-feeding warning). Return false to stop. */
+  beforeFoodLog?: (pet: Pet, grams: number, proceed: () => void) => boolean;
+  now?: Date;
+}
+
+const ICONS: Record<TodayItem['kind'], string> = {
+  food: 'restaurant-outline', water: 'water-outline', medication: 'medkit-outline',
+  care: 'checkmark-circle-outline', vaccine: 'shield-checkmark-outline',
+};
+
+export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVaccine, onLogged, beforeFoodLog, now }) => {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const addFoodLog = usePetStore((s) => s.addFoodLog);
+  const addWaterLog = usePetStore((s) => s.addWaterLog);
+  const logMedicationDose = usePetStore((s) => s.logMedicationDose);
+  const markCareTaskDone = usePetStore((s) => s.markCareTaskDone);
+  const [showDone, setShowDone] = useState(false);
+
+  const items = useMemo(() => pets.flatMap((p) => buildTodayItems(p, now ?? new Date())), [pets, now]);
+  const open = items.filter((i) => !i.done);
+  const done = items.filter((i) => i.done);
+  const multiPet = pets.length > 1;
+
+  if (items.length === 0) return null;
+
+  const tick = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+
+  const act = (item: TodayItem) => {
+    const date = new Date().toISOString();
+    const pet = pets.find((p) => p.id === item.petId);
+    switch (item.kind) {
+      case 'food': {
+        const grams = item.suggestedGrams ?? 100;
+        const run = () => { addFoodLog(item.petId, { date, amountGrams: grams }); tick(); onLogged?.(item); };
+        if (pet && beforeFoodLog && beforeFoodLog(pet, grams, run) === false) return;
+        run();
+        return;
+      }
+      case 'water': addWaterLog(item.petId, { date, servings: 1 }); break;
+      case 'medication': if (item.refId) logMedicationDose(item.petId, item.refId); break;
+      case 'care': if (item.refId) markCareTaskDone(item.petId, item.refId); break;
+      case 'vaccine':
+        if (item.refId && onOpenVaccine) onOpenVaccine(item.petId, item.refId); else onOpenPet(item.petId);
+        return;
+    }
+    tick();
+    onLogged?.(item);
+  };
+
+  const label = (item: TodayItem): string => {
+    switch (item.kind) {
+      case 'food': return `${t('food')} · ${item.progress}/${item.target} g`;
+      case 'water': return `${t('water')} · ${item.progress}/${item.target}`;
+      case 'medication': return item.title ?? t('medDue');
+      case 'care': return item.title ?? t('careItem');
+      case 'vaccine': return item.title ?? '';
+    }
+  };
+
+  const sub = (item: TodayItem): string | null => {
+    if (item.kind !== 'vaccine') return multiPet ? item.petName : null;
+    const status = (item.daysUntil ?? 0) < 0 ? t('vaccineOverdue') : t('vaccineDueSoon');
+    return multiPet ? `${item.petName} · ${status}` : status;
+  };
+
+  const actionLabel = (item: TodayItem): string => {
+    switch (item.kind) {
+      case 'food': return `+${item.suggestedGrams} g`;
+      case 'water': return '+1';
+      case 'medication': return t('actionGave');
+      case 'care': return t('actionDone');
+      case 'vaccine': return t('actionView');
+    }
+  };
+
+  const tint = (item: TodayItem) =>
+    item.kind === 'water' ? colors.teal[500]
+      : item.kind === 'vaccine' ? ((item.daysUntil ?? 0) < 0 ? colors.error : colors.violet[500])
+      : item.kind === 'medication' ? colors.violet[500]
+      : item.kind === 'care' ? colors.success
+      : colors.primary[500];
+
+  const renderRow = (item: TodayItem, isLast: boolean) => {
+    const color = tint(item);
+    const subtitle = sub(item);
+    return (
+      <View key={item.id} style={[styles.row, { borderBottomColor: colors.border, borderBottomWidth: isLast ? 0 : 1 }]}>
+        <View style={[styles.icon, { backgroundColor: `${color}1F` }]}>
+          <Ionicons name={(item.done ? 'checkmark' : ICONS[item.kind]) as any} size={18} color={item.done ? colors.success : color} />
+        </View>
+        <Pressable style={{ flex: 1 }} onPress={() => onOpenPet(item.petId)} accessibilityRole="button" accessibilityLabel={`${item.petName}, ${label(item)}`}>
+          <Typography style={{ color: item.done ? colors.subtext : colors.text, fontWeight: '600' }} numberOfLines={1}>{label(item)}</Typography>
+          {subtitle ? <Typography variant="caption" style={{ color: colors.subtext }} numberOfLines={1}>{subtitle}</Typography> : null}
+        </Pressable>
+        {!item.done && (
+          <Pressable
+            onPress={() => act(item)}
+            style={[styles.action, { backgroundColor: item.kind === 'vaccine' ? colors.card : colors.primary[500], borderColor: item.kind === 'vaccine' ? colors.border : colors.primary[500] }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${actionLabel(item)} ${item.petName} ${label(item)}`}
+          >
+            <Typography style={{ color: item.kind === 'vaccine' ? colors.text : '#FFFFFF', fontWeight: '700', fontSize: 13 }}>{actionLabel(item)}</Typography>
+          </Pressable>
+        )}
+      </View>
+    );
+  };
+
+  return (
+    <Card style={[styles.card, { backgroundColor: colors.card }]}>
+      <View style={styles.header}>
+        <Typography variant="heading" style={{ color: colors.text, fontSize: 18 }} accessibilityRole="header">{t('today')}</Typography>
+        <Typography variant="caption" style={{ color: open.length ? colors.primary[700] : colors.success, fontWeight: '700' }}>
+          {open.length ? t('todayLeft').replace('{count}', String(open.length)) : t('todayAllDone')}
+        </Typography>
+      </View>
+      {open.map((item, i) => renderRow(item, i === open.length - 1 && !(showDone && done.length)))}
+      {done.length > 0 && (
+        <Pressable onPress={() => setShowDone((v) => !v)} style={styles.doneToggle} accessibilityRole="button">
+          <Ionicons name={showDone ? 'chevron-up' : 'chevron-down'} size={14} color={colors.subtext} />
+          <Typography variant="caption" style={{ color: colors.subtext, marginLeft: 4 }}>
+            {t('todayDoneCount').replace('{count}', String(done.length))}
+          </Typography>
+        </Pressable>
+      )}
+      {showDone && done.map((item, i) => renderRow(item, i === done.length - 1))}
+    </Card>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: { marginHorizontal: 16, marginBottom: 16, padding: 16 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 },
+  icon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  action: { minWidth: 64, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, alignItems: 'center', borderWidth: 1 },
+  doneToggle: { flexDirection: 'row', alignItems: 'center', paddingTop: 10 },
+});
