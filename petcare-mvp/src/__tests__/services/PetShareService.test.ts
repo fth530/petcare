@@ -25,7 +25,7 @@ const pet: Pet = {
 describe('buildSharePayload', () => {
   it('copies only the chosen sections', () => {
     const p = buildSharePayload(pet, ['basics', 'vaccines', 'medications', 'health'], NOW);
-    expect(p.pet).toMatchObject({ name: 'Max', breed: 'Lab', microchipId: '900123', neutered: true, ageText: '5y 7m' });
+    expect(p.pet).toMatchObject({ name: 'Max', breed: 'Lab', microchipId: '900123', neutered: true, ageMonths: 67 });
     expect(p.vaccines).toEqual([{ name: 'Rabies', lastDone: '2026-01-01T00:00:00.000Z', nextDue: '2027-01-01T00:00:00.000Z' }]);
     expect(p.medications).toEqual([{ name: 'Pill', dosage: '1 tab', frequency: 'daily' }]);
     expect(p.health).toEqual({ allergies: 'Chicken', conditions: undefined });

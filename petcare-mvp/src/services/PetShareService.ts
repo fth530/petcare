@@ -1,4 +1,4 @@
-import { differenceInMonths, differenceInYears, parseISO, isValid } from 'date-fns';
+import { differenceInMonths, parseISO, isValid } from 'date-fns';
 import { Pet } from '../types/PetCare';
 import { authHeaders, isSupabaseConfigured, supabaseUrl } from './SupabaseClient';
 import { secureRandomBytes, toBase64Url } from '../utils/random';
@@ -20,7 +20,8 @@ export interface SharePayload {
     species?: Pet['type'];
     breed?: string;
     sex?: Pet['gender'];
-    ageText?: string;
+    /** Whole months old; the viewer page words it in the reader's language. */
+    ageMonths?: number;
     weightKg?: number;
     neutered?: boolean;
     microchipId?: string;
@@ -32,13 +33,11 @@ export interface SharePayload {
   emergencyContact?: string;
 }
 
-function ageText(dob?: string, now: Date = new Date()): string | undefined {
+function ageMonths(dob?: string, now: Date = new Date()): number | undefined {
   if (!dob) return undefined;
   const d = parseISO(dob);
-  if (!isValid(d)) return undefined;
-  const y = differenceInYears(now, d);
-  const m = differenceInMonths(now, d) % 12;
-  return y > 0 ? `${y}y ${m}m` : `${differenceInMonths(now, d)}m`;
+  if (!isValid(d) || d > now) return undefined;
+  return differenceInMonths(now, d);
 }
 
 /** Copies only the chosen sections. Nothing else of the pet's record leaves the phone. */
@@ -48,7 +47,7 @@ export function buildSharePayload(pet: Pet, sections: ShareSection[], now: Date 
   if (on.has('basics')) {
     payload.pet = {
       name: pet.name, species: pet.type, breed: pet.breed || undefined, sex: pet.gender,
-      ageText: ageText(pet.dateOfBirth, now), weightKg: pet.weightKg || undefined,
+      ageMonths: ageMonths(pet.dateOfBirth, now), weightKg: pet.weightKg || undefined,
       neutered: pet.isNeutered, microchipId: pet.microchipId || undefined,
     };
   }

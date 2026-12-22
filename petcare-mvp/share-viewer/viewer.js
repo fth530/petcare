@@ -6,7 +6,7 @@
     setup: 'Bu sayfa henüz ayarlanmamış.', error: 'Kart yüklenemedi. Bağlantını kontrol edip sayfayı yenile.',
     until: 'Salt okunur kart · geçerli: ', basics: 'Temel bilgiler', vaccines: 'Aşılar', meds: 'İlaçlar', health: 'Sağlık notları',
     vet: 'Veteriner', emergency: 'Acil durum', breed: 'Irk', age: 'Yaş', weight: 'Kilo', sex: 'Cinsiyet', chip: 'Çip', neutered: 'Kısır',
-    yes: 'Evet', no: 'Hayır', male: 'Erkek', female: 'Dişi', last: 'Son', next: 'Sonraki', allergies: 'Alerjiler', conditions: 'Hastalıklar',
+    yes: 'Evet', no: 'Hayır', years: 'yıl', months: 'ay', male: 'Erkek', female: 'Dişi', last: 'Son', next: 'Sonraki', allergies: 'Alerjiler', conditions: 'Hastalıklar',
     freq: { daily: 'Her gün', weekly: 'Haftalık', monthly: 'Aylık', as_needed: 'Gerektiğinde', custom: 'Özel' },
     footer: 'Bu bilgileri hayvanın sahibi PetCare ile paylaştı. Tıbbi kararlar için veterinerin kendi kayıtlarını esas alın.',
   } : {
@@ -14,7 +14,7 @@
     setup: 'This page is not set up yet.', error: 'The card could not be loaded. Check your connection and reload.',
     until: 'Read-only card · valid until ', basics: 'Basics', vaccines: 'Vaccines', meds: 'Medications', health: 'Health notes',
     vet: 'Vet', emergency: 'Emergency contact', breed: 'Breed', age: 'Age', weight: 'Weight', sex: 'Sex', chip: 'Microchip', neutered: 'Neutered',
-    yes: 'Yes', no: 'No', male: 'Male', female: 'Female', last: 'Last', next: 'Next', allergies: 'Allergies', conditions: 'Conditions',
+    yes: 'Yes', no: 'No', years: 'y', months: 'mo', male: 'Male', female: 'Female', last: 'Last', next: 'Next', allergies: 'Allergies', conditions: 'Conditions',
     freq: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', as_needed: 'As needed', custom: 'Custom' },
     footer: 'The owner shared this with PetCare. For medical decisions, go by the vet\u2019s own records.',
   };
@@ -50,7 +50,10 @@
     var h = el('header'); h.appendChild(el('h1', pet.name || '')); h.appendChild(el('p', L.until + fmt(data.expiresAt))); app.appendChild(h);
     var basics = [];
     if (pet.breed) basics.push([L.breed, pet.breed]);
-    if (pet.ageText) basics.push([L.age, pet.ageText]);
+    if (typeof pet.ageMonths === 'number') {
+      var y = Math.floor(pet.ageMonths / 12), mo = pet.ageMonths % 12;
+      basics.push([L.age, (y ? y + ' ' + L.years + ' ' : '') + mo + ' ' + L.months]);
+    }
     if (pet.weightKg) basics.push([L.weight, pet.weightKg + ' kg']);
     if (pet.sex) basics.push([L.sex, pet.sex === 'male' ? L.male : L.female]);
     if (typeof pet.neutered === 'boolean') basics.push([L.neutered, pet.neutered ? L.yes : L.no]);
