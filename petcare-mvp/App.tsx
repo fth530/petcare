@@ -8,12 +8,14 @@ import { StatusBar } from 'expo-status-bar';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { I18nProvider } from './src/i18n';
+import { useReminderSync } from './src/hooks/useReminderSync';
 
 function AppInner() {
   const petHasHydrated = usePetStore((state) => state.hasHydrated);
   const loadMockDataIfEmpty = usePetStore((state) => state.loadMockDataIfEmpty);
   const { isDark } = useTheme();
   const hasCompletedOnboarding = useOnboardingStore((s) => s.hasCompletedOnboarding);
+  useReminderSync();
 
   useEffect(() => {
     if (petHasHydrated) loadMockDataIfEmpty();

@@ -41,7 +41,7 @@ jest.mock('expo-notifications', () => ({
   getAllScheduledNotificationsAsync: jest.fn().mockResolvedValue([]),
   cancelAllScheduledNotificationsAsync: jest.fn().mockResolvedValue(undefined),
   cancelScheduledNotificationAsync: jest.fn().mockResolvedValue(undefined),
-  SchedulableTriggerInputTypes: { DATE: 'date', DAILY: 'daily' },
+  SchedulableTriggerInputTypes: { DATE: 'date', DAILY: 'daily', WEEKLY: 'weekly' },
 }));
 
 jest.mock('expo-file-system/legacy', () => ({

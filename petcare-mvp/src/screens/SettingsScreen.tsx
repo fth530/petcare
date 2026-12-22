@@ -21,6 +21,7 @@ import {
   cancelRemindersByPrefix,
   cancelAllReminders,
   scheduleBirthdayReminders,
+  scheduleMedicationReminders,
 } from '../services/NotificationService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -53,10 +54,12 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const feedingEnabled = useSettingsStore((s) => s.feedingEnabled);
   const vaccineEnabled = useSettingsStore((s) => s.vaccineEnabled);
   const birthdayEnabled = useSettingsStore((s) => s.birthdayEnabled);
+  const medicationEnabled = useSettingsStore((s) => s.medicationEnabled);
   const setNotifsEnabled = useSettingsStore((s) => s.setNotifsEnabled);
   const setFeedingEnabled = useSettingsStore((s) => s.setFeedingEnabled);
   const setVaccineEnabled = useSettingsStore((s) => s.setVaccineEnabled);
   const setBirthdayEnabled = useSettingsStore((s) => s.setBirthdayEnabled);
+  const setMedicationEnabled = useSettingsStore((s) => s.setMedicationEnabled);
   const resetNotificationSettings = useSettingsStore((s) => s.resetNotificationSettings);
 
   const toggleNotifs = async (val: boolean) => {
@@ -101,6 +104,16 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       Alert.alert(t('notifScheduled'), t('birthdayRemindersMsg'));
     } else {
       await cancelRemindersByPrefix('birthday-');
+    }
+  };
+
+  const toggleMedication = async (val: boolean) => {
+    setMedicationEnabled(val);
+    if (val) {
+      await scheduleMedicationReminders(pets);
+      Alert.alert(t('notifScheduled'), t('medicationRemindersMsg'));
+    } else {
+      await cancelRemindersByPrefix('med-');
     }
   };
 
@@ -202,6 +215,9 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             </Row>
             <Row icon="medical-outline" label={t('vaccineReminder')}>
               <Switch value={vaccineEnabled} onValueChange={toggleVaccine} trackColor={{ true: colors.primary[500] }} />
+            </Row>
+            <Row icon="medkit-outline" label={t('medicationReminder')}>
+              <Switch value={medicationEnabled} onValueChange={toggleMedication} trackColor={{ true: colors.primary[500] }} />
             </Row>
             <Row icon="gift-outline" label={t('birthdayNotif')}>
               <Switch value={birthdayEnabled} onValueChange={toggleBirthday} trackColor={{ true: colors.primary[500] }} />
