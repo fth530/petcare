@@ -26,6 +26,7 @@ import { useTranslation } from '../i18n';
 import { Pet } from '../types/PetCare';
 import { formatAge, formatDueDate, formatLocalizedDate } from '../utils/dateUtils';
 import { TodayCard } from '../components/TodayCard';
+import { useFeedingGuard } from '../hooks/useFeedingGuard';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetList'>;
 type Filter = 'all' | 'dog' | 'cat' | 'other';
@@ -41,6 +42,7 @@ const FadeInView: React.FC<{ delay: number; children: React.ReactNode }> = ({ de
 export const PetListScreen: React.FC<Props> = ({ navigation }) => {
   const pets = usePetStore((state) => state.pets);
   const supplies = usePetStore((state) => state.supplies);
+  const feedingGuard = useFeedingGuard();
   const { colors, isDark } = useTheme();
   const { t, language } = useTranslation();
   const [search, setSearch] = useState('');
@@ -373,7 +375,22 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
         onOpenVaccine={(petId) => navigation.navigate('VaccinePlan', { petId })}
         supplies={supplies}
         onOpenSupplies={() => navigation.navigate('Supplies')}
+        beforeFoodLog={feedingGuard}
       />
+
+      {/* Shortcuts that cover every pet */}
+      <View style={styles.linkRow}>
+        {[
+          { key: 'FamilyLog' as const, icon: 'people-outline', label: t('familyLog'), color: colors.teal[500] },
+          { key: 'Supplies' as const, icon: 'cube-outline', label: t('stockTitle'), color: colors.violet[500] },
+        ].map((l) => (
+          <Pressable key={l.key} onPress={() => navigation.navigate(l.key)} accessibilityRole="button" accessibilityLabel={l.label}
+            style={[styles.linkBtn, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Ionicons name={l.icon as any} size={18} color={l.color} />
+            <Typography style={{ color: colors.text, fontWeight: '600', marginLeft: 8, fontSize: 14 }}>{l.label}</Typography>
+          </Pressable>
+        ))}
+      </View>
 
       {/* Search */}
       <View style={[styles.searchRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -620,6 +637,8 @@ const styles = StyleSheet.create({
   },
   miniBarCol: { flex: 1 },
   miniLabel: { flexDirection: 'row', alignItems: 'center' },
+  linkRow: { flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 16 },
+  linkBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1 },
   miniBarLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
   miniBar: { height: 6 },
   statusPillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },

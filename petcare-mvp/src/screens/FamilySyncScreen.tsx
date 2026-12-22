@@ -9,7 +9,6 @@ import { useHouseholdStore, MemberRole } from '../store/householdStore';
 import {
   isCloudSyncConfigured,
   generateInviteCode,
-  CloudHouseholdSnapshot,
 } from '../services/CloudSyncService';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
@@ -18,7 +17,8 @@ import { TextInput } from '../components/TextInput';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
-import { clearSyncBase, syncHousehold } from '../services/HouseholdSync';
+import { clearSyncBase } from '../services/HouseholdSync';
+import { runHouseholdSync } from '../services/HouseholdSnapshot';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FamilySync'>;
 
@@ -30,8 +30,6 @@ const ROLES: { value: MemberRole; label: string }[] = [
 
 export const FamilySyncScreen: React.FC<Props> = () => {
   const pets = usePetStore((s) => s.pets);
-  const insurancePolicies = usePetStore((s) => s.insurancePolicies ?? []);
-  const savedVetClinics = usePetStore((s) => s.savedVetClinics ?? []);
 
   const householdCode = useHouseholdStore((s) => s.householdCode);
   const householdName = useHouseholdStore((s) => s.householdName);
@@ -43,8 +41,6 @@ export const FamilySyncScreen: React.FC<Props> = () => {
   const joinHousehold = useHouseholdStore((s) => s.joinHousehold);
   const leaveHousehold = useHouseholdStore((s) => s.leaveHousehold);
   const addActivity = useHouseholdStore((s) => s.addActivity);
-  const setLastSyncedAt = useHouseholdStore((s) => s.setLastSyncedAt);
-  const applyRemoteHousehold = useHouseholdStore((s) => s.applyRemoteHousehold);
 
   const { colors } = useTheme();
   const { t, language } = useTranslation();
@@ -91,31 +87,7 @@ export const FamilySyncScreen: React.FC<Props> = () => {
   };
 
   /** Pulls, merges with local data and (optionally) pushes; then applies the merged result here. */
-  const runSync = async (push: boolean) => {
-    const code = householdCode as string;
-    const local: CloudHouseholdSnapshot = {
-      version: 1,
-      updatedAt: new Date().toISOString(),
-      householdName,
-      pets,
-      insurancePolicies,
-      savedVetClinics,
-      members,
-      activityFeed,
-    };
-    const result = await syncHousehold(code, local, { push });
-    if (result.remoteFound) {
-      const m = result.merged;
-      usePetStore.setState({
-        pets: m.pets ?? [],
-        insurancePolicies: m.insurancePolicies ?? [],
-        savedVetClinics: m.savedVetClinics ?? [],
-      });
-      applyRemoteHousehold({ householdName: m.householdName, members: m.members, activityFeed: m.activityFeed });
-    }
-    setLastSyncedAt(result.merged.updatedAt);
-    return result;
-  };
+  const runSync = (push: boolean) => runHouseholdSync(push);
 
   const syncErrorMessage = (e: unknown, fallback: string) => {
     const msg = e instanceof Error ? e.message : '';
