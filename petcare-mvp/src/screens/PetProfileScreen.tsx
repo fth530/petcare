@@ -93,6 +93,45 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
     );
   }, [pet?.healthEvents]);
 
+  type QuickItem = { icon: string; color: string; label: string; screen: string; noParam?: boolean };
+  const quickGroups: { title: string; rows: QuickItem[][] }[] = [
+    { title: t('groupHealth'), rows: [[
+      { icon: 'medkit-outline', color: colors.primary[500], label: t('medications'), screen: 'Medications' },
+      { icon: 'id-card-outline', color: colors.primary[700], label: t('petPassport'), screen: 'PetPassport' },
+      { icon: 'pulse-outline', color: colors.error, label: t('symptoms'), screen: 'Symptoms' },
+      { icon: 'map-outline', color: colors.teal[500], label: t('vetMap'), screen: 'VetMap', noParam: true },
+    ]] },
+    { title: t('groupDailyCare'), rows: [[
+      { icon: 'checkmark-circle-outline', color: colors.success, label: t('careSchedule'), screen: 'CareSchedule' },
+      { icon: 'walk-outline', color: colors.success, label: t('activities'), screen: 'ActivityLog' },
+      { icon: 'cut-outline', color: colors.violet[500], label: t('grooming'), screen: 'Grooming' },
+      { icon: 'nutrition-outline', color: colors.warning, label: t('nutritionAnalysis'), screen: 'Nutrition' },
+    ]] },
+    { title: t('groupTools'), rows: [[
+      { icon: 'trending-up-outline', color: colors.primary[500], label: t('weightHistory'), screen: 'WeightHistory' },
+      { icon: 'bar-chart-outline', color: colors.teal[500], label: t('stats'), screen: 'Statistics' },
+      { icon: 'calendar-outline', color: colors.warning, label: t('calendar'), screen: 'Calendar' },
+      { icon: 'wallet-outline', color: colors.violet[500], label: t('budget'), screen: 'Budget' },
+    ], [
+      { icon: 'images-outline', color: colors.primary[500], label: t('photos'), screen: 'PhotoAlbum' },
+      { icon: 'sparkles-outline', color: colors.warning, label: t('aiAdvice'), screen: 'AIAdvice' },
+      { icon: 'shield-checkmark-outline', color: colors.success, label: t('insurance'), screen: 'Insurance', noParam: true },
+      { icon: 'warning-outline', color: colors.error, label: t('toxicGuide'), screen: 'ToxicGuide' },
+    ]] },
+  ];
+
+  const lastFoodAmount = pet && pet.foodLogs.length > 0 ? pet.foodLogs[pet.foodLogs.length - 1].amountGrams : null;
+  const foodPresets = useMemo(() => {
+    const values = [lastFoodAmount, Math.round(foodTarget / 3 / 10) * 10, Math.round(foodTarget / 2 / 10) * 10]
+      .filter((v): v is number => typeof v === 'number' && v > 0 && v <= FOOD_MAX_GRAMS);
+    return Array.from(new Set(values));
+  }, [lastFoodAmount, foodTarget]);
+
+  const logPresetFood = useCallback((amount: number) => {
+    addFoodLog(petId, { date: new Date().toISOString(), amountGrams: amount });
+    Keyboard.dismiss(); setFoodModalVisible(false); setFoodAmount('');
+  }, [petId, addFoodLog]);
+
   const handleAddFood = useCallback(() => {
     const amount = parseInt(foodAmount, 10);
     if (!isNaN(amount) && amount > 0 && amount <= FOOD_MAX_GRAMS) {
@@ -292,81 +331,26 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
         </View>
       </Card>
 
-      {/* Quick actions row 1 */}
-      <View style={[styles.quickRow, { paddingHorizontal: styling.spacing[16] }]}>
-        {[
-          { icon: 'trending-up-outline', color: colors.primary[500], label: t('weightHistory'), screen: 'WeightHistory' },
-          { icon: 'cut-outline', color: colors.violet[500], label: t('grooming'), screen: 'Grooming' },
-          { icon: 'bar-chart-outline', color: colors.success, label: t('stats'), screen: 'Statistics' },
-          { icon: 'calendar-outline', color: colors.warning, label: t('calendar'), screen: 'Calendar' },
-        ].map((item) => (
-          <Pressable key={item.screen} style={[styles.quickBtn, isDark ? styling.shadowDark : styling.shadow, { backgroundColor: colors.card }]}
-            onPress={() => navigation.navigate(item.screen as any, { petId })}
-            accessibilityRole="button" accessibilityLabel={item.label}>
-            <View style={[styles.quickIcon, { backgroundColor: `${item.color}1F` }]}>
-              <Ionicons name={item.icon as any} size={20} color={item.color} />
+      {/* Grouped shortcuts */}
+      {quickGroups.map((group) => (
+        <View key={group.title} style={{ paddingHorizontal: styling.spacing[16] }}>
+          <Typography variant="caption" style={[styles.groupLabel, { color: colors.subtext }]} accessibilityRole="header">{group.title}</Typography>
+          {group.rows.map((row, ri) => (
+            <View key={ri} style={styles.quickRow}>
+              {row.map((item) => (
+                <Pressable key={item.screen} style={[styles.quickBtn, isDark ? styling.shadowDark : styling.shadow, { backgroundColor: colors.card }]}
+                  onPress={() => navigation.navigate(item.screen as any, item.noParam ? undefined : { petId })}
+                  accessibilityRole="button" accessibilityLabel={item.label}>
+                  <View style={[styles.quickIcon, { backgroundColor: `${item.color}1F` }]}>
+                    <Ionicons name={item.icon as any} size={20} color={item.color} />
+                  </View>
+                  <Typography variant="caption" style={{ color: colors.text, fontWeight: '600', marginTop: 8, textAlign: 'center', fontSize: 11 }} numberOfLines={2}>{item.label}</Typography>
+                </Pressable>
+              ))}
             </View>
-            <Typography variant="caption" style={{ color: colors.text, fontWeight: '600', marginTop: 8, textAlign: 'center', fontSize: 11 }} numberOfLines={2}>{item.label}</Typography>
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Quick actions row 2 */}
-      <View style={[styles.quickRow, { paddingHorizontal: styling.spacing[16] }]}>
-        {[
-          { icon: 'medkit-outline', color: colors.primary[500], label: t('medications'), screen: 'Medications' },
-          { icon: 'walk-outline', color: colors.success, label: t('activities'), screen: 'ActivityLog' },
-          { icon: 'wallet-outline', color: colors.warning, label: t('budget'), screen: 'Budget' },
-          { icon: 'images-outline', color: colors.primary[500], label: t('photos'), screen: 'PhotoAlbum' },
-        ].map((item) => (
-          <Pressable key={item.screen} style={[styles.quickBtn, isDark ? styling.shadowDark : styling.shadow, { backgroundColor: colors.card }]}
-            onPress={() => navigation.navigate(item.screen as any, { petId })}
-            accessibilityRole="button" accessibilityLabel={item.label}>
-            <View style={[styles.quickIcon, { backgroundColor: `${item.color}1F` }]}>
-              <Ionicons name={item.icon as any} size={20} color={item.color} />
-            </View>
-            <Typography variant="caption" style={{ color: colors.text, fontWeight: '600', marginTop: 8, textAlign: 'center', fontSize: 11 }} numberOfLines={2}>{item.label}</Typography>
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Row 3: PetPassport, CareSchedule, Nutrition, AIAdvice */}
-      <View style={[styles.quickRow, { paddingHorizontal: styling.spacing[16] }]}>
-        {[
-          { icon: 'id-card-outline', color: colors.primary[700], label: t('petPassport'), screen: 'PetPassport' },
-          { icon: 'checkmark-circle-outline', color: colors.primary[700], label: t('careSchedule'), screen: 'CareSchedule' },
-          { icon: 'nutrition-outline', color: colors.success, label: t('nutritionAnalysis'), screen: 'Nutrition' },
-          { icon: 'sparkles-outline', color: colors.warning, label: t('aiAdvice'), screen: 'AIAdvice' },
-        ].map((item) => (
-          <Pressable key={item.screen} style={[styles.quickBtn, isDark ? styling.shadowDark : styling.shadow, { backgroundColor: colors.card }]}
-            onPress={() => navigation.navigate(item.screen as any, { petId })}
-            accessibilityRole="button" accessibilityLabel={item.label}>
-            <View style={[styles.quickIcon, { backgroundColor: `${item.color}1F` }]}>
-              <Ionicons name={item.icon as any} size={20} color={item.color} />
-            </View>
-            <Typography variant="caption" style={{ color: colors.text, fontWeight: '600', marginTop: 8, textAlign: 'center', fontSize: 11 }} numberOfLines={2}>{item.label}</Typography>
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Row 4: VetMap, Insurance, Symptoms, ToxicGuide */}
-      <View style={[styles.quickRow, { paddingHorizontal: styling.spacing[16] }]}>
-        {[
-          { icon: 'map-outline', color: colors.primary[500], label: t('vetMap'), screen: 'VetMap', noParam: true },
-          { icon: 'shield-checkmark-outline', color: colors.success, label: t('insurance'), screen: 'Insurance', noParam: true },
-          { icon: 'pulse-outline', color: colors.error, label: t('symptoms'), screen: 'Symptoms' },
-          { icon: 'warning-outline', color: colors.warning, label: t('toxicGuide'), screen: 'ToxicGuide' },
-        ].map((item: any) => (
-          <Pressable key={item.screen} style={[styles.quickBtn, isDark ? styling.shadowDark : styling.shadow, { backgroundColor: colors.card }]}
-            onPress={() => navigation.navigate(item.screen as any, item.noParam ? undefined : { petId })}
-            accessibilityRole="button" accessibilityLabel={item.label}>
-            <View style={[styles.quickIcon, { backgroundColor: `${item.color}1F` }]}>
-              <Ionicons name={item.icon as any} size={20} color={item.color} />
-            </View>
-            <Typography variant="caption" style={{ color: colors.text, fontWeight: '600', marginTop: 8, textAlign: 'center', fontSize: 11 }} numberOfLines={2}>{item.label}</Typography>
-          </Pressable>
-        ))}
-      </View>
+          ))}
+        </View>
+      ))}
 
       {/* Weight log quick entry */}
       <Card style={[styles.sectionCard, { backgroundColor: colors.card }]}>
@@ -429,7 +413,23 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Typography variant="heading" style={{ marginBottom: 16, color: colors.text }}>{t('logFood')}</Typography>
-            <TextInput label={t('amountGrams')} keyboardType="numeric" value={foodAmount} onChangeText={setFoodAmount} placeholder="e.g., 150" autoFocus accessibilityLabel={t('amountGrams')} />
+            {foodPresets.length > 0 && (
+              <>
+                <Typography variant="caption" style={[styles.groupLabel, { color: colors.subtext, marginTop: 0 }]}>{t('quickAmounts')}</Typography>
+                <View style={styles.presetRow}>
+                  {foodPresets.map((g) => (
+                    <Pressable key={g} onPress={() => logPresetFood(g)} accessibilityRole="button" accessibilityLabel={`${g} g`}
+                      style={[styles.presetChip, { backgroundColor: colors.primary[100], borderColor: colors.border }]}>
+                      <Typography style={{ color: colors.primary[700], fontWeight: '700' }}>{g} g</Typography>
+                      {g === lastFoodAmount && (
+                        <Typography variant="caption" style={{ color: colors.subtext, fontSize: 10 }}>{t('lastAmount')}</Typography>
+                      )}
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
+            <TextInput label={t('amountGrams')} keyboardType="numeric" value={foodAmount} onChangeText={setFoodAmount} placeholder={t('customAmount')} accessibilityLabel={t('amountGrams')} />
             <View style={[styles.actionRow, { marginTop: 16 }]}>
               <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => { Keyboard.dismiss(); setFoodModalVisible(false); setFoodAmount(''); }} />
               <View style={{ width: 12 }} />
@@ -477,7 +477,10 @@ const styles = StyleSheet.create({
   progressBar: { height: 8 },
   actionRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: styling.spacing[8] },
   actionBtn: { flex: 1, paddingVertical: 12 },
-  quickRow: { flexDirection: 'row', marginBottom: styling.spacing[16], gap: 8 },
+  quickRow: { flexDirection: 'row', marginBottom: styling.spacing[12], gap: 8 },
+  groupLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginTop: 4, marginBottom: 8 },
+  presetRow: { flexDirection: 'row', gap: 8, marginBottom: 16, flexWrap: 'wrap' },
+  presetChip: { minWidth: 76, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, alignItems: 'center' },
   quickBtn: { flex: 1, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, borderRadius: styling.radius.lg },
   quickIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   callRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },

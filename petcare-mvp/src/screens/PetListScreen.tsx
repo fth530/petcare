@@ -204,9 +204,10 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
               <View style={styles.miniStatsBox}>
                 <View style={styles.miniBarCol}>
                   <View style={styles.miniBarLabelRow}>
-                    <Typography variant="caption" style={{ color: colors.subtext, fontSize: 11 }}>
-                      🍖 {t('food')}
-                    </Typography>
+                    <View style={styles.miniLabel}>
+                      <Ionicons name="restaurant-outline" size={12} color={colors.primary[700]} />
+                      <Typography variant="caption" style={{ color: colors.subtext, fontSize: 11, marginLeft: 4 }}>{t('food')}</Typography>
+                    </View>
                     <Typography variant="caption" style={{ color: colors.text, fontSize: 11, fontWeight: '600' }}>
                       {todaysFood}/{foodTarget}g
                     </Typography>
@@ -216,9 +217,10 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
                 <View style={{ width: 12 }} />
                 <View style={styles.miniBarCol}>
                   <View style={styles.miniBarLabelRow}>
-                    <Typography variant="caption" style={{ color: colors.subtext, fontSize: 11 }}>
-                      💧 {t('water')}
-                    </Typography>
+                    <View style={styles.miniLabel}>
+                      <Ionicons name="water-outline" size={12} color={colors.teal[500]} />
+                      <Typography variant="caption" style={{ color: colors.subtext, fontSize: 11, marginLeft: 4 }}>{t('water')}</Typography>
+                    </View>
                     <Typography variant="caption" style={{ color: colors.text, fontSize: 11, fontWeight: '600' }}>
                       {todaysWater}/{waterTarget}
                     </Typography>
@@ -317,6 +319,8 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   const gradient = isDark ? heroGradient.dark : heroGradient.light;
+  const hour = new Date().getHours();
+  const greeting = t(hour < 12 ? 'greetingMorning' : hour < 18 ? 'greetingAfternoon' : 'greetingEvening');
 
   const ListHeader = (
     <View>
@@ -334,7 +338,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
             <Typography style={styles.heroDate}>
               {formatLocalizedDate(new Date(), 'EEEE, dd MMMM', language)}
             </Typography>
-            <Typography style={styles.heroTitle}>{t('myPets')}</Typography>
+            <Typography style={styles.heroTitle}>{greeting}</Typography>
           </View>
           <View style={styles.heroPawCircle}>
             <Ionicons name="paw" size={24} color="#FFFFFF" />
@@ -603,6 +607,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   miniBarCol: { flex: 1 },
+  miniLabel: { flexDirection: 'row', alignItems: 'center' },
   miniBarLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
   miniBar: { height: 6 },
   statusPillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },

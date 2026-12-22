@@ -179,6 +179,8 @@ export const translations = {
     emergencyVet: '24/7 Emergency Vet', searchToxicPlaceholder: 'Search food or plant...',
     safetyToxic: 'Toxic', safetyCaution: 'Caution', safetySafe: 'Safe',
     noMatchingItems: 'No matching items found.',
+    greetingMorning: 'Good morning', greetingAfternoon: 'Good afternoon', greetingEvening: 'Good evening',
+    quickAmounts: 'Quick amounts', lastAmount: 'Last', groupHealth: 'Health', groupDailyCare: 'Daily care', groupTools: 'Tools', customAmount: 'Type an amount',
   },
   tr: {
     save: 'Kaydet', cancel: 'İptal', delete: 'Sil', edit: 'Düzenle', add: 'Ekle',
@@ -331,6 +333,8 @@ export const translations = {
     emergencyVet: '7/24 Acil Veteriner', searchToxicPlaceholder: 'Besin veya bitki ara...',
     safetyToxic: 'Zehirli', safetyCaution: 'Dikkat', safetySafe: 'Güvenli',
     noMatchingItems: 'Eşleşen sonuç bulunamadı.',
+    greetingMorning: 'Günaydın', greetingAfternoon: 'İyi günler', greetingEvening: 'İyi akşamlar',
+    quickAmounts: 'Hızlı miktarlar', lastAmount: 'Son', groupHealth: 'Sağlık', groupDailyCare: 'Günlük bakım', groupTools: 'Araçlar', customAmount: 'Miktarı yaz',
   },
   de: {
     save: 'Speichern', cancel: 'Abbrechen', delete: 'Löschen', edit: 'Bearbeiten', add: 'Hinzufügen',
@@ -483,6 +487,8 @@ export const translations = {
     emergencyVet: '24/7 Notfall-Tierarzt', searchToxicPlaceholder: 'Lebensmittel oder Pflanze suchen...',
     safetyToxic: 'Giftig', safetyCaution: 'Vorsicht', safetySafe: 'Sicher',
     noMatchingItems: 'Keine passenden Einträge gefunden.',
+    greetingMorning: 'Guten Morgen', greetingAfternoon: 'Guten Tag', greetingEvening: 'Guten Abend',
+    quickAmounts: 'Schnelle Mengen', lastAmount: 'Zuletzt', groupHealth: 'Gesundheit', groupDailyCare: 'Tägliche Pflege', groupTools: 'Werkzeuge', customAmount: 'Menge eingeben',
   },
   es: {
     save: 'Guardar', cancel: 'Cancelar', delete: 'Eliminar', edit: 'Editar', add: 'Agregar',
@@ -635,6 +641,8 @@ export const translations = {
     emergencyVet: 'Veterinario 24/7', searchToxicPlaceholder: 'Buscar alimento o planta...',
     safetyToxic: 'Tóxico', safetyCaution: 'Precaución', safetySafe: 'Seguro',
     noMatchingItems: 'No se encontraron coincidencias.',
+    greetingMorning: 'Buenos días', greetingAfternoon: 'Buenas tardes', greetingEvening: 'Buenas noches',
+    quickAmounts: 'Cantidades rápidas', lastAmount: 'Última', groupHealth: 'Salud', groupDailyCare: 'Cuidado diario', groupTools: 'Herramientas', customAmount: 'Escribe una cantidad',
   },
   'pt-BR': {
     save: 'Salvar', cancel: 'Cancelar', delete: 'Excluir', edit: 'Editar', add: 'Adicionar',
@@ -787,6 +795,8 @@ export const translations = {
     emergencyVet: 'Veterinário 24h', searchToxicPlaceholder: 'Buscar alimento ou planta...',
     safetyToxic: 'Tóxico', safetyCaution: 'Cuidado', safetySafe: 'Seguro',
     noMatchingItems: 'Nenhum item encontrado.',
+    greetingMorning: 'Bom dia', greetingAfternoon: 'Boa tarde', greetingEvening: 'Boa noite',
+    quickAmounts: 'Quantidades rápidas', lastAmount: 'Última', groupHealth: 'Saúde', groupDailyCare: 'Cuidados diários', groupTools: 'Ferramentas', customAmount: 'Digite uma quantidade',
   },
   fr: {
     save: 'Enregistrer', cancel: 'Annuler', delete: 'Supprimer', edit: 'Modifier', add: 'Ajouter',
@@ -939,6 +949,8 @@ export const translations = {
     emergencyVet: 'Urgence vétérinaire 24/7', searchToxicPlaceholder: 'Rechercher un aliment ou une plante...',
     safetyToxic: 'Toxique', safetyCaution: 'Prudence', safetySafe: 'Sûr',
     noMatchingItems: 'Aucun élément correspondant.',
+    greetingMorning: 'Bonjour', greetingAfternoon: 'Bon après-midi', greetingEvening: 'Bonsoir',
+    quickAmounts: 'Quantités rapides', lastAmount: 'Dernière', groupHealth: 'Santé', groupDailyCare: 'Soins quotidiens', groupTools: 'Outils', customAmount: 'Saisir une quantité',
   },
   ja: {
     save: '保存', cancel: 'キャンセル', delete: '削除', edit: '編集', add: '追加',
@@ -1091,6 +1103,8 @@ export const translations = {
     emergencyVet: '24時間救急動物病院', searchToxicPlaceholder: '食べ物や植物を検索...',
     safetyToxic: '危険', safetyCaution: '注意', safetySafe: '安全',
     noMatchingItems: '該当する項目が見つかりません。',
+    greetingMorning: 'おはようございます', greetingAfternoon: 'こんにちは', greetingEvening: 'こんばんは',
+    quickAmounts: 'クイック量', lastAmount: '前回', groupHealth: '健康', groupDailyCare: '毎日のケア', groupTools: 'ツール', customAmount: '量を入力',
   },
   it: {
     save: 'Salva', cancel: 'Annulla', delete: 'Elimina', edit: 'Modifica', add: 'Aggiungi',
@@ -1243,6 +1257,8 @@ export const translations = {
     emergencyVet: 'Veterinario 24/7', searchToxicPlaceholder: 'Cerca cibo o pianta...',
     safetyToxic: 'Tossico', safetyCaution: 'Attenzione', safetySafe: 'Sicuro',
     noMatchingItems: 'Nessun elemento trovato.',
+    greetingMorning: 'Buongiorno', greetingAfternoon: 'Buon pomeriggio', greetingEvening: 'Buonasera',
+    quickAmounts: 'Quantità rapide', lastAmount: 'Ultima', groupHealth: 'Salute', groupDailyCare: 'Cura quotidiana', groupTools: 'Strumenti', customAmount: 'Inserisci una quantità',
   },
   ko: {
     save: '저장', cancel: '취소', delete: '삭제', edit: '편집', add: '추가',
@@ -1395,6 +1411,8 @@ export const translations = {
     emergencyVet: '24시간 응급 동물병원', searchToxicPlaceholder: '음식 또는 식물 검색...',
     safetyToxic: '유해', safetyCaution: '주의', safetySafe: '안전',
     noMatchingItems: '일치하는 항목이 없습니다.',
+    greetingMorning: '좋은 아침이에요', greetingAfternoon: '좋은 오후예요', greetingEvening: '좋은 저녁이에요',
+    quickAmounts: '빠른 양', lastAmount: '최근', groupHealth: '건강', groupDailyCare: '일상 관리', groupTools: '도구', customAmount: '양 입력',
   },
   nl: {
     save: 'Opslaan', cancel: 'Annuleren', delete: 'Verwijderen', edit: 'Bewerken', add: 'Toevoegen',
@@ -1547,6 +1565,8 @@ export const translations = {
     emergencyVet: '24/7 Spoeddierenarts', searchToxicPlaceholder: 'Zoek voedsel of plant...',
     safetyToxic: 'Giftig', safetyCaution: 'Voorzichtig', safetySafe: 'Veilig',
     noMatchingItems: 'Geen overeenkomende items gevonden.',
+    greetingMorning: 'Goedemorgen', greetingAfternoon: 'Goedemiddag', greetingEvening: 'Goedenavond',
+    quickAmounts: 'Snelle hoeveelheden', lastAmount: 'Laatste', groupHealth: 'Gezondheid', groupDailyCare: 'Dagelijkse zorg', groupTools: 'Hulpmiddelen', customAmount: 'Typ een hoeveelheid',
   },
   'zh-CN': {
     save: '保存', cancel: '取消', delete: '删除', edit: '编辑', add: '添加',
@@ -1699,6 +1719,8 @@ export const translations = {
     emergencyVet: '24小时急诊宠物医院', searchToxicPlaceholder: '搜索食物或植物...',
     safetyToxic: '有毒', safetyCaution: '谨慎', safetySafe: '安全',
     noMatchingItems: '未找到匹配项。',
+    greetingMorning: '早上好', greetingAfternoon: '下午好', greetingEvening: '晚上好',
+    quickAmounts: '快速份量', lastAmount: '上次', groupHealth: '健康', groupDailyCare: '日常护理', groupTools: '工具', customAmount: '输入份量',
   },
   ar: {
     save: 'حفظ', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', add: 'إضافة',
@@ -1851,6 +1873,8 @@ export const translations = {
     emergencyVet: 'طوارئ بيطرية 24/7', searchToxicPlaceholder: 'ابحث عن طعام أو نبات...',
     safetyToxic: 'سام', safetyCaution: 'تحذير', safetySafe: 'آمن',
     noMatchingItems: 'لم يتم العثور على نتائج مطابقة.',
+    greetingMorning: 'صباح الخير', greetingAfternoon: 'مساء الخير', greetingEvening: 'مساء الخير',
+    quickAmounts: 'كميات سريعة', lastAmount: 'الأخيرة', groupHealth: 'الصحة', groupDailyCare: 'العناية اليومية', groupTools: 'الأدوات', customAmount: 'اكتب الكمية',
   },
   pl: {
     save: 'Zapisz', cancel: 'Anuluj', delete: 'Usuń', edit: 'Edytuj', add: 'Dodaj',
@@ -2003,6 +2027,8 @@ export const translations = {
     emergencyVet: 'Weterynarz 24/7', searchToxicPlaceholder: 'Szukaj produktu lub rośliny...',
     safetyToxic: 'Toksyczne', safetyCaution: 'Ostrożnie', safetySafe: 'Bezpieczne',
     noMatchingItems: 'Brak pasujących wyników.',
+    greetingMorning: 'Dzień dobry', greetingAfternoon: 'Dzień dobry', greetingEvening: 'Dobry wieczór',
+    quickAmounts: 'Szybkie ilości', lastAmount: 'Ostatnio', groupHealth: 'Zdrowie', groupDailyCare: 'Codzienna opieka', groupTools: 'Narzędzia', customAmount: 'Wpisz ilość',
   },
   ru: {
     save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', edit: 'Изменить', add: 'Добавить',
@@ -2155,6 +2181,8 @@ export const translations = {
     emergencyVet: 'Круглосуточный ветврач 24/7', searchToxicPlaceholder: 'Поиск еды или растения...',
     safetyToxic: 'Опасно', safetyCaution: 'Осторожно', safetySafe: 'Безопасно',
     noMatchingItems: 'Совпадений не найдено.',
+    greetingMorning: 'Доброе утро', greetingAfternoon: 'Добрый день', greetingEvening: 'Добрый вечер',
+    quickAmounts: 'Быстрые порции', lastAmount: 'Последняя', groupHealth: 'Здоровье', groupDailyCare: 'Ежедневный уход', groupTools: 'Инструменты', customAmount: 'Введите количество',
   },
 } as const;
 
