@@ -256,6 +256,7 @@ export const translations = {
     autoFromFood: 'Goes down with food logs',
     autoFromDoses: 'Goes down with each dose',
     deleteSupplyConfirm: 'Delete this item?',
+    vaccinesDueCount: '{n} vaccines due soon',
   },
   tr: {
     save: 'Kaydet', cancel: 'İptal', delete: 'Sil', edit: 'Düzenle', add: 'Ekle',
@@ -485,6 +486,7 @@ export const translations = {
     autoFromFood: 'Mama kayıtlarıyla azalır',
     autoFromDoses: 'Her dozla azalır',
     deleteSupplyConfirm: 'Bu ürün silinsin mi?',
+    vaccinesDueCount: '{n} aşı yaklaşıyor',
   },
   de: {
     save: 'Speichern', cancel: 'Abbrechen', delete: 'Löschen', edit: 'Bearbeiten', add: 'Hinzufügen',
@@ -714,6 +716,7 @@ export const translations = {
     autoFromFood: 'Sinkt mit den Futtereinträgen',
     autoFromDoses: 'Sinkt mit jeder Dosis',
     deleteSupplyConfirm: 'Diesen Artikel löschen?',
+    vaccinesDueCount: '{n} Impfungen bald fällig',
   },
   es: {
     save: 'Guardar', cancel: 'Cancelar', delete: 'Eliminar', edit: 'Editar', add: 'Agregar',
@@ -943,6 +946,7 @@ export const translations = {
     autoFromFood: 'Baja con los registros de comida',
     autoFromDoses: 'Baja con cada dosis',
     deleteSupplyConfirm: '¿Eliminar este artículo?',
+    vaccinesDueCount: '{n} vacunas próximas',
   },
   'pt-BR': {
     save: 'Salvar', cancel: 'Cancelar', delete: 'Excluir', edit: 'Editar', add: 'Adicionar',
@@ -1172,6 +1176,7 @@ export const translations = {
     autoFromFood: 'Diminui com os registros de ração',
     autoFromDoses: 'Diminui a cada dose',
     deleteSupplyConfirm: 'Excluir este item?',
+    vaccinesDueCount: '{n} vacinas em breve',
   },
   fr: {
     save: 'Enregistrer', cancel: 'Annuler', delete: 'Supprimer', edit: 'Modifier', add: 'Ajouter',
@@ -1401,6 +1406,7 @@ export const translations = {
     autoFromFood: 'Diminue avec les repas notés',
     autoFromDoses: 'Diminue à chaque dose',
     deleteSupplyConfirm: 'Supprimer cet article ?',
+    vaccinesDueCount: '{n} vaccins bientôt dus',
   },
   ja: {
     save: '保存', cancel: 'キャンセル', delete: '削除', edit: '編集', add: '追加',
@@ -1630,6 +1636,7 @@ export const translations = {
     autoFromFood: '食事記録で減ります',
     autoFromDoses: '投薬ごとに減ります',
     deleteSupplyConfirm: 'この品目を削除しますか？',
+    vaccinesDueCount: 'ワクチン{n}件の予定が近い',
   },
   it: {
     save: 'Salva', cancel: 'Annulla', delete: 'Elimina', edit: 'Modifica', add: 'Aggiungi',
@@ -1859,6 +1866,7 @@ export const translations = {
     autoFromFood: 'Cala con i pasti registrati',
     autoFromDoses: 'Cala a ogni dose',
     deleteSupplyConfirm: 'Eliminare questo articolo?',
+    vaccinesDueCount: '{n} vaccini in arrivo',
   },
   ko: {
     save: '저장', cancel: '취소', delete: '삭제', edit: '편집', add: '추가',
@@ -2088,6 +2096,7 @@ export const translations = {
     autoFromFood: '급여 기록에 따라 줄어요',
     autoFromDoses: '투약할 때마다 줄어요',
     deleteSupplyConfirm: '이 품목을 삭제할까요?',
+    vaccinesDueCount: '접종 {n}건 예정',
   },
   nl: {
     save: 'Opslaan', cancel: 'Annuleren', delete: 'Verwijderen', edit: 'Bewerken', add: 'Toevoegen',
@@ -2317,6 +2326,7 @@ export const translations = {
     autoFromFood: 'Daalt met voerregistraties',
     autoFromDoses: 'Daalt met elke dosis',
     deleteSupplyConfirm: 'Dit artikel verwijderen?',
+    vaccinesDueCount: '{n} vaccinaties binnenkort',
   },
   'zh-CN': {
     save: '保存', cancel: '取消', delete: '删除', edit: '编辑', add: '添加',
@@ -2546,6 +2556,7 @@ export const translations = {
     autoFromFood: '随喂食记录减少',
     autoFromDoses: '每次用药减少',
     deleteSupplyConfirm: '删除此物品？',
+    vaccinesDueCount: '{n} 项疫苗即将到期',
   },
   ar: {
     save: 'حفظ', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', add: 'إضافة',
@@ -2775,6 +2786,7 @@ export const translations = {
     autoFromFood: 'ينقص مع تسجيلات الطعام',
     autoFromDoses: 'ينقص مع كل جرعة',
     deleteSupplyConfirm: 'حذف هذا الصنف؟',
+    vaccinesDueCount: '{n} لقاحات قريبة',
   },
   pl: {
     save: 'Zapisz', cancel: 'Anuluj', delete: 'Usuń', edit: 'Edytuj', add: 'Dodaj',
@@ -3004,6 +3016,7 @@ export const translations = {
     autoFromFood: 'Ubywa z wpisami karmienia',
     autoFromDoses: 'Ubywa z każdą dawką',
     deleteSupplyConfirm: 'Usunąć ten produkt?',
+    vaccinesDueCount: 'Szczepienia wkrótce: {n}',
   },
   ru: {
     save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', edit: 'Изменить', add: 'Добавить',
@@ -3233,6 +3246,7 @@ export const translations = {
     autoFromFood: 'Уменьшается по записям кормления',
     autoFromDoses: 'Уменьшается с каждой дозой',
     deleteSupplyConfirm: 'Удалить этот товар?',
+    vaccinesDueCount: 'Скоро прививок: {n}',
   },
 } as const;
 
