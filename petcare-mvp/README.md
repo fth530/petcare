@@ -1,60 +1,81 @@
-# PetCare MVP
+# PetCare
 
-A minimal cross-platform pet-care companion built with Expo (SDK 54) + React Native 0.81 + TypeScript.
+A cross-platform pet-care companion built with Expo SDK 58, React Native 0.88 and TypeScript.
 
 ## Features
 
-- Add / edit / delete pets (name, type, gender, breed, weight, date of birth, avatar from photo library)
-- Daily food & water logging with animated progress
-- Health event tracker (vaccines, vet visits, medication, deworming) with date, next-due date, notes
-- Persistent state via Zustand + AsyncStorage (hydration-aware)
-- Haptic feedback and Reanimated transitions
-
-## Tech
-
-| Layer | Library |
-|------|---------|
-| Runtime | Expo SDK 54 |
-| UI | React Native 0.81 |
-| Navigation | @react-navigation/native v7 (native-stack) |
-| State | Zustand v5 + persist middleware |
-| Storage | @react-native-async-storage/async-storage |
-| Dates | date-fns v4 |
-| Animation | react-native-reanimated v4 |
-| Icons | @expo/vector-icons |
+- **Pets:** profiles with photo, breed, weight, birthday, microchip, allergies, vet and emergency contact; compare pets side by side
+- **Daily care:** food and water logging, weight history, grooming, activities, care schedule, nutrition analysis
+- **Health:** vaccines and vet visits, medications with dose logging, symptoms, health calendar, pet passport and vet visit report (PDF)
+- **Reminders:** feeding, vaccines, birthdays and medication dose times (local notifications)
+- **Money:** budget and expenses, insurance policies
+- **Safety:** toxic foods and plants guide, vet clinic finder, lost pet poster (PDF)
+- **AI:** context-aware advice, symptom triage and vaccine card / receipt scanning with Gemini, plus offline smart rules when no backend is set up
+- **Family sharing:** invite family members or pet sitters to a household and sync through Supabase
+- **14 languages**, dark mode, onboarding
 
 ## Getting started
 
 ```bash
-npm install
+npm ci
 npm run start    # Expo dev server
 npm run ios      # iOS simulator
 npm run android  # Android emulator
 npm run web      # Web preview
 ```
 
+Notifications, the calendar, the camera and printing need a device or simulator. Expo Go does not support local notifications, so use a development build to test reminders.
+
+## Cloud sync and AI (optional)
+
+Without a backend the app works fully offline: household mode stays on the device and the AI screens use built-in rules.
+
+To turn on cloud sync and Gemini:
+
+1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in the SQL Editor.
+2. In **Authentication → Sign In / Providers**, turn on **Allow anonymous sign-ins**. Each install signs in anonymously, and only members of a household can read or change it.
+3. Deploy the AI proxy, which keeps the Gemini key on the server:
+   ```bash
+   supabase secrets set GEMINI_API_KEY=your-key
+   supabase functions deploy gemini-proxy
+   ```
+4. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+
+Never put an API key in an `EXPO_PUBLIC_` variable: those values are compiled into the app and anyone can read them.
+
 ## Project layout
 
 ```
 src/
-  components/   Reusable UI primitives (Button, Card, Avatar, TextInput, ProgressBar, Typography)
-  navigation/   RootNavigator + typed param list
-  screens/      PetList, PetProfile, AddEditPet, AddEditHealthEvent
-  store/        Zustand store with persist
+  components/   Reusable UI primitives (Button, Card, Avatar, TextInput, ProgressBar, Typography, LineChart, ErrorBoundary)
+  constants/    App-wide limits
+  context/      Theme (light / dark)
+  i18n/         Translations for 14 languages and the useTranslation hook
+  navigation/   RootNavigator (native stack)
+  screens/      25 screens
+  services/     Notifications, Gemini, cloud sync, PDF, export, calendar
+  store/        Zustand stores persisted to AsyncStorage
   theme/        Colors, typography, spacing tokens
   types/        Domain models
+  utils/        Date helpers
+  __tests__/    Jest tests
+supabase/
+  schema.sql    Tables, row-level security and functions
+  functions/    Edge Functions (gemini-proxy)
 ```
 
-## Type checking
+## Checks
 
 ```bash
-npx tsc --noEmit
+npx tsc --noEmit   # type check
+npm run lint       # ESLint
+npm test           # Jest
 ```
 
-A pre-commit hook (`pre-commit-checks.sh`) runs the same check.
+The same checks run on every push and pull request (`.github/workflows/ci.yml`). `pre-commit-checks.sh` runs the type check and tests locally.
 
 ## Notes
 
-- Dates are entered as `YYYY-MM-DD` strings and stored as ISO 8601.
+- Dates are stored as ISO 8601 strings.
 - Mock data loads only after persisted state has hydrated, so existing user data is never overwritten.
 - New Architecture is enabled (`newArchEnabled: true` in `app.json`).
