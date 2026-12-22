@@ -43,7 +43,7 @@ export const VetMapScreen: React.FC<Props> = () => {
   const updateVetClinic = usePetStore((s) => s.updateVetClinic);
   const deleteVetClinic = usePetStore((s) => s.deleteVetClinic);
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, upper } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -153,14 +153,14 @@ export const VetMapScreen: React.FC<Props> = () => {
         </View>
         <View style={styles.mapActions}>
           <Button
-            title={t('vetMap')}
+            title={t('findNearby')}
             onPress={() => openMapsSearch('veterinary clinic near me')}
             style={styles.mapBtn}
             accessibilityLabel="Search nearby veterinary clinics on map"
           />
           <View style={{ width: 10 }} />
           <Button
-            title="24/7 Emergency"
+            title={t('emergencyVet')}
             variant="danger"
             onPress={() => openMapsSearch('24 hour emergency veterinary clinic near me')}
             style={styles.mapBtn}
@@ -173,7 +173,7 @@ export const VetMapScreen: React.FC<Props> = () => {
       {petVets.length > 0 && (
         <>
           <Typography variant="caption" style={[styles.groupLabel, { color: colors.subtext }]}>
-            {t('vetInfo').toUpperCase()}
+            {upper(t('vetInfo'))}
           </Typography>
           {petVets.map((item) => (
             <Card key={item.key} style={styles.clinicCard}>
@@ -220,13 +220,13 @@ export const VetMapScreen: React.FC<Props> = () => {
       {/* Custom Saved Clinics */}
       <View style={styles.groupHeader}>
         <Typography variant="caption" style={[styles.groupLabel, { color: colors.subtext, marginBottom: 0 }]}>
-          {t('vetClinic').toUpperCase()} ({savedVetClinics.length})
+          {upper(t('savedClinics'))} ({savedVetClinics.length})
         </Typography>
         <Pressable
           onPress={openAddModal}
           style={styles.addLink}
           accessibilityRole="button"
-          accessibilityLabel={`${t('add')} ${t('vetClinic')}`}
+          accessibilityLabel={t('addClinic')}
         >
           <Ionicons name="add-circle-outline" size={20} color={colors.accent[500]} />
           <Typography style={{ color: colors.accent[500], fontWeight: '600', marginLeft: 4 }}>
@@ -239,10 +239,10 @@ export const VetMapScreen: React.FC<Props> = () => {
         <Card style={styles.emptyCard}>
           <Ionicons name="location-outline" size={40} color={colors.neutral[300]} />
           <Typography variant="caption" style={{ color: colors.subtext, marginTop: 8, textAlign: 'center' }}>
-            {t('vetMapDesc')}
+            {t('noSavedClinics')}
           </Typography>
           <Button
-            title={`+ ${t('add')} ${t('vetClinic')}`}
+            title={`+ ${t('addClinic')}`}
             variant="secondary"
             onPress={openAddModal}
             style={{ marginTop: 14 }}

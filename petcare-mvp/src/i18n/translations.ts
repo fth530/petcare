@@ -180,6 +180,8 @@ export const translations = {
     emergencyVet: '24/7 Emergency Vet', searchToxicPlaceholder: 'Search food or plant...',
     safetyToxic: 'Toxic', safetyCaution: 'Caution', safetySafe: 'Safe',
     noMatchingItems: 'No matching items found.',
+    findNearby: 'Find Nearby', savedClinics: 'Saved Clinics', addClinic: 'Add Clinic',
+    noSavedClinics: 'No saved clinics yet. Add the clinics you trust.',
   },
   tr: {
     save: 'Kaydet', cancel: 'İptal', delete: 'Sil', edit: 'Düzenle', add: 'Ekle',
@@ -333,6 +335,8 @@ export const translations = {
     emergencyVet: '7/24 Acil Veteriner', searchToxicPlaceholder: 'Besin veya bitki ara...',
     safetyToxic: 'Zehirli', safetyCaution: 'Dikkat', safetySafe: 'Güvenli',
     noMatchingItems: 'Eşleşen sonuç bulunamadı.',
+    findNearby: 'Yakındakileri Bul', savedClinics: 'Kayıtlı Klinikler', addClinic: 'Klinik Ekle',
+    noSavedClinics: 'Henüz kayıtlı klinik yok. Güvendiğin klinikleri ekle.',
   },
   de: {
     save: 'Speichern', cancel: 'Abbrechen', delete: 'Löschen', edit: 'Bearbeiten', add: 'Hinzufügen',
@@ -486,6 +490,8 @@ export const translations = {
     emergencyVet: '24/7 Notfall-Tierarzt', searchToxicPlaceholder: 'Lebensmittel oder Pflanze suchen...',
     safetyToxic: 'Giftig', safetyCaution: 'Vorsicht', safetySafe: 'Sicher',
     noMatchingItems: 'Keine passenden Einträge gefunden.',
+    findNearby: 'In der Nähe suchen', savedClinics: 'Gespeicherte Kliniken', addClinic: 'Klinik hinzufügen',
+    noSavedClinics: 'Noch keine gespeicherten Kliniken. Füge Kliniken hinzu, denen du vertraust.',
   },
   es: {
     save: 'Guardar', cancel: 'Cancelar', delete: 'Eliminar', edit: 'Editar', add: 'Agregar',
@@ -639,6 +645,8 @@ export const translations = {
     emergencyVet: 'Veterinario 24/7', searchToxicPlaceholder: 'Buscar alimento o planta...',
     safetyToxic: 'Tóxico', safetyCaution: 'Precaución', safetySafe: 'Seguro',
     noMatchingItems: 'No se encontraron coincidencias.',
+    findNearby: 'Buscar cercanas', savedClinics: 'Clínicas guardadas', addClinic: 'Añadir clínica',
+    noSavedClinics: 'Aún no hay clínicas guardadas. Añade las clínicas en las que confías.',
   },
   'pt-BR': {
     save: 'Salvar', cancel: 'Cancelar', delete: 'Excluir', edit: 'Editar', add: 'Adicionar',
@@ -792,6 +800,8 @@ export const translations = {
     emergencyVet: 'Veterinário 24h', searchToxicPlaceholder: 'Buscar alimento ou planta...',
     safetyToxic: 'Tóxico', safetyCaution: 'Cuidado', safetySafe: 'Seguro',
     noMatchingItems: 'Nenhum item encontrado.',
+    findNearby: 'Buscar próximas', savedClinics: 'Clínicas salvas', addClinic: 'Adicionar clínica',
+    noSavedClinics: 'Nenhuma clínica salva ainda. Adicione as clínicas em que você confia.',
   },
   fr: {
     save: 'Enregistrer', cancel: 'Annuler', delete: 'Supprimer', edit: 'Modifier', add: 'Ajouter',
@@ -945,6 +955,8 @@ export const translations = {
     emergencyVet: 'Urgence vétérinaire 24/7', searchToxicPlaceholder: 'Rechercher un aliment ou une plante...',
     safetyToxic: 'Toxique', safetyCaution: 'Prudence', safetySafe: 'Sûr',
     noMatchingItems: 'Aucun élément correspondant.',
+    findNearby: 'Trouver à proximité', savedClinics: 'Cliniques enregistrées', addClinic: 'Ajouter une clinique',
+    noSavedClinics: 'Aucune clinique enregistrée. Ajoutez les cliniques de confiance.',
   },
   ja: {
     save: '保存', cancel: 'キャンセル', delete: '削除', edit: '編集', add: '追加',
@@ -1098,6 +1110,8 @@ export const translations = {
     emergencyVet: '24時間救急動物病院', searchToxicPlaceholder: '食べ物や植物を検索...',
     safetyToxic: '危険', safetyCaution: '注意', safetySafe: '安全',
     noMatchingItems: '該当する項目が見つかりません。',
+    findNearby: '近くを探す', savedClinics: '保存したクリニック', addClinic: 'クリニックを追加',
+    noSavedClinics: '保存したクリニックはまだありません。信頼できるクリニックを追加しましょう。',
   },
   it: {
     save: 'Salva', cancel: 'Annulla', delete: 'Elimina', edit: 'Modifica', add: 'Aggiungi',
@@ -1251,6 +1265,8 @@ export const translations = {
     emergencyVet: 'Veterinario 24/7', searchToxicPlaceholder: 'Cerca cibo o pianta...',
     safetyToxic: 'Tossico', safetyCaution: 'Attenzione', safetySafe: 'Sicuro',
     noMatchingItems: 'Nessun elemento trovato.',
+    findNearby: 'Trova vicine', savedClinics: 'Cliniche salvate', addClinic: 'Aggiungi clinica',
+    noSavedClinics: 'Nessuna clinica salvata. Aggiungi le cliniche di cui ti fidi.',
   },
   ko: {
     save: '저장', cancel: '취소', delete: '삭제', edit: '편집', add: '추가',
@@ -1404,6 +1420,8 @@ export const translations = {
     emergencyVet: '24시간 응급 동물병원', searchToxicPlaceholder: '음식 또는 식물 검색...',
     safetyToxic: '유해', safetyCaution: '주의', safetySafe: '안전',
     noMatchingItems: '일치하는 항목이 없습니다.',
+    findNearby: '주변 찾기', savedClinics: '저장한 병원', addClinic: '병원 추가',
+    noSavedClinics: '저장한 병원이 없습니다. 믿을 수 있는 병원을 추가하세요.',
   },
   nl: {
     save: 'Opslaan', cancel: 'Annuleren', delete: 'Verwijderen', edit: 'Bewerken', add: 'Toevoegen',
@@ -1557,6 +1575,8 @@ export const translations = {
     emergencyVet: '24/7 Spoeddierenarts', searchToxicPlaceholder: 'Zoek voedsel of plant...',
     safetyToxic: 'Giftig', safetyCaution: 'Voorzichtig', safetySafe: 'Veilig',
     noMatchingItems: 'Geen overeenkomende items gevonden.',
+    findNearby: 'Zoek in de buurt', savedClinics: 'Opgeslagen klinieken', addClinic: 'Kliniek toevoegen',
+    noSavedClinics: 'Nog geen opgeslagen klinieken. Voeg klinieken toe die je vertrouwt.',
   },
   'zh-CN': {
     save: '保存', cancel: '取消', delete: '删除', edit: '编辑', add: '添加',
@@ -1710,6 +1730,8 @@ export const translations = {
     emergencyVet: '24小时急诊宠物医院', searchToxicPlaceholder: '搜索食物或植物...',
     safetyToxic: '有毒', safetyCaution: '谨慎', safetySafe: '安全',
     noMatchingItems: '未找到匹配项。',
+    findNearby: '查找附近', savedClinics: '已保存的诊所', addClinic: '添加诊所',
+    noSavedClinics: '还没有保存的诊所。添加你信任的诊所吧。',
   },
   ar: {
     save: 'حفظ', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', add: 'إضافة',
@@ -1863,6 +1885,8 @@ export const translations = {
     emergencyVet: 'طوارئ بيطرية 24/7', searchToxicPlaceholder: 'ابحث عن طعام أو نبات...',
     safetyToxic: 'سام', safetyCaution: 'تحذير', safetySafe: 'آمن',
     noMatchingItems: 'لم يتم العثور على نتائج مطابقة.',
+    findNearby: 'البحث بالقرب', savedClinics: 'العيادات المحفوظة', addClinic: 'إضافة عيادة',
+    noSavedClinics: 'لا توجد عيادات محفوظة بعد. أضف العيادات التي تثق بها.',
   },
   pl: {
     save: 'Zapisz', cancel: 'Anuluj', delete: 'Usuń', edit: 'Edytuj', add: 'Dodaj',
@@ -2016,6 +2040,8 @@ export const translations = {
     emergencyVet: 'Weterynarz 24/7', searchToxicPlaceholder: 'Szukaj produktu lub rośliny...',
     safetyToxic: 'Toksyczne', safetyCaution: 'Ostrożnie', safetySafe: 'Bezpieczne',
     noMatchingItems: 'Brak pasujących wyników.',
+    findNearby: 'Znajdź w pobliżu', savedClinics: 'Zapisane kliniki', addClinic: 'Dodaj klinikę',
+    noSavedClinics: 'Brak zapisanych klinik. Dodaj kliniki, którym ufasz.',
   },
   ru: {
     save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', edit: 'Изменить', add: 'Добавить',
@@ -2169,6 +2195,8 @@ export const translations = {
     emergencyVet: 'Круглосуточный ветврач 24/7', searchToxicPlaceholder: 'Поиск еды или растения...',
     safetyToxic: 'Опасно', safetyCaution: 'Осторожно', safetySafe: 'Безопасно',
     noMatchingItems: 'Совпадений не найдено.',
+    findNearby: 'Найти рядом', savedClinics: 'Сохранённые клиники', addClinic: 'Добавить клинику',
+    noSavedClinics: 'Сохранённых клиник пока нет. Добавьте клиники, которым доверяете.',
   },
 } as const;
 

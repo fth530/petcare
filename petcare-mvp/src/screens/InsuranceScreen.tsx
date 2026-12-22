@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { differenceInDays, format, parseISO } from 'date-fns';
+import { differenceInDays, parseISO } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { InsurancePolicy } from '../types/PetCare';
@@ -21,6 +21,7 @@ import { TextInput } from '../components/TextInput';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Insurance'>;
 
@@ -36,7 +37,7 @@ export const InsuranceScreen: React.FC<Props> = () => {
   const updatePolicy = usePetStore((s) => s.updateInsurancePolicy);
   const deletePolicy = usePetStore((s) => s.deleteInsurancePolicy);
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -292,7 +293,7 @@ export const InsuranceScreen: React.FC<Props> = () => {
                     Renewal
                   </Typography>
                   <Typography style={{ color: colors.text, fontWeight: '600' }}>
-                    {pol.renewalDate ? format(parseISO(pol.renewalDate), 'dd MMM yy') : '—'}
+                    {pol.renewalDate ? formatLocalizedDate(pol.renewalDate, 'dd MMM yy', language) : '—'}
                   </Typography>
                 </View>
               </View>

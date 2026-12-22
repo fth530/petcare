@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Alert, Modal } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Typography } from '../components/Typography';
@@ -13,6 +13,7 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { GroomingLog } from '../types/PetCare';
+import { formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Grooming'>;
 type GroomType = GroomingLog['type'];
@@ -28,7 +29,7 @@ export const GroomingScreen: React.FC<Props> = ({ route }) => {
   const addGroomingLog = usePetStore((s) => s.addGroomingLog);
   const deleteGroomingLog = usePetStore((s) => s.deleteGroomingLog);
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedType, setSelectedType] = useState<GroomType>('bath');
@@ -76,7 +77,7 @@ export const GroomingScreen: React.FC<Props> = ({ route }) => {
               </View>
               <View style={{ flex: 1 }}>
                 <Typography style={{ fontWeight: '600', color: colors.text }}>{typeLabel[log.type]}</Typography>
-                <Typography variant="caption" style={{ color: colors.subtext }}>{format(parseISO(log.date), 'dd MMM yyyy, HH:mm')}</Typography>
+                <Typography variant="caption" style={{ color: colors.subtext }}>{formatLocalizedDate(log.date, 'dd MMM yyyy, HH:mm', language)}</Typography>
                 {log.notes ? <Typography variant="caption" style={{ color: colors.subtext, fontStyle: 'italic' }}>{log.notes}</Typography> : null}
               </View>
               <Pressable onPress={() => handleDelete(log.id)} accessibilityRole="button" accessibilityLabel={t('delete')}>

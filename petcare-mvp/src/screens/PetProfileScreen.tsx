@@ -14,7 +14,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { format, isAfter, parseISO, addDays, differenceInDays } from 'date-fns';
+import { isAfter, parseISO, addDays, differenceInDays } from 'date-fns';
 import { FOOD_MAX_GRAMS, HEALTH_EVENTS_DISPLAY_LIMIT } from '../constants';
 import { formatAge, formatLocalizedDate } from '../utils/dateUtils';
 import { shareHealthSummary } from '../services/ExportService';
@@ -70,7 +70,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const lastFed = useMemo(() => {
     if (!pet || pet.foodLogs.length === 0) return t('noneFed');
-    return format(parseISO(pet.foodLogs[pet.foodLogs.length - 1].date), 'h:mm a');
+    return formatLocalizedDate(pet.foodLogs[pet.foodLogs.length - 1].date, 'h:mm a', language);
   }, [pet?.foodLogs, t]);
 
   const recentEvents = useMemo(
@@ -409,7 +409,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
             onPress={() => navigation.navigate('AddEditHealthEvent', { petId, eventId: event.id })}
             onLongPress={() => handleLongPressEvent(event.id, event.title)}
             accessibilityRole="button"
-            accessibilityLabel={`${event.title}, ${format(parseISO(event.date), 'MMM d, yyyy')}`}>
+            accessibilityLabel={`${event.title}, ${formatLocalizedDate(event.date, 'MMM d, yyyy', language)}`}>
             <View style={[styles.eventIcon, { backgroundColor: event.type === 'vaccine' ? colors.primary[100] : colors.neutral[100] }]}>
               <Ionicons name={event.type === 'vaccine' ? 'medical' : 'calendar'} size={20} color={event.type === 'vaccine' ? colors.primary[700] : colors.neutral[500]} />
             </View>

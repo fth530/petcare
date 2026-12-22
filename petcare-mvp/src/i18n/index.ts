@@ -2,6 +2,9 @@ import React, { createContext, useContext, useState, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import { translations, Language, TranslationKey } from './translations';
+import { upperLocalized } from './casing';
+
+export { upperLocalized };
 
 export type { Language, TranslationKey };
 
@@ -16,6 +19,8 @@ interface I18nContextValue {
   language: Language;
   isRTL: boolean;
   t: (key: TranslationKey) => string;
+  /** Locale-aware upper case, for section labels. Use this instead of String.toUpperCase(). */
+  upper: (text: string) => string;
   setLanguage: (lang: Language) => void;
 }
 
@@ -23,6 +28,7 @@ const I18nContext = createContext<I18nContextValue>({
   language: 'en',
   isRTL: false,
   t: (key) => key,
+  upper: (text) => text.toUpperCase(),
   setLanguage: () => {},
 });
 
@@ -70,11 +76,13 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [language]
   );
 
+  const upper = useCallback((text: string) => upperLocalized(text, language), [language]);
+
   const isRTL = language === 'ar';
 
   return React.createElement(
     I18nContext.Provider,
-    { value: { language, isRTL, t, setLanguage } },
+    { value: { language, isRTL, t, upper, setLanguage } },
     children
   );
 };
