@@ -1,6 +1,6 @@
 import { addDays, addMonths, addWeeks, isValid, parseISO, startOfDay } from 'date-fns';
-import { Pet } from '../types/PetCare';
-import type { TranslationKey } from '../i18n/translations';
+import { HealthEvent, Pet } from '../types/PetCare';
+import { translations, TranslationKey } from '../i18n/translations';
 
 /**
  * Starter vaccine plans. They follow the core / non-core split and timing in:
@@ -72,13 +72,45 @@ export interface PlannedDose {
   optional: boolean;
 }
 
+/** Every way a series' name is written in the app's languages, plus its short code, in lower case. */
+function seriesAliases(nameKey: TranslationKey): string[] {
+  const out = new Set<string>();
+  for (const lang of Object.values(translations)) {
+    const name = String((lang as Record<string, string>)[nameKey] ?? '').toLowerCase();
+    if (!name) continue;
+    out.add(name.split(' (')[0].trim());
+    const code = name.match(/\(([^)]+)\)/);
+    if (code) out.add(code[1].trim());
+  }
+  return [...out].filter((a) => a.length >= 3);
+}
+
+/**
+ * True when the pet already has this vaccine on record and it is still covered: given within the
+ * repeat interval, or with a next due date still ahead. Then an adult doesn't get a catch-up dose.
+ */
+export function seriesCovered(events: HealthEvent[], series: VaccineSeries, now: Date = new Date()): boolean {
+  const aliases = seriesAliases(series.nameKey);
+  return events.some((e) => {
+    if (e.type !== 'vaccine' || e.status === 'not_needed') return false;
+    const title = `${e.seriesTitle ?? ''} ${e.title}`.toLowerCase();
+    if (!aliases.some((a) => title.includes(a))) return false;
+    if (e.status === 'planned') return true;
+    const due = e.nextDueDate ? parseISO(e.nextDueDate) : null;
+    if (due && isValid(due) && due >= startOfDay(now)) return true;
+    const given = parseISO(e.date);
+    return isValid(given) && addMonths(given, series.repeatMonths) >= startOfDay(now);
+  });
+}
+
 /** Days from today used for a catch-up dose when the series dates have all passed. */
 export const CATCH_UP_DAYS = 7;
 
 /**
  * Builds the doses still ahead for a pet. Doses dated before today are left out. When a whole
  * series is in the past (an adult, or no birth date) a single catch-up dose a week from now stands
- * in for it, so the owner can mark it done, change the date or mark it not needed.
+ * in for it, so the owner can mark it done, change the date or mark it not needed. A series the
+ * pet already has on record and still covered gets no catch-up.
  */
 export function buildVaccinePlan(pet: Pet, template: VaccineTemplate, opts: { includeOptional: boolean }, now: Date = new Date()): PlannedDose[] {
   const today = startOfDay(now);
@@ -109,6 +141,7 @@ export function buildVaccinePlan(pet: Pet, template: VaccineTemplate, opts: { in
     }
     const ahead = seriesDoses.filter((d) => parseISO(d.date) >= today);
     if (ahead.length === 0) {
+      if (seriesCovered(pet.healthEvents ?? [], series, now)) continue;
       ahead.push({
         planId: `${template.id}-${series.id}-catchup`, seriesId: series.id, nameKey: series.nameKey,
         doseNumber: 0, kind: 'catchup', date: addDays(today, CATCH_UP_DAYS).toISOString(),

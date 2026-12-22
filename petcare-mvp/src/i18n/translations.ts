@@ -299,6 +299,7 @@ export const translations = {
     shareFailed: 'The card could not be created. Check your connection and try again.',
     shareMessage: '{pet}\'s health card (read-only, until {time}): {link}',
     scanToOpen: 'Scan to open {pet}\'s card',
+    vaccinesDueCount: '{n} vaccines due soon',
   },
   tr: {
     save: 'Kaydet', cancel: 'İptal', delete: 'Sil', edit: 'Düzenle', add: 'Ekle',
@@ -571,6 +572,7 @@ export const translations = {
     shareFailed: 'Kart oluşturulamadı. Bağlantını kontrol edip tekrar dene.',
     shareMessage: '{pet} sağlık kartı (salt okunur, {time} saatine kadar): {link}',
     scanToOpen: '{pet} kartını açmak için tara',
+    vaccinesDueCount: '{n} aşı yaklaşıyor',
   },
   de: {
     save: 'Speichern', cancel: 'Abbrechen', delete: 'Löschen', edit: 'Bearbeiten', add: 'Hinzufügen',
@@ -843,6 +845,7 @@ export const translations = {
     shareFailed: 'Die Karte konnte nicht erstellt werden. Verbindung prüfen und erneut versuchen.',
     shareMessage: 'Gesundheitskarte von {pet} (nur lesen, bis {time}): {link}',
     scanToOpen: 'Scannen, um die Karte von {pet} zu öffnen',
+    vaccinesDueCount: '{n} Impfungen bald fällig',
   },
   es: {
     save: 'Guardar', cancel: 'Cancelar', delete: 'Eliminar', edit: 'Editar', add: 'Agregar',
@@ -1115,6 +1118,7 @@ export const translations = {
     shareFailed: 'No se pudo crear la tarjeta. Revisa la conexión e inténtalo de nuevo.',
     shareMessage: 'Tarjeta de salud de {pet} (solo lectura, hasta {time}): {link}',
     scanToOpen: 'Escanea para abrir la tarjeta de {pet}',
+    vaccinesDueCount: '{n} vacunas próximas',
   },
   'pt-BR': {
     save: 'Salvar', cancel: 'Cancelar', delete: 'Excluir', edit: 'Editar', add: 'Adicionar',
@@ -1387,6 +1391,7 @@ export const translations = {
     shareFailed: 'Não foi possível criar o cartão. Verifique a conexão e tente de novo.',
     shareMessage: 'Cartão de saúde de {pet} (só leitura, até {time}): {link}',
     scanToOpen: 'Escaneie para abrir o cartão de {pet}',
+    vaccinesDueCount: '{n} vacinas em breve',
   },
   fr: {
     save: 'Enregistrer', cancel: 'Annuler', delete: 'Supprimer', edit: 'Modifier', add: 'Ajouter',
@@ -1659,6 +1664,7 @@ export const translations = {
     shareFailed: 'La carte n’a pas pu être créée. Vérifiez la connexion et réessayez.',
     shareMessage: 'Carte santé de {pet} (lecture seule, jusqu’à {time}) : {link}',
     scanToOpen: 'Scannez pour ouvrir la carte de {pet}',
+    vaccinesDueCount: '{n} vaccins bientôt dus',
   },
   ja: {
     save: '保存', cancel: 'キャンセル', delete: '削除', edit: '編集', add: '追加',
@@ -1931,6 +1937,7 @@ export const translations = {
     shareFailed: 'カードを作成できませんでした。接続を確認してもう一度お試しください。',
     shareMessage: '{pet}の健康カード（読み取り専用・{time}まで）：{link}',
     scanToOpen: 'スキャンして{pet}のカードを開く',
+    vaccinesDueCount: 'ワクチン{n}件の予定が近い',
   },
   it: {
     save: 'Salva', cancel: 'Annulla', delete: 'Elimina', edit: 'Modifica', add: 'Aggiungi',
@@ -2203,6 +2210,7 @@ export const translations = {
     shareFailed: 'Impossibile creare la scheda. Controlla la connessione e riprova.',
     shareMessage: 'Scheda salute di {pet} (sola lettura, fino alle {time}): {link}',
     scanToOpen: 'Scansiona per aprire la scheda di {pet}',
+    vaccinesDueCount: '{n} vaccini in arrivo',
   },
   ko: {
     save: '저장', cancel: '취소', delete: '삭제', edit: '편집', add: '추가',
@@ -2475,6 +2483,7 @@ export const translations = {
     shareFailed: '카드를 만들지 못했어요. 연결을 확인하고 다시 시도하세요.',
     shareMessage: '{pet} 건강 카드 (읽기 전용, {time}까지): {link}',
     scanToOpen: '스캔해서 {pet} 카드 열기',
+    vaccinesDueCount: '접종 {n}건 예정',
   },
   nl: {
     save: 'Opslaan', cancel: 'Annuleren', delete: 'Verwijderen', edit: 'Bewerken', add: 'Toevoegen',
@@ -2747,6 +2756,7 @@ export const translations = {
     shareFailed: 'De kaart kon niet worden gemaakt. Controleer je verbinding en probeer opnieuw.',
     shareMessage: 'Gezondheidskaart van {pet} (alleen lezen, tot {time}): {link}',
     scanToOpen: 'Scan om de kaart van {pet} te openen',
+    vaccinesDueCount: '{n} vaccinaties binnenkort',
   },
   'zh-CN': {
     save: '保存', cancel: '取消', delete: '删除', edit: '编辑', add: '添加',
@@ -3019,6 +3029,7 @@ export const translations = {
     shareFailed: '无法创建卡片。请检查网络后重试。',
     shareMessage: '{pet} 的健康卡片（只读，有效至 {time}）：{link}',
     scanToOpen: '扫码打开 {pet} 的卡片',
+    vaccinesDueCount: '{n} 项疫苗即将到期',
   },
   ar: {
     save: 'حفظ', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', add: 'إضافة',
@@ -3291,6 +3302,7 @@ export const translations = {
     shareFailed: 'تعذّر إنشاء البطاقة. تحقق من الاتصال وحاول مجددًا.',
     shareMessage: 'بطاقة صحة {pet} (للقراءة فقط حتى {time}): {link}',
     scanToOpen: 'امسح لفتح بطاقة {pet}',
+    vaccinesDueCount: '{n} لقاحات قريبة',
   },
   pl: {
     save: 'Zapisz', cancel: 'Anuluj', delete: 'Usuń', edit: 'Edytuj', add: 'Dodaj',
@@ -3563,6 +3575,7 @@ export const translations = {
     shareFailed: 'Nie udało się utworzyć karty. Sprawdź połączenie i spróbuj ponownie.',
     shareMessage: 'Karta zdrowia: {pet} (tylko odczyt, do {time}): {link}',
     scanToOpen: 'Zeskanuj, by otworzyć kartę: {pet}',
+    vaccinesDueCount: 'Szczepienia wkrótce: {n}',
   },
   ru: {
     save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', edit: 'Изменить', add: 'Добавить',
@@ -3835,6 +3848,7 @@ export const translations = {
     shareFailed: 'Не удалось создать карточку. Проверьте связь и попробуйте снова.',
     shareMessage: 'Карточка здоровья: {pet} (только чтение, до {time}): {link}',
     scanToOpen: 'Отсканируйте, чтобы открыть карточку: {pet}',
+    vaccinesDueCount: 'Скоро прививок: {n}',
   },
 } as const;
 

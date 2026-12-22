@@ -25,6 +25,15 @@ interface TodayCardProps {
   now?: Date;
 }
 
+/** Several vaccines due for one pet become one row that opens the plan, so the card stays short. */
+export function groupVaccines(items: TodayItem[]): TodayItem[] {
+  const vax = items.filter((i) => i.kind === 'vaccine');
+  if (vax.length <= 1) return items;
+  const first = vax.reduce((a, b) => ((a.daysUntil ?? 0) <= (b.daysUntil ?? 0) ? a : b));
+  const grouped: TodayItem = { ...first, id: `vac-${first.petId}-group`, count: vax.length };
+  return [...items.filter((i) => i.kind !== 'vaccine'), grouped];
+}
+
 const ICONS: Record<TodayItem['kind'], string> = {
   food: 'restaurant-outline', water: 'water-outline', medication: 'medkit-outline',
   care: 'checkmark-circle-outline', vaccine: 'shield-checkmark-outline', supply: 'cube-outline',
@@ -47,6 +56,7 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
     }));
     return [...pets.flatMap((p) => buildTodayItems(p, at)), ...supplyItems];
   }, [pets, supplies, now]);
+  const items = useMemo(() => pets.flatMap((p) => groupVaccines(buildTodayItems(p, now ?? new Date()))), [pets, now]);
   const open = items.filter((i) => !i.done);
   const done = items.filter((i) => i.done);
   const multiPet = pets.length > 1;
@@ -88,6 +98,7 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
       case 'care': return item.title ?? t('careItem');
       case 'vaccine': return item.title ?? '';
       case 'supply': return t('lowStockTitle').replace('{name}', item.title ?? '');
+      case 'vaccine': return item.count ? t('vaccinesDueCount').replace('{n}', String(item.count)) : (item.title ?? '');
     }
   };
 
