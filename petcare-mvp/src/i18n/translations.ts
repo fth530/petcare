@@ -273,6 +273,7 @@ export const translations = {
     autoSyncOn: 'Syncing with your family automatically',
     lastSyncLabel: 'Last synced {time}',
     byYou: 'You',
+    vaccinesDueCount: '{n} vaccines due soon',
   },
   tr: {
     save: 'Kaydet', cancel: 'İptal', delete: 'Sil', edit: 'Düzenle', add: 'Ekle',
@@ -519,6 +520,7 @@ export const translations = {
     autoSyncOn: 'Ailenle otomatik eşitleniyor',
     lastSyncLabel: 'Son eşitleme {time}',
     byYou: 'Sen',
+    vaccinesDueCount: '{n} aşı yaklaşıyor',
   },
   de: {
     save: 'Speichern', cancel: 'Abbrechen', delete: 'Löschen', edit: 'Bearbeiten', add: 'Hinzufügen',
@@ -765,6 +767,7 @@ export const translations = {
     autoSyncOn: 'Wird automatisch mit der Familie abgeglichen',
     lastSyncLabel: 'Zuletzt abgeglichen {time}',
     byYou: 'Du',
+    vaccinesDueCount: '{n} Impfungen bald fällig',
   },
   es: {
     save: 'Guardar', cancel: 'Cancelar', delete: 'Eliminar', edit: 'Editar', add: 'Agregar',
@@ -1011,6 +1014,7 @@ export const translations = {
     autoSyncOn: 'Se sincroniza con tu familia automáticamente',
     lastSyncLabel: 'Última sincronización {time}',
     byYou: 'Tú',
+    vaccinesDueCount: '{n} vacunas próximas',
   },
   'pt-BR': {
     save: 'Salvar', cancel: 'Cancelar', delete: 'Excluir', edit: 'Editar', add: 'Adicionar',
@@ -1257,6 +1261,7 @@ export const translations = {
     autoSyncOn: 'Sincronizando com a família automaticamente',
     lastSyncLabel: 'Última sincronização {time}',
     byYou: 'Você',
+    vaccinesDueCount: '{n} vacinas em breve',
   },
   fr: {
     save: 'Enregistrer', cancel: 'Annuler', delete: 'Supprimer', edit: 'Modifier', add: 'Ajouter',
@@ -1503,6 +1508,7 @@ export const translations = {
     autoSyncOn: 'Synchronisé automatiquement avec la famille',
     lastSyncLabel: 'Dernière synchro {time}',
     byYou: 'Vous',
+    vaccinesDueCount: '{n} vaccins bientôt dus',
   },
   ja: {
     save: '保存', cancel: 'キャンセル', delete: '削除', edit: '編集', add: '追加',
@@ -1749,6 +1755,7 @@ export const translations = {
     autoSyncOn: '家族と自動で同期中',
     lastSyncLabel: '最終同期 {time}',
     byYou: 'あなた',
+    vaccinesDueCount: 'ワクチン{n}件の予定が近い',
   },
   it: {
     save: 'Salva', cancel: 'Annulla', delete: 'Elimina', edit: 'Modifica', add: 'Aggiungi',
@@ -1995,6 +2002,7 @@ export const translations = {
     autoSyncOn: 'Sincronizzato con la famiglia in automatico',
     lastSyncLabel: 'Ultima sincronizzazione {time}',
     byYou: 'Tu',
+    vaccinesDueCount: '{n} vaccini in arrivo',
   },
   ko: {
     save: '저장', cancel: '취소', delete: '삭제', edit: '편집', add: '추가',
@@ -2241,6 +2249,7 @@ export const translations = {
     autoSyncOn: '가족과 자동 동기화 중',
     lastSyncLabel: '마지막 동기화 {time}',
     byYou: '나',
+    vaccinesDueCount: '접종 {n}건 예정',
   },
   nl: {
     save: 'Opslaan', cancel: 'Annuleren', delete: 'Verwijderen', edit: 'Bewerken', add: 'Toevoegen',
@@ -2487,6 +2496,7 @@ export const translations = {
     autoSyncOn: 'Automatisch gesynchroniseerd met je familie',
     lastSyncLabel: 'Laatst gesynchroniseerd {time}',
     byYou: 'Jij',
+    vaccinesDueCount: '{n} vaccinaties binnenkort',
   },
   'zh-CN': {
     save: '保存', cancel: '取消', delete: '删除', edit: '编辑', add: '添加',
@@ -2733,6 +2743,7 @@ export const translations = {
     autoSyncOn: '正在与家人自动同步',
     lastSyncLabel: '上次同步 {time}',
     byYou: '你',
+    vaccinesDueCount: '{n} 项疫苗即将到期',
   },
   ar: {
     save: 'حفظ', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', add: 'إضافة',
@@ -2979,6 +2990,7 @@ export const translations = {
     autoSyncOn: 'تتم المزامنة مع العائلة تلقائيًا',
     lastSyncLabel: 'آخر مزامنة {time}',
     byYou: 'أنت',
+    vaccinesDueCount: '{n} لقاحات قريبة',
   },
   pl: {
     save: 'Zapisz', cancel: 'Anuluj', delete: 'Usuń', edit: 'Edytuj', add: 'Dodaj',
@@ -3225,6 +3237,7 @@ export const translations = {
     autoSyncOn: 'Automatyczna synchronizacja z rodziną',
     lastSyncLabel: 'Ostatnia synchronizacja {time}',
     byYou: 'Ty',
+    vaccinesDueCount: 'Szczepienia wkrótce: {n}',
   },
   ru: {
     save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', edit: 'Изменить', add: 'Добавить',
@@ -3471,6 +3484,7 @@ export const translations = {
     autoSyncOn: 'Автоматическая синхронизация с семьёй',
     lastSyncLabel: 'Синхронизировано {time}',
     byYou: 'Вы',
+    vaccinesDueCount: 'Скоро прививок: {n}',
   },
 } as const;
 
