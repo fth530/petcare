@@ -43,7 +43,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
     navigation.setOptions({
       title: pet.name,
       headerRight: () => (
-        <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingRight: 16 }}>
           <Pressable onPress={() => shareHealthSummary(pet).catch(() => {})} accessibilityRole="button" accessibilityLabel={t('shareProfile')}>
             <Ionicons name="share-outline" size={22} color={colors.primary[700]} />
           </Pressable>
