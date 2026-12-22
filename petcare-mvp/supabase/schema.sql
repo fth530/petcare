@@ -155,3 +155,102 @@ revoke all on function public.join_household(text) from public, anon;
 grant execute on function public.join_household(text) to authenticated;
 revoke all on function public.is_household_member(text) from public, anon;
 grant execute on function public.is_household_member(text) to authenticated;
+
+-- ─── Pet share cards ─────────────────────────────────────────────────────────
+-- An owner can share a read-only card about one pet (with a vet or a sitter) through a link or QR
+-- code. Only what the owner picked is copied into the card. The link holds a random token; the
+-- database keeps only its SHA-256 hash, so the table alone can't be turned back into links.
+-- A card stops working when it expires (at most 30 days) or when the owner revokes it.
+
+create table if not exists public.pet_shares (
+  token_hash text primary key check (token_hash ~ '^[0-9a-f]{64}$'),
+  created_by uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  payload jsonb not null check (octet_length(payload::text) <= 65536),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  revoked_at timestamptz,
+  check (expires_at > created_at and expires_at <= created_at + interval '30 days')
+);
+
+-- No policies: nobody reads or writes the table directly. The functions below do it.
+alter table public.pet_shares enable row level security;
+
+create or replace function public.pet_share_hash(p_token text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
+$$;
+
+-- Creates a card. p_token must be long and random (the app uses 32 random bytes, base64url).
+-- Returns 'ok', 'too_many' (over 50 cards still open for this user) or 'invalid'.
+create or replace function public.create_pet_share(p_token text, p_payload jsonb, p_expires_at timestamptz)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  open_count int;
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in';
+  end if;
+  if p_token is null or length(p_token) < 32 or p_token !~ '^[A-Za-z0-9_-]+$' then
+    return 'invalid';
+  end if;
+  if p_expires_at <= now() or p_expires_at > now() + interval '30 days' then
+    return 'invalid';
+  end if;
+  select count(*) into open_count from public.pet_shares
+  where created_by = auth.uid() and revoked_at is null and expires_at > now();
+  if open_count >= 50 then
+    return 'too_many';
+  end if;
+  insert into public.pet_shares (token_hash, created_by, payload, expires_at)
+  values (public.pet_share_hash(p_token), auth.uid(), p_payload, p_expires_at);
+  return 'ok';
+end;
+$$;
+
+-- Revokes one of the caller's own cards. Returns false when the token isn't theirs.
+create or replace function public.revoke_pet_share(p_token text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in';
+  end if;
+  update public.pet_shares set revoked_at = now()
+  where token_hash = public.pet_share_hash(p_token) and created_by = auth.uid() and revoked_at is null;
+  return found;
+end;
+$$;
+
+-- Reads a card by its token. Anyone with the link can call this, signed in or not. Returns null
+-- for an unknown, expired or revoked card, without saying which.
+create or replace function public.get_pet_share(p_token text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object('payload', s.payload, 'expiresAt', s.expires_at)
+  from public.pet_shares s
+  where length(p_token) >= 32
+    and s.token_hash = public.pet_share_hash(p_token)
+    and s.revoked_at is null
+    and s.expires_at > now();
+$$;
+
+revoke all on function public.create_pet_share(text, jsonb, timestamptz) from public, anon;
+revoke all on function public.revoke_pet_share(text) from public, anon;
+grant execute on function public.create_pet_share(text, jsonb, timestamptz) to authenticated;
+grant execute on function public.revoke_pet_share(text) to authenticated;
+grant execute on function public.get_pet_share(text) to anon, authenticated;

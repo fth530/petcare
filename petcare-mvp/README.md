@@ -43,6 +43,16 @@ To turn on cloud sync and Gemini:
 
 Never put an API key in an `EXPO_PUBLIC_` variable: those values are compiled into the app and anyone can read them.
 
+### Pet share cards
+
+A share card gives a vet or sitter a read-only page about one pet, by link or QR code. The owner picks what goes on it, the link stops working when it expires (1 hour, 1 day or 7 days, at most 30) and can be closed at any time. The database keeps only a hash of each link's token.
+
+1. Run the latest `supabase/schema.sql` (it adds `pet_shares` and three functions).
+2. Fill in `share-viewer/config.js` with the Supabase URL and anon key, and host the `share-viewer/` folder on any static host (GitHub Pages, Netlify, Vercel). If your Supabase project uses a custom domain, add it to `connect-src` in `share-viewer/index.html`.
+3. Put the hosted page's `https://` address in `EXPO_PUBLIC_SHARE_VIEWER_URL`.
+
+`supabase/tests/pet_shares.check.mjs` checks the database rules against an in-memory Postgres; see the comment at its top.
+
 ## Project layout
 
 ```

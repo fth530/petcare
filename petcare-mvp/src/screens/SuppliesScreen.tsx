@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Modal, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Modal } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/RootNavigator';
@@ -13,6 +13,7 @@ import { ProgressBar } from '../components/ProgressBar';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation, TranslationKey } from '../i18n';
 import { daysLeft, DEFAULT_WARN_DAYS } from '../utils/supplies';
+import { confirmAction } from '../utils/confirm';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Supplies'>;
 
@@ -72,10 +73,7 @@ export const SuppliesScreen: React.FC<Props> = ({ route }) => {
   };
 
   const confirmDelete = (s: Supply) => {
-    Alert.alert(s.name, t('deleteSupplyConfirm'), [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('delete'), style: 'destructive', onPress: () => deleteSupply(s.id) },
-    ]);
+    confirmAction({ title: s.name, message: t('deleteSupplyConfirm'), confirmLabel: t('delete'), cancelLabel: t('cancel'), destructive: true, onConfirm: () => deleteSupply(s.id) });
   };
 
   const chip = (selected: boolean, labelText: string, onPress: () => void, key: string) => (
