@@ -88,11 +88,40 @@ describe('PetProfileScreen', () => {
       <PetProfileScreen navigation={navigation} route={route} />
     );
     fireEvent.press(getByText('+ Food'));
-    fireEvent.changeText(getByPlaceholderText('e.g., 150'), '200');
+    fireEvent.changeText(getByPlaceholderText('Type an amount'), '200');
     fireEvent.press(getByText('Save'));
     const updatedPet = usePetStore.getState().pets.find((p) => p.id === pet.id)!;
     expect(updatedPet.foodLogs.length).toBeGreaterThan(0);
     expect(updatedPet.foodLogs[updatedPet.foodLogs.length - 1].amountGrams).toBe(200);
+  });
+
+  it('logs a quick amount with one tap and offers the last amount next time', () => {
+    const pet = addTestPet();
+    const navigation = makeNavigation(pet.id) as any;
+    const route = { params: { petId: pet.id } } as any;
+    const target = pet.foodTargetGrams ?? 300;
+    const half = Math.round(target / 2 / 10) * 10;
+    const { getByText, getByLabelText, queryByText } = render(
+      <PetProfileScreen navigation={navigation} route={route} />
+    );
+    fireEvent.press(getByText('+ Food'));
+    expect(getByText('Quick amounts')).toBeTruthy();
+    expect(queryByText('Last')).toBeNull();
+    fireEvent.press(getByLabelText(`${half} g`));
+    const updatedPet = usePetStore.getState().pets.find((p) => p.id === pet.id)!;
+    expect(updatedPet.foodLogs[updatedPet.foodLogs.length - 1].amountGrams).toBe(half);
+    fireEvent.press(getByText('+ Food'));
+    expect(getByText('Last')).toBeTruthy();
+  });
+
+  it('groups shortcuts under health, daily care and tools', () => {
+    const pet = addTestPet();
+    const navigation = makeNavigation(pet.id) as any;
+    const route = { params: { petId: pet.id } } as any;
+    const { getByText } = render(<PetProfileScreen navigation={navigation} route={route} />);
+    expect(getByText('Health')).toBeTruthy();
+    expect(getByText('Daily care')).toBeTruthy();
+    expect(getByText('Tools')).toBeTruthy();
   });
 
   it('rejects food amount of 0', () => {
@@ -103,7 +132,7 @@ describe('PetProfileScreen', () => {
       <PetProfileScreen navigation={navigation} route={route} />
     );
     fireEvent.press(getByText('+ Food'));
-    fireEvent.changeText(getByPlaceholderText('e.g., 150'), '0');
+    fireEvent.changeText(getByPlaceholderText('Type an amount'), '0');
     fireEvent.press(getByText('Save'));
     const updatedPet = usePetStore.getState().pets.find((p) => p.id === pet.id)!;
     expect(updatedPet.foodLogs).toHaveLength(0);
@@ -117,7 +146,7 @@ describe('PetProfileScreen', () => {
       <PetProfileScreen navigation={navigation} route={route} />
     );
     fireEvent.press(getByText('+ Food'));
-    fireEvent.changeText(getByPlaceholderText('e.g., 150'), '99999');
+    fireEvent.changeText(getByPlaceholderText('Type an amount'), '99999');
     fireEvent.press(getByText('Save'));
     const updatedPet = usePetStore.getState().pets.find((p) => p.id === pet.id)!;
     expect(updatedPet.foodLogs).toHaveLength(0);
