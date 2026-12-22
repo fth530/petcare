@@ -187,7 +187,7 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
   const handleAskGemini = useCallback(async () => {
     if (!pet) return;
     if (!geminiReady) {
-      Alert.alert('Gemini API', 'Add EXPO_PUBLIC_GEMINI_API_KEY to your .env file to enable live Gemini AI advice.');
+      Alert.alert('Gemini API', 'Connect the Supabase backend (see README) to enable live Gemini AI advice.');
       return;
     }
     setLoadingAI(true);
@@ -213,7 +213,7 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
             ? 'Live Gemini AI recommendations (context-aware)'
             : geminiReady
             ? 'Gemini AI connected — tap below for personalized AI analysis.'
-            : 'Offline Smart Rules active · Add EXPO_PUBLIC_GEMINI_API_KEY in .env for Gemini AI.'}
+            : 'Offline Smart Rules active · Connect the Supabase backend for Gemini AI.'}
         </Typography>
       </View>
 
