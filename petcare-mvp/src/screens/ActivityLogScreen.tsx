@@ -4,7 +4,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 
 type IoniconsName = ComponentProps<typeof Ionicons>['name'];
-import { format, parseISO, subDays } from 'date-fns';
+import { parseISO, subDays } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Typography } from '../components/Typography';
@@ -15,6 +15,7 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { ActivityLog } from '../types/PetCare';
+import { formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ActivityLog'>;
 type ActType = ActivityLog['type'];
@@ -35,7 +36,7 @@ export const ActivityLogScreen: React.FC<Props> = ({ route }) => {
   const addActivityLog = usePetStore((s) => s.addActivityLog);
   const deleteActivityLog = usePetStore((s) => s.deleteActivityLog);
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [actType, setActType] = useState<ActType>('walk');
@@ -123,7 +124,7 @@ export const ActivityLogScreen: React.FC<Props> = ({ route }) => {
                 <Typography variant="caption" style={{ color: colors.subtext }}>
                   {log.durationMinutes} {t('minutes')}
                   {log.distanceKm ? ` · ${log.distanceKm} ${t('km')}` : ''}
-                  {' · '}{format(parseISO(log.date), 'dd MMM yyyy')}
+                  {' · '}{formatLocalizedDate(log.date, 'dd MMM yyyy', language)}
                 </Typography>
                 {log.notes ? <Typography variant="caption" style={{ color: colors.subtext, fontStyle: 'italic' }}>{log.notes}</Typography> : null}
               </View>

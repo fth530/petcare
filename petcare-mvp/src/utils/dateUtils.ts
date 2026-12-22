@@ -45,6 +45,27 @@ export function getDateLocale(language: Language): Locale {
   return DATE_LOCALES[language] ?? enUS;
 }
 
+/** Languages that write the day after the month name ("Dec 22"). */
+const MONTH_FIRST: Language[] = ['en', 'ja', 'ko', 'zh-CN'];
+
+/**
+ * Adapts an English-style pattern to the language: 24-hour clock everywhere but English,
+ * and day-before-month ("22 Ara") for languages that write dates that way.
+ */
+export function localizePattern(pattern: string, language: Language): string {
+  if (language === 'en') return pattern;
+  let p = pattern.replace(/h:mm a/g, 'HH:mm');
+  if (!MONTH_FIRST.includes(language)) {
+    p = p
+      .replace(/MMM d, yyyy/g, 'd MMM yyyy')
+      .replace(/MMM d yyyy/g, 'd MMM yyyy')
+      .replace(/^MMM d$/, 'd MMM')
+      .replace(/^MMM d(\W)/, 'd MMM$1')
+      .replace(/^MM\/dd$/, 'dd.MM');
+  }
+  return p;
+}
+
 export function formatLocalizedDate(
   input: string | Date,
   pattern: string,
@@ -52,7 +73,7 @@ export function formatLocalizedDate(
 ): string {
   try {
     const date = typeof input === 'string' ? parseISO(input) : input;
-    return format(date, pattern, { locale: getDateLocale(language) });
+    return format(date, localizePattern(pattern, language), { locale: getDateLocale(language) });
   } catch {
     return typeof input === 'string' ? input : '';
   }

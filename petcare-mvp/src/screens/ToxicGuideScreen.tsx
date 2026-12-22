@@ -224,7 +224,7 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
   const petId = route.params?.petId;
   const pet = usePetStore((s) => (petId ? s.pets.find((p) => p.id === petId) : undefined));
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, upper } = useTranslation();
 
   const [query, setQuery] = useState('');
   const [speciesFilter, setSpeciesFilter] = useState<SpeciesFilter>(
@@ -261,9 +261,9 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
   };
 
   const safetyMeta: Record<SafetyLevel, { label: string; color: string; icon: React.ComponentProps<typeof Ionicons>['name'] }> = {
-    toxic: { label: t('safetyToxic').toUpperCase(), color: colors.error, icon: 'warning-outline' },
-    caution: { label: t('safetyCaution').toUpperCase(), color: colors.warning, icon: 'alert-circle-outline' },
-    safe: { label: t('safetySafe').toUpperCase(), color: colors.success, icon: 'checkmark-circle-outline' },
+    toxic: { label: upper(t('safetyToxic')), color: colors.error, icon: 'warning-outline' },
+    caution: { label: upper(t('safetyCaution')), color: colors.warning, icon: 'alert-circle-outline' },
+    safe: { label: upper(t('safetySafe')), color: colors.success, icon: 'checkmark-circle-outline' },
   };
 
   return (

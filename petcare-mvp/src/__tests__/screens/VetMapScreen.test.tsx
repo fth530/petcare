@@ -19,7 +19,9 @@ beforeEach(() => {
 describe('VetMapScreen', () => {
   it('renders map search actions and empty clinics state', () => {
     const { getByText } = render(<VetMapScreen navigation={mockNav} route={mockRoute} />);
-    expect(getByText('24/7 Emergency')).toBeTruthy();
+    expect(getByText('24/7 Emergency Vet')).toBeTruthy();
+    expect(getByText('Find Nearby')).toBeTruthy();
+    expect(getByText('SAVED CLINICS (0)')).toBeTruthy();
   });
 
   it('displays saved vet clinics', () => {
@@ -44,7 +46,7 @@ describe('VetMapScreen', () => {
     const { getByLabelText, getByPlaceholderText } = render(
       <VetMapScreen navigation={mockNav} route={mockRoute} />
     );
-    fireEvent.press(getByLabelText('Add Clinic Name'));
+    fireEvent.press(getByLabelText('Add Clinic'));
     expect(getByPlaceholderText('e.g., City Animal Hospital')).toBeTruthy();
   });
 });

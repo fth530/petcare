@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Alert, Modal } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { format, parseISO } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { Typography } from '../components/Typography';
@@ -14,6 +13,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { addMedicationReminderToCalendar } from '../services/CalendarService';
 import { Medication } from '../types/PetCare';
+import { formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Medications'>;
 type Frequency = Medication['frequency'];
@@ -31,7 +31,7 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
   const deleteMedication = usePetStore((s) => s.deleteMedication);
   const logMedicationDose = usePetStore((s) => s.logMedicationDose);
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingMedId, setEditingMedId] = useState<string | null>(null);
@@ -191,12 +191,12 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
               <View style={[styles.medInfo, { borderTopColor: colors.border }]}>
                 <View style={styles.infoItem}>
                   <Typography variant="caption" style={{ color: colors.subtext }}>{t('startDate').replace(' (YYYY-MM-DD)', '')}</Typography>
-                  <Typography style={{ color: colors.text, fontWeight: '500' }}>{format(parseISO(med.startDate), 'dd MMM yyyy')}</Typography>
+                  <Typography style={{ color: colors.text, fontWeight: '500' }}>{formatLocalizedDate(med.startDate, 'dd MMM yyyy', language)}</Typography>
                 </View>
                 <View style={styles.infoItem}>
                   <Typography variant="caption" style={{ color: colors.subtext }}>{t('lastDose')}</Typography>
                   <Typography style={{ color: colors.text, fontWeight: '500' }}>
-                    {lastDose ? format(parseISO(lastDose.date), 'dd MMM') : '—'}
+                    {lastDose ? formatLocalizedDate(lastDose.date, 'dd MMM', language) : '—'}
                   </Typography>
                 </View>
                 <View style={styles.infoItem}>

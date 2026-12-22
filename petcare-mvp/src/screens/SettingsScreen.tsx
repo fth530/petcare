@@ -46,7 +46,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const pets = usePetStore((s) => s.pets);
   const importPets = usePetStore((s) => s.importPets);
   const { colors, isDark, toggleTheme } = useTheme();
-  const { t, language, setLanguage } = useTranslation();
+  const { t, language, setLanguage, upper } = useTranslation();
   const resetOnboarding = useOnboardingStore((s) => s.resetOnboarding);
 
   const notifsEnabled = useSettingsStore((s) => s.notifsEnabled);
@@ -166,7 +166,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       {/* Appearance */}
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('appearance').toUpperCase()}</Typography>
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('appearance'))}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Row icon="moon-outline" label={t('darkMode')}>
           <Switch value={isDark} onValueChange={toggleTheme} trackColor={{ true: colors.primary[500] }} />
@@ -174,7 +174,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       </Card>
 
       {/* Language */}
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('language').toUpperCase()}</Typography>
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('language'))}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <View style={styles.langRow}>
           {(Object.entries(LANG_LABELS) as [typeof language, string][]).map(([lang, label]) => (
@@ -190,7 +190,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       </Card>
 
       {/* Notifications */}
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('notifications').toUpperCase()}</Typography>
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('notifications'))}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Row icon="notifications-outline" label={t('enableNotifs')}>
           <Switch value={notifsEnabled} onValueChange={toggleNotifs} trackColor={{ true: colors.primary[500] }} />
@@ -212,7 +212,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
 
       {/* Family & Cloud Sync */}
       <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>
-        {t('familySync').toUpperCase()}
+        {upper(t('familySync'))}
       </Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Pressable
@@ -230,7 +230,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       </Card>
 
       {/* Data & Backup */}
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('dataBackup').toUpperCase()}</Typography>
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('dataBackup'))}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Button title={t('exportData')} variant="secondary" onPress={handleExport} style={styles.dataBtn} accessibilityLabel={t('exportData')} />
         <View style={{ height: 12 }} />

@@ -6,7 +6,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 
 type IoniconsName = ComponentProps<typeof Ionicons>['name'];
-import { parseISO, differenceInDays, addDays, format } from 'date-fns';
+import { parseISO, differenceInDays, addDays } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { CareTask } from '../types/PetCare';
@@ -16,6 +16,7 @@ import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CareSchedule'>;
 
@@ -41,7 +42,7 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
   const deleteCareTask = usePetStore((s) => s.deleteCareTask);
   const markCareTaskDone = usePetStore((s) => s.markCareTaskDone);
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
@@ -171,7 +172,7 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
                   </View>
                   {task.lastDone && (
                     <Typography variant="caption" style={{ color: colors.subtext, fontSize: 11 }}>
-                      {t('careLastDone')}: {format(parseISO(task.lastDone), 'MMM d')}
+                      {t('careLastDone')}: {formatLocalizedDate(task.lastDone, 'MMM d', language)}
                     </Typography>
                   )}
                 </View>
