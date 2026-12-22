@@ -231,6 +231,7 @@ export const translations = {
     dueInDays: 'in {n} days',
     dueToday: 'today',
     planAdded: 'Plan added',
+    vaccinesDueCount: '{n} vaccines due soon',
   },
   tr: {
     save: 'Kaydet', cancel: 'İptal', delete: 'Sil', edit: 'Düzenle', add: 'Ekle',
@@ -435,6 +436,7 @@ export const translations = {
     dueInDays: '{n} gün sonra',
     dueToday: 'bugün',
     planAdded: 'Plan eklendi',
+    vaccinesDueCount: '{n} aşı yaklaşıyor',
   },
   de: {
     save: 'Speichern', cancel: 'Abbrechen', delete: 'Löschen', edit: 'Bearbeiten', add: 'Hinzufügen',
@@ -639,6 +641,7 @@ export const translations = {
     dueInDays: 'in {n} Tagen',
     dueToday: 'heute',
     planAdded: 'Plan hinzugefügt',
+    vaccinesDueCount: '{n} Impfungen bald fällig',
   },
   es: {
     save: 'Guardar', cancel: 'Cancelar', delete: 'Eliminar', edit: 'Editar', add: 'Agregar',
@@ -843,6 +846,7 @@ export const translations = {
     dueInDays: 'en {n} días',
     dueToday: 'hoy',
     planAdded: 'Plan añadido',
+    vaccinesDueCount: '{n} vacunas próximas',
   },
   'pt-BR': {
     save: 'Salvar', cancel: 'Cancelar', delete: 'Excluir', edit: 'Editar', add: 'Adicionar',
@@ -1047,6 +1051,7 @@ export const translations = {
     dueInDays: 'em {n} dias',
     dueToday: 'hoje',
     planAdded: 'Plano adicionado',
+    vaccinesDueCount: '{n} vacinas em breve',
   },
   fr: {
     save: 'Enregistrer', cancel: 'Annuler', delete: 'Supprimer', edit: 'Modifier', add: 'Ajouter',
@@ -1251,6 +1256,7 @@ export const translations = {
     dueInDays: 'dans {n} jours',
     dueToday: 'aujourd’hui',
     planAdded: 'Plan ajouté',
+    vaccinesDueCount: '{n} vaccins bientôt dus',
   },
   ja: {
     save: '保存', cancel: 'キャンセル', delete: '削除', edit: '編集', add: '追加',
@@ -1455,6 +1461,7 @@ export const translations = {
     dueInDays: '{n}日後',
     dueToday: '今日',
     planAdded: '計画を追加しました',
+    vaccinesDueCount: 'ワクチン{n}件の予定が近い',
   },
   it: {
     save: 'Salva', cancel: 'Annulla', delete: 'Elimina', edit: 'Modifica', add: 'Aggiungi',
@@ -1659,6 +1666,7 @@ export const translations = {
     dueInDays: 'tra {n} giorni',
     dueToday: 'oggi',
     planAdded: 'Piano aggiunto',
+    vaccinesDueCount: '{n} vaccini in arrivo',
   },
   ko: {
     save: '저장', cancel: '취소', delete: '삭제', edit: '편집', add: '추가',
@@ -1863,6 +1871,7 @@ export const translations = {
     dueInDays: '{n}일 후',
     dueToday: '오늘',
     planAdded: '계획을 추가했어요',
+    vaccinesDueCount: '접종 {n}건 예정',
   },
   nl: {
     save: 'Opslaan', cancel: 'Annuleren', delete: 'Verwijderen', edit: 'Bewerken', add: 'Toevoegen',
@@ -2067,6 +2076,7 @@ export const translations = {
     dueInDays: 'over {n} dagen',
     dueToday: 'vandaag',
     planAdded: 'Plan toegevoegd',
+    vaccinesDueCount: '{n} vaccinaties binnenkort',
   },
   'zh-CN': {
     save: '保存', cancel: '取消', delete: '删除', edit: '编辑', add: '添加',
@@ -2271,6 +2281,7 @@ export const translations = {
     dueInDays: '{n} 天后',
     dueToday: '今天',
     planAdded: '已添加计划',
+    vaccinesDueCount: '{n} 项疫苗即将到期',
   },
   ar: {
     save: 'حفظ', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', add: 'إضافة',
@@ -2475,6 +2486,7 @@ export const translations = {
     dueInDays: 'بعد {n} يوم',
     dueToday: 'اليوم',
     planAdded: 'أُضيفت الخطة',
+    vaccinesDueCount: '{n} لقاحات قريبة',
   },
   pl: {
     save: 'Zapisz', cancel: 'Anuluj', delete: 'Usuń', edit: 'Edytuj', add: 'Dodaj',
@@ -2679,6 +2691,7 @@ export const translations = {
     dueInDays: 'za {n} dni',
     dueToday: 'dziś',
     planAdded: 'Dodano plan',
+    vaccinesDueCount: 'Szczepienia wkrótce: {n}',
   },
   ru: {
     save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', edit: 'Изменить', add: 'Добавить',
@@ -2883,6 +2896,7 @@ export const translations = {
     dueInDays: 'через {n} дн.',
     dueToday: 'сегодня',
     planAdded: 'План добавлен',
+    vaccinesDueCount: 'Скоро прививок: {n}',
   },
 } as const;
 

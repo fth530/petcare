@@ -91,3 +91,27 @@ describe('vaccine plan store actions', () => {
     expect(planVaccineReminders(usePetStore.getState().pets, NOW)).toHaveLength(0);
   });
 });
+
+describe('existing records', () => {
+  it('skips the catch-up for a vaccine already on record and still covered', () => {
+    const adult = pet({ healthEvents: [
+      { id: 'r', type: 'vaccine', title: 'Kuduz aşısı', date: new Date(2026, 10, 22).toISOString(), nextDueDate: new Date(2027, 10, 22).toISOString() },
+      { id: 'd', type: 'vaccine', title: 'DHPP booster', date: new Date(2022, 0, 1).toISOString() },
+    ] });
+    const plan = buildVaccinePlan(adult, dog, { includeOptional: false }, NOW);
+    expect(plan.map((d) => d.seriesId)).toEqual(['dhpp']); // rabies covered; DHPP from 2022 is past 36 months
+  });
+});
+
+describe('Today card vaccine rows', () => {
+  it('folds several vaccines for one pet into one row', () => {
+    const { groupVaccines } = require('../../components/TodayCard');
+    const rows = groupVaccines([
+      { id: 'f', petId: 'p', petName: 'Max', kind: 'food', done: false },
+      { id: 'v1', petId: 'p', petName: 'Max', kind: 'vaccine', done: false, daysUntil: 7, refId: 'a' },
+      { id: 'v2', petId: 'p', petName: 'Max', kind: 'vaccine', done: false, daysUntil: -2, refId: 'b' },
+    ]);
+    expect(rows.map((r: any) => r.kind)).toEqual(['food', 'vaccine']);
+    expect(rows[1]).toMatchObject({ count: 2, daysUntil: -2 });
+  });
+});

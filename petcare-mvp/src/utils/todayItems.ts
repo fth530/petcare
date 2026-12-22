@@ -86,6 +86,8 @@ export interface TodayItem {
   suggestedGrams?: number;
   /** days until due; negative = overdue (vaccines) */
   daysUntil?: number;
+  /** set when several vaccines were folded into one row */
+  count?: number;
 }
 
 /** Everything a pet needs today, for the home screen's Today card. */
