@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
+import { parseReminderTime } from '../services/NotificationService';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -106,8 +107,9 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
     }
     const parsedTimes = reminderTimesStr
       .split(',')
-      .map((s) => s.trim())
-      .filter((s) => /^\d{1,2}:\d{2}$/.test(s));
+      .map((s) => parseReminderTime(s))
+      .filter((p): p is { hour: number; minute: number } => p !== null)
+      .map((p) => `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`);
 
     const payload = {
       name: name.trim(),
