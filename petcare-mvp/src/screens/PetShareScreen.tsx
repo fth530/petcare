@@ -12,6 +12,7 @@ import { QRCode } from '../components/QRCode';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation, TranslationKey } from '../i18n';
 import { formatLocalizedDate } from '../utils/dateUtils';
+import { confirmAction } from '../utils/confirm';
 import {
   buildSharePayload, createPetShare, DEFAULT_SHARE_SECTIONS, isPetShareConfigured, revokePetShare,
   shareLink, ShareSection, SHARE_DURATIONS_HOURS, SHARE_SECTIONS,
@@ -83,21 +84,18 @@ export const PetShareScreen: React.FC<Props> = ({ route }) => {
   };
 
   const revoke = (s: PetShareRecord) => {
-    Alert.alert(t('revokeCard'), t('revokeConfirm'), [
-      { text: t('cancel'), style: 'cancel' },
-      {
-        text: t('revokeCard'), style: 'destructive',
-        onPress: async () => {
-          try {
-            await revokePetShare(s.token);
-            markRevoked(s.token);
-            if (shownToken === s.token) setShownToken(null);
-          } catch {
-            Alert.alert(t('shareCard'), t('shareFailed'));
-          }
-        },
+    confirmAction({
+      title: t('revokeCard'), message: t('revokeConfirm'), confirmLabel: t('revokeCard'), cancelLabel: t('cancel'), destructive: true,
+      onConfirm: async () => {
+        try {
+          await revokePetShare(s.token);
+          markRevoked(s.token);
+          if (shownToken === s.token) setShownToken(null);
+        } catch {
+          Alert.alert(t('shareCard'), t('shareFailed'));
+        }
       },
-    ]);
+    });
   };
 
   const statusText = (s: PetShareRecord) => (s.revokedAt ? t('cardRevoked') : isOpen(s) ? t('cardExpires').replace('{time}', when(s.expiresAt)) : t('cardExpired'));

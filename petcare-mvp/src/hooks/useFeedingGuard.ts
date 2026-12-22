@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
 import { useTranslation } from '../i18n';
 import { Pet } from '../types/PetCare';
 import { useHouseholdStore } from '../store/householdStore';
 import { findRecentFeeding } from '../utils/familyLog';
+import { confirmAction } from '../utils/confirm';
 
 /**
  * Asks before logging a meal when the pet was fed in the last two hours, naming who fed it when
@@ -22,10 +22,7 @@ export function useFeedingGuard() {
       .replace('{minutes}', String(Math.max(recent.minutesAgo, 1)))
       .replace('{grams}', String(recent.log.amountGrams))
       .replace('{by}', by);
-    Alert.alert(t('doubleFeedTitle'), msg, [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('addAnyway'), onPress: proceed },
-    ]);
+    confirmAction({ title: t('doubleFeedTitle'), message: msg, confirmLabel: t('addAnyway'), cancelLabel: t('cancel'), onConfirm: proceed });
     return false;
   }, [t, memberName]);
 }
