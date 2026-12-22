@@ -118,7 +118,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
   const handleRunAITriage = useCallback(async () => {
     if (!pet) return;
     if (!isGeminiConfigured()) {
-      Alert.alert('Gemini AI Triage', 'Add EXPO_PUBLIC_GEMINI_API_KEY to .env to enable live Gemini symptom triage.');
+      Alert.alert('Gemini AI Triage', 'Connect the Supabase backend (see README) to enable live Gemini symptom triage.');
       return;
     }
     setTriageLoading(true);

@@ -72,7 +72,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
   const handleScanDocument = async () => {
     if (!documentUri) return;
     if (!isGeminiConfigured()) {
-      Alert.alert('AI Document OCR', 'Add EXPO_PUBLIC_GEMINI_API_KEY to .env to auto-fill from vaccine cards & receipts.');
+      Alert.alert('AI Document OCR', 'Connect the Supabase backend (see README) to auto-fill from vaccine cards & receipts.');
       return;
     }
     setScanningDoc(true);

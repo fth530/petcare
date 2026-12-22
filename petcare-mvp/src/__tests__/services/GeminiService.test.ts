@@ -1,3 +1,5 @@
+import { clearSupabaseSession } from '../../services/SupabaseClient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   buildPetContext,
   isGeminiConfigured,
@@ -49,23 +51,50 @@ const MOCK_PET: Pet = {
   ],
 };
 
-const originalEnv = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+const configureBackend = () => {
+  process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://demo.supabase.co';
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
+};
 
-beforeEach(() => {
+const authOk = {
+  ok: true,
+  json: async () => ({ access_token: 'user-token', refresh_token: 'refresh', expires_in: 3600 }),
+};
+
+/** Sign-in response, then the proxy's { text } response. */
+const mockProxy = (payload: unknown) =>
+  jest
+    .fn()
+    .mockResolvedValueOnce(authOk)
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ text: JSON.stringify(payload) }) });
+
+beforeEach(async () => {
   jest.clearAllMocks();
+  await AsyncStorage.clear();
+  await clearSupabaseSession();
+  delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+  delete process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
   delete process.env.EXPO_PUBLIC_GEMINI_API_KEY;
 });
 
-afterAll(() => {
-  if (originalEnv !== undefined) process.env.EXPO_PUBLIC_GEMINI_API_KEY = originalEnv;
-  else delete process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-});
-
 describe('GeminiService', () => {
-  it('detects when API key is missing vs configured', () => {
+  it('is configured only through the backend, never a client-side key', () => {
+    process.env.EXPO_PUBLIC_GEMINI_API_KEY = 'leaked-key';
     expect(isGeminiConfigured()).toBe(false);
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY = 'test-key';
+    configureBackend();
     expect(isGeminiConfigured()).toBe(true);
+  });
+
+  it('calls the gemini-proxy function with the user token and no API key', async () => {
+    configureBackend();
+    const fetchMock = mockProxy([{ title: 'Hydration', body: 'Water', priority: 'low', icon: 'water-outline' }]);
+    global.fetch = fetchMock as unknown as typeof fetch;
+    await getGeminiPetAdvice(MOCK_PET, 'en');
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe('https://demo.supabase.co/functions/v1/gemini-proxy');
+    expect(init.headers.Authorization).toBe('Bearer user-token');
+    expect(url).not.toContain('key=');
+    expect(Array.isArray(JSON.parse(init.body).parts)).toBe(true);
   });
 
   it('builds rich context string including allergies, meds and symptoms', () => {
@@ -78,25 +107,10 @@ describe('GeminiService', () => {
   });
 
   it('parses structured advice from Gemini API', async () => {
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY = 'test-key';
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        candidates: [
-          {
-            content: {
-              parts: [
-                {
-                  text: JSON.stringify([
+    configureBackend();
+    global.fetch = mockProxy([
                     { title: 'Hydration', body: 'Encourage fountain water.', priority: 'high', icon: 'water-outline' },
-                  ]),
-                },
-              ],
-            },
-          },
-        ],
-      }),
-    }) as unknown as typeof fetch;
+                  ]) as unknown as typeof fetch;
 
     const result = await getGeminiPetAdvice(MOCK_PET, 'tr');
     expect(result).toHaveLength(1);
@@ -105,28 +119,13 @@ describe('GeminiService', () => {
   });
 
   it('parses symptom triage response', async () => {
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY = 'test-key';
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        candidates: [
-          {
-            content: {
-              parts: [
-                {
-                  text: JSON.stringify({
+    configureBackend();
+    global.fetch = mockProxy({
                     urgency: 'low',
                     summary: 'Mild sneezing — monitor for 24h.',
                     vetQuestions: ['Is there nasal discharge?'],
                     homeCareTips: ['Keep room dust-free.'],
-                  }),
-                },
-              ],
-            },
-          },
-        ],
-      }),
-    }) as unknown as typeof fetch;
+                  }) as unknown as typeof fetch;
 
     const triage = await getGeminiSymptomTriage(MOCK_PET, 'en');
     expect(triage.urgency).toBe('low');
@@ -134,29 +133,14 @@ describe('GeminiService', () => {
   });
 
   it('extracts health event fields from document OCR', async () => {
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY = 'test-key';
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        candidates: [
-          {
-            content: {
-              parts: [
-                {
-                  text: JSON.stringify({
+    configureBackend();
+    global.fetch = mockProxy({
                     title: 'Rabies Vaccine',
                     type: 'vaccine',
                     date: '2026-05-01',
                     nextDueDate: '2027-05-01',
                     notes: 'Batch #99',
-                  }),
-                },
-              ],
-            },
-          },
-        ],
-      }),
-    }) as unknown as typeof fetch;
+                  }) as unknown as typeof fetch;
 
     const scanned = await scanHealthDocumentWithGemini('file:///mock-card.jpg');
     expect(scanned?.title).toBe('Rabies Vaccine');
