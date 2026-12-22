@@ -68,7 +68,7 @@ export function vaccineDueDate(event: HealthEvent): string | null {
 
 export const VACCINE_SOON_DAYS = 7;
 
-export type TodayItemKind = 'food' | 'water' | 'medication' | 'care' | 'vaccine';
+export type TodayItemKind = 'food' | 'water' | 'medication' | 'care' | 'vaccine' | 'supply';
 
 export interface TodayItem {
   id: string;

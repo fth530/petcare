@@ -118,6 +118,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
     ], [
       { icon: 'images-outline', color: colors.primary[500], label: t('photos'), screen: 'PhotoAlbum' },
       { icon: 'sparkles-outline', color: colors.warning, label: t('aiAdvice'), screen: 'AIAdvice' },
+      { icon: 'cube-outline', color: colors.teal[500], label: t('stockTitle'), screen: 'Supplies' },
     ]] },
   ];
 
