@@ -87,10 +87,12 @@ describe('NotificationService', () => {
         }],
       };
       await scheduleVaccineReminders([pet]);
-      expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
-      const call = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls[0][0];
-      expect(call.content.title).toContain('Buddy');
-      expect(call.content.body).toContain('Rabies');
+      // One reminder 3 days before, one on the due day
+      expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+      const calls = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls.map((c) => c[0]);
+      expect(calls.map((c) => c.identifier)).toEqual(['vaccine-p1-e1-pre', 'vaccine-p1-e1-due']);
+      expect(calls[0].content.title).toContain('Buddy');
+      expect(calls[0].content.body).toContain('Rabies');
     });
 
     it('does not schedule for past vaccines', async () => {
