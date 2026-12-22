@@ -9,8 +9,7 @@ import { useHouseholdStore, MemberRole } from '../store/householdStore';
 import {
   isCloudSyncConfigured,
   generateInviteCode,
-  pushHouseholdSnapshot,
-  pullHouseholdSnapshot,
+  CloudHouseholdSnapshot,
 } from '../services/CloudSyncService';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
@@ -19,6 +18,7 @@ import { TextInput } from '../components/TextInput';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { clearSyncBase, syncHousehold } from '../services/HouseholdSync';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FamilySync'>;
 
@@ -90,6 +90,40 @@ export const FamilySyncScreen: React.FC<Props> = () => {
     }
   };
 
+  /** Pulls, merges with local data and (optionally) pushes; then applies the merged result here. */
+  const runSync = async (push: boolean) => {
+    const code = householdCode as string;
+    const local: CloudHouseholdSnapshot = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      householdName,
+      pets,
+      insurancePolicies,
+      savedVetClinics,
+      members,
+      activityFeed,
+    };
+    const result = await syncHousehold(code, local, { push });
+    if (result.remoteFound) {
+      const m = result.merged;
+      usePetStore.setState({
+        pets: m.pets ?? [],
+        insurancePolicies: m.insurancePolicies ?? [],
+        savedVetClinics: m.savedVetClinics ?? [],
+      });
+      applyRemoteHousehold({ householdName: m.householdName, members: m.members, activityFeed: m.activityFeed });
+    }
+    setLastSyncedAt(result.merged.updatedAt);
+    return result;
+  };
+
+  const syncErrorMessage = (e: unknown, fallback: string) => {
+    const msg = e instanceof Error ? e.message : '';
+    if (msg === 'NOT_A_MEMBER') return 'This invite code belongs to a household you have not joined.';
+    if (msg === 'SYNC_CONFLICT') return 'Someone else is syncing right now. Please try again in a moment.';
+    return fallback;
+  };
+
   const handlePush = async () => {
     if (!householdCode) return;
     if (!cloudReady) {
@@ -101,21 +135,10 @@ export const FamilySyncScreen: React.FC<Props> = () => {
     }
     setSyncing(true);
     try {
-      const now = new Date().toISOString();
-      await pushHouseholdSnapshot(householdCode, {
-        version: 1,
-        updatedAt: now,
-        householdName,
-        pets,
-        insurancePolicies,
-        savedVetClinics,
-        members,
-        activityFeed,
-      });
-      setLastSyncedAt(now);
-      Alert.alert('Cloud Sync', 'Household data synced to cloud!');
-    } catch {
-      Alert.alert(t('errorTitle'), 'Cloud upload failed. Please check your connection.');
+      await runSync(true);
+      Alert.alert('Cloud Sync', 'Household synced. Changes from every family member were combined.');
+    } catch (e) {
+      Alert.alert(t('errorTitle'), syncErrorMessage(e, 'Cloud upload failed. Please check your connection.'));
     } finally {
       setSyncing(false);
     }
@@ -132,25 +155,13 @@ export const FamilySyncScreen: React.FC<Props> = () => {
     }
     setSyncing(true);
     try {
-      const remote = await pullHouseholdSnapshot(householdCode);
-      if (!remote) {
-        Alert.alert('Cloud Sync', 'No cloud snapshot found for this invite code yet.');
-        return;
-      }
-      usePetStore.setState({
-        pets: remote.pets ?? [],
-        insurancePolicies: remote.insurancePolicies ?? [],
-        savedVetClinics: remote.savedVetClinics ?? [],
-      });
-      applyRemoteHousehold({
-        householdName: remote.householdName,
-        members: remote.members,
-        activityFeed: remote.activityFeed,
-      });
-      setLastSyncedAt(remote.updatedAt);
-      Alert.alert('Cloud Sync', 'Latest household data downloaded!');
-    } catch {
-      Alert.alert(t('errorTitle'), 'Could not fetch cloud data. Please try again.');
+      const { remoteFound } = await runSync(false);
+      Alert.alert(
+        'Cloud Sync',
+        remoteFound ? 'Latest household data downloaded and combined with yours.' : 'No cloud snapshot found for this invite code yet.'
+      );
+    } catch (e) {
+      Alert.alert(t('errorTitle'), syncErrorMessage(e, 'Could not fetch cloud data. Please try again.'));
     } finally {
       setSyncing(false);
     }
@@ -159,7 +170,14 @@ export const FamilySyncScreen: React.FC<Props> = () => {
   const handleLeave = () => {
     Alert.alert('Leave Household', 'Disconnect from this household?', [
       { text: t('cancel'), style: 'cancel' },
-      { text: t('confirm'), style: 'destructive', onPress: leaveHousehold },
+      {
+        text: t('confirm'),
+        style: 'destructive',
+        onPress: () => {
+          if (householdCode) clearSyncBase(householdCode).catch(() => {});
+          leaveHousehold();
+        },
+      },
     ]);
   };
 

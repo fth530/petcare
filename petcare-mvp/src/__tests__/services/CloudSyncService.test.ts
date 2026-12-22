@@ -51,10 +51,10 @@ describe('CloudSyncService', () => {
     const fetchMock = jest
       .fn()
       .mockResolvedValueOnce(authOk)
-      .mockResolvedValueOnce({ ok: true, json: async () => true });
+      .mockResolvedValueOnce({ ok: true, json: async () => 'ok' });
     global.fetch = fetchMock as unknown as typeof fetch;
 
-    await expect(pushHouseholdSnapshot('pet-abc123', snapshot)).resolves.toBe(true);
+    await expect(pushHouseholdSnapshot('pet-abc123', snapshot)).resolves.toBe('ok');
 
     expect(fetchMock.mock.calls[0][0]).toBe('https://demo.supabase.co/auth/v1/signup');
     const [url, init] = fetchMock.mock.calls[1];
@@ -69,7 +69,7 @@ describe('CloudSyncService', () => {
     global.fetch = jest
       .fn()
       .mockResolvedValueOnce(authOk)
-      .mockResolvedValueOnce({ ok: true, json: async () => false }) as unknown as typeof fetch;
+      .mockResolvedValueOnce({ ok: true, json: async () => 'forbidden' }) as unknown as typeof fetch;
 
     await expect(pushHouseholdSnapshot('PET-ABC123', snapshot)).rejects.toThrow('NOT_A_MEMBER');
   });
