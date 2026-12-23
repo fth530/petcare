@@ -1,9 +1,12 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
-import { format, parseISO } from 'date-fns';
-import { Pet } from '../types/PetCare';
+import { parseISO } from 'date-fns';
+import { Medication, Pet } from '../types/PetCare';
 import { foodTargetFor } from '../utils/foodTarget';
+import { formatLocalizedDate } from '../utils/dateUtils';
+import type { Language, TranslationKey } from '../i18n/translations';
+import { fill, translate } from '../i18n/translate';
 
 function escapeHtml(value: string): string {
   return value
@@ -14,42 +17,59 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function formatDate(iso: string): string {
-  try {
-    return format(parseISO(iso), 'dd MMM yyyy');
-  } catch {
-    return escapeHtml(iso);
-  }
+/** Texts for one PDF in the app's language, HTML-escaped. */
+function texts(language: Language) {
+  const t = (k: TranslationKey, vars?: Record<string, string | number>) => escapeHtml(vars ? fill(translate(language, k), vars) : translate(language, k));
+  const date = (iso: string) => {
+    try { return escapeHtml(formatLocalizedDate(parseISO(iso), 'dd MMM yyyy', language)); } catch { return escapeHtml(iso); }
+  };
+  const now = () => escapeHtml(formatLocalizedDate(new Date(), 'dd MMM yyyy', language));
+  const freq = (m: Medication) => {
+    switch (m.frequency) {
+      case 'daily': return t('freqDaily');
+      case 'weekly': return t('freqWeekly');
+      case 'monthly': return t('freqMonthly');
+      case 'as_needed': return t('freqAsNeeded');
+      default: return m.customIntervalDays ? t('everyNDays', { n: m.customIntervalDays }) : t('freqCustom');
+    }
+  };
+  const kind = (p: Pet) => t(p.type === 'dog' ? 'dog' : p.type === 'cat' ? 'cat' : 'other');
+  const sev = (s: string) => t(s === 'severe' ? 'sevSevere' : s === 'moderate' ? 'sevModerate' : 'sevMild');
+  const dir = language === 'ar' ? 'rtl' : 'ltr';
+  return { t, date, now, freq, kind, sev, dir };
 }
 
-export async function exportPetPassportAsPDF(pet: Pet): Promise<void> {
+/** Medicines still being given today (no end date, or ending today or later). */
+function activeMedications(pet: Pet): Medication[] {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return (pet.medications ?? []).filter((m) => !m.endDate || new Date(m.endDate).getTime() >= today.getTime());
+}
+
+export async function exportPetPassportAsPDF(pet: Pet, language: Language = 'en'): Promise<void> {
+  const { t, date, now, freq, kind, dir } = texts(language);
   const vaccines = pet.healthEvents
     .filter((e) => e.type === 'vaccine' && e.status !== 'planned' && e.status !== 'not_needed')
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 5);
 
-  const activeMeds = pet.medications ?? [];
+  const activeMeds = activeMedications(pet);
 
   const vaccineRows = vaccines.length
-    ? vaccines.map((v) => `<tr><td>${escapeHtml(v.title)}</td><td>${formatDate(v.date)}</td><td>${v.nextDueDate ? formatDate(v.nextDueDate) : '—'}</td></tr>`).join('')
-    : '<tr><td colspan="3" style="color:#888">No vaccine records</td></tr>';
+    ? vaccines.map((v) => `<tr><td>${escapeHtml(v.title)}</td><td>${date(v.date)}</td><td>${v.nextDueDate ? date(v.nextDueDate) : '—'}</td></tr>`).join('')
+    : `<tr><td colspan="3" style="color:#888">${t('pdfNoVaccines')}</td></tr>`;
 
   const medRows = activeMeds.length
     ? activeMeds
         .map((m) => {
-          const freqText =
-            m.frequency === 'custom' && m.customIntervalDays
-              ? `Every ${m.customIntervalDays} days`
-              : m.frequency;
-          const timesText = m.reminderTimes?.length ? ` (${m.reminderTimes.join(', ')})` : '';
-          return `<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.dosage)}</td><td>${escapeHtml(freqText + timesText)}</td></tr>`;
+          const timesText = m.reminderTimes?.length ? ` (${escapeHtml(m.reminderTimes.join(', '))})` : '';
+          return `<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.dosage)}</td><td>${freq(m)}${timesText}</td></tr>`;
         })
         .join('')
-    : '<tr><td colspan="3" style="color:#888">No medications</td></tr>';
+    : `<tr><td colspan="3" style="color:#888">${t('pdfNoActiveMeds')}</td></tr>`;
 
   const html = `
 <!DOCTYPE html>
-<html>
+<html lang="${language}" dir="${dir}">
 <head>
   <meta charset="utf-8">
   <style>
@@ -76,52 +96,52 @@ export async function exportPetPassportAsPDF(pet: Pet): Promise<void> {
     <div class="pet-avatar">🐾</div>
     <div>
       <h1>${escapeHtml(pet.name)}</h1>
-      <h2>${escapeHtml(pet.breed)} · ${escapeHtml(pet.type.charAt(0).toUpperCase() + pet.type.slice(1))} · ${pet.gender === 'male' ? '♂' : '♀'}</h2>
-      <div class="passport-id">ID: ${escapeHtml(pet.id.toUpperCase())} · Generated: ${format(new Date(), 'dd MMM yyyy')}</div>
+      <h2>${escapeHtml(pet.breed)} · ${kind(pet)} · ${pet.gender === 'male' ? '♂' : '♀'}</h2>
+      <div class="passport-id">ID: ${escapeHtml(pet.id.toUpperCase())} · ${t('pdfCreated', { date: now() })}</div>
     </div>
   </div>
 
   <div class="section">
-    <div class="section-title">Basic Information</div>
+    <div class="section-title">${t('pdfBasicInfo')}</div>
     <div class="info-grid">
-      <div class="info-item"><div class="info-label">Date of Birth</div><div class="info-value">${pet.dateOfBirth ? formatDate(pet.dateOfBirth) : '—'}</div></div>
-      <div class="info-item"><div class="info-label">Weight</div><div class="info-value">${pet.weightKg} kg</div></div>
-      <div class="info-item"><div class="info-label">Food Target</div><div class="info-value">${foodTargetFor(pet)} g/day</div></div>
-      <div class="info-item"><div class="info-label">Water Target</div><div class="info-value">${pet.waterTargetServings} srv/day</div></div>
-      <div class="info-item"><div class="info-label">Microchip ID</div><div class="info-value">${pet.microchipId ? escapeHtml(pet.microchipId) : '—'}</div></div>
-      <div class="info-item"><div class="info-label">Neutered / Spayed</div><div class="info-value">${pet.isNeutered ? 'Yes' : 'No / Unknown'}</div></div>
-      <div class="info-item"><div class="info-label">Allergies</div><div class="info-value">${pet.allergies ? escapeHtml(pet.allergies) : 'None'}</div></div>
-      <div class="info-item"><div class="info-label">Emergency Contact</div><div class="info-value">${pet.emergencyContact ? escapeHtml(pet.emergencyContact) : '—'}</div></div>
+      <div class="info-item"><div class="info-label">${t('birthDateLabel')}</div><div class="info-value">${pet.dateOfBirth ? date(pet.dateOfBirth) : '—'}</div></div>
+      <div class="info-item"><div class="info-label">${t('weightLabel')}</div><div class="info-value">${pet.weightKg} kg</div></div>
+      <div class="info-item"><div class="info-label">${t('pdfDailyFood')}</div><div class="info-value">${t('pdfGramsDay', { n: foodTargetFor(pet) })}</div></div>
+      <div class="info-item"><div class="info-label">${t('pdfDailyWater')}</div><div class="info-value">${t('pdfServingsDay', { n: pet.waterTargetServings })}</div></div>
+      <div class="info-item"><div class="info-label">${t('microchipIdLabel')}</div><div class="info-value">${pet.microchipId ? escapeHtml(pet.microchipId) : '—'}</div></div>
+      <div class="info-item"><div class="info-label">${t('neuteredLabel')}</div><div class="info-value">${pet.isNeutered ? t('yesLabel') : t('noUnknownLabel')}</div></div>
+      <div class="info-item"><div class="info-label">${t('allergiesLabel')}</div><div class="info-value">${pet.allergies ? escapeHtml(pet.allergies) : t('pdfNone')}</div></div>
+      <div class="info-item"><div class="info-label">${t('secEmergency')}</div><div class="info-value">${pet.emergencyContact ? escapeHtml(pet.emergencyContact) : '—'}</div></div>
     </div>
   </div>
 
   <div class="section">
-    <div class="section-title">Veterinarian</div>
+    <div class="section-title">${t('vetInfo')}</div>
     <div class="info-grid">
-      <div class="info-item"><div class="info-label">Name</div><div class="info-value">${pet.vet.name ? escapeHtml(pet.vet.name) : '—'}</div></div>
-      <div class="info-item"><div class="info-label">Clinic</div><div class="info-value">${pet.vet.clinic ? escapeHtml(pet.vet.clinic) : '—'}</div></div>
-      <div class="info-item"><div class="info-label">Phone</div><div class="info-value">${pet.vet.phone ? escapeHtml(pet.vet.phone) : '—'}</div></div>
+      <div class="info-item"><div class="info-label">${t('vetName')}</div><div class="info-value">${pet.vet.name ? escapeHtml(pet.vet.name) : '—'}</div></div>
+      <div class="info-item"><div class="info-label">${t('vetClinic')}</div><div class="info-value">${pet.vet.clinic ? escapeHtml(pet.vet.clinic) : '—'}</div></div>
+      <div class="info-item"><div class="info-label">${t('vetPhone')}</div><div class="info-value">${pet.vet.phone ? escapeHtml(pet.vet.phone) : '—'}</div></div>
     </div>
   </div>
 
   <div class="section">
-    <div class="section-title">Vaccination History</div>
+    <div class="section-title">${t('pdfVaccinations')}</div>
     <table>
-      <thead><tr><th>Vaccine</th><th>Date</th><th>Next Due</th></tr></thead>
+      <thead><tr><th>${t('vaccine')}</th><th>${t('pdfDate')}</th><th>${t('pdfNextDue')}</th></tr></thead>
       <tbody>${vaccineRows}</tbody>
     </table>
   </div>
 
   <div class="section">
-    <div class="section-title">Active Medications</div>
+    <div class="section-title">${t('activeMedications')}</div>
     <table>
-      <thead><tr><th>Medication</th><th>Dosage</th><th>Frequency</th></tr></thead>
+      <thead><tr><th>${t('medication')}</th><th>${t('pdfDose')}</th><th>${t('frequency')}</th></tr></thead>
       <tbody>${medRows}</tbody>
     </table>
   </div>
 
   <div class="footer">
-    Generated by PetCare MVP · ${format(new Date(), 'dd MMM yyyy HH:mm')}
+    ${t('pdfGeneratedBy', { date: now() })}
   </div>
 </body>
 </html>
@@ -129,11 +149,12 @@ export async function exportPetPassportAsPDF(pet: Pet): Promise<void> {
 
   const { uri } = await Print.printToFileAsync({ html, base64: false });
   if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: `${pet.name} Passport` });
+    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: `${pet.name} · ${translate(language, 'petPassport')}` });
   }
 }
 
-export async function exportVetVisitReportAsPDF(pet: Pet): Promise<void> {
+export async function exportVetVisitReportAsPDF(pet: Pet, language: Language = 'en'): Promise<void> {
+  const { t, date, now, freq, kind, sev, dir } = texts(language);
   const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const recentSymptoms = (pet.symptoms ?? [])
     .filter((s) => new Date(s.date).getTime() >= cutoff)
@@ -143,38 +164,32 @@ export async function exportVetVisitReportAsPDF(pet: Pet): Promise<void> {
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 5);
 
-  const activeMeds = pet.medications ?? [];
+  const activeMeds = activeMedications(pet);
 
   const symptomRows = recentSymptoms.length
     ? recentSymptoms
         .map(
           (s) =>
-            `<tr><td>${formatDate(s.date)}</td><td>${escapeHtml(s.description)}</td><td>${escapeHtml(s.severity.toUpperCase())}</td><td>${s.notes ? escapeHtml(s.notes) : '—'}</td></tr>`
+            `<tr><td>${date(s.date)}</td><td>${escapeHtml(s.description)}</td><td>${sev(s.severity)}</td><td>${s.notes ? escapeHtml(s.notes) : '—'}</td></tr>`
         )
         .join('')
-    : '<tr><td colspan="4" style="color:#888">No symptoms logged in the last 30 days</td></tr>';
+    : `<tr><td colspan="4" style="color:#888">${t('pdfNoSymptoms30')}</td></tr>`;
 
   const weightRows = recentWeights.length
     ? recentWeights
-        .map((w) => `<tr><td>${formatDate(w.date)}</td><td>${w.weightKg} kg</td></tr>`)
+        .map((w) => `<tr><td>${date(w.date)}</td><td>${w.weightKg} kg</td></tr>`)
         .join('')
-    : `<tr><td colspan="2" style="color:#888">Current weight: ${pet.weightKg} kg</td></tr>`;
+    : `<tr><td colspan="2" style="color:#888">${t('pdfCurrentWeight', { n: pet.weightKg })}</td></tr>`;
 
   const medRows = activeMeds.length
     ? activeMeds
-        .map((m) => {
-          const freq =
-            m.frequency === 'custom' && m.customIntervalDays
-              ? `Every ${m.customIntervalDays} days`
-              : m.frequency;
-          return `<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.dosage)}</td><td>${escapeHtml(freq)}</td><td>${m.logs.length}</td></tr>`;
-        })
+        .map((m) => `<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.dosage)}</td><td>${freq(m)}</td><td>${m.logs.length}</td></tr>`)
         .join('')
-    : '<tr><td colspan="4" style="color:#888">No active medications</td></tr>';
+    : `<tr><td colspan="4" style="color:#888">${t('pdfNoActiveMeds')}</td></tr>`;
 
   const html = `
 <!DOCTYPE html>
-<html>
+<html lang="${language}" dir="${dir}">
 <head>
   <meta charset="utf-8">
   <style>
@@ -193,39 +208,39 @@ export async function exportVetVisitReportAsPDF(pet: Pet): Promise<void> {
   </style>
 </head>
 <body>
-  <h1>Vet Visit Report — ${escapeHtml(pet.name)}</h1>
-  <div class="sub">${escapeHtml(pet.breed)} · ${escapeHtml(pet.type)} · ${pet.weightKg} kg · Generated ${format(new Date(), 'dd MMM yyyy')}</div>
+  <h1>${t('pdfVetReport', { name: pet.name })}</h1>
+  <div class="sub">${escapeHtml(pet.breed)} · ${kind(pet)} · ${pet.weightKg} kg · ${t('pdfCreated', { date: now() })}</div>
 
   <div class="section">
-    <div class="title">Medical Alerts & ID</div>
+    <div class="title">${t('pdfMedicalId')}</div>
     <div class="grid">
-      <div class="box"><div class="lbl">Microchip ID</div><div class="val">${pet.microchipId ? escapeHtml(pet.microchipId) : '—'}</div></div>
-      <div class="box"><div class="lbl">Neutered / Spayed</div><div class="val">${pet.isNeutered ? 'Yes' : 'No / Unknown'}</div></div>
-      <div class="box"><div class="lbl">Allergies</div><div class="val">${pet.allergies ? escapeHtml(pet.allergies) : 'None'}</div></div>
-      <div class="box"><div class="lbl">Chronic Conditions</div><div class="val">${pet.chronicConditions ? escapeHtml(pet.chronicConditions) : 'None'}</div></div>
+      <div class="box"><div class="lbl">${t('microchipIdLabel')}</div><div class="val">${pet.microchipId ? escapeHtml(pet.microchipId) : '—'}</div></div>
+      <div class="box"><div class="lbl">${t('neuteredLabel')}</div><div class="val">${pet.isNeutered ? t('yesLabel') : t('noUnknownLabel')}</div></div>
+      <div class="box"><div class="lbl">${t('allergiesLabel')}</div><div class="val">${pet.allergies ? escapeHtml(pet.allergies) : t('pdfNone')}</div></div>
+      <div class="box"><div class="lbl">${t('chronicLabel')}</div><div class="val">${pet.chronicConditions ? escapeHtml(pet.chronicConditions) : t('pdfNone')}</div></div>
     </div>
   </div>
 
   <div class="section">
-    <div class="title">Symptoms (Last 30 Days)</div>
+    <div class="title">${t('pdfSymptoms30')}</div>
     <table>
-      <thead><tr><th>Date</th><th>Symptom</th><th>Severity</th><th>Notes</th></tr></thead>
+      <thead><tr><th>${t('pdfDate')}</th><th>${t('pdfSymptom')}</th><th>${t('pdfSeverity')}</th><th>${t('pdfNotes')}</th></tr></thead>
       <tbody>${symptomRows}</tbody>
     </table>
   </div>
 
   <div class="section">
-    <div class="title">Active Medications</div>
+    <div class="title">${t('activeMedications')}</div>
     <table>
-      <thead><tr><th>Medication</th><th>Dosage</th><th>Schedule</th><th>Doses Logged</th></tr></thead>
+      <thead><tr><th>${t('medication')}</th><th>${t('pdfDose')}</th><th>${t('frequency')}</th><th>${t('pdfDosesLogged')}</th></tr></thead>
       <tbody>${medRows}</tbody>
     </table>
   </div>
 
   <div class="section">
-    <div class="title">Recent Weight History</div>
+    <div class="title">${t('pdfWeightHistory')}</div>
     <table>
-      <thead><tr><th>Date</th><th>Weight</th></tr></thead>
+      <thead><tr><th>${t('pdfDate')}</th><th>${t('weightLabel')}</th></tr></thead>
       <tbody>${weightRows}</tbody>
     </table>
   </div>
@@ -235,7 +250,7 @@ export async function exportVetVisitReportAsPDF(pet: Pet): Promise<void> {
 
   const { uri } = await Print.printToFileAsync({ html, base64: false });
   if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: `${pet.name} Vet Visit Report` });
+    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: translate(language, 'pdfVetReport').replace('{name}', pet.name) });
   }
 }
 
@@ -249,8 +264,10 @@ export interface LostPetPosterOptions {
 
 export async function exportLostPetPosterAsPDF(
   pet: Pet,
-  options: LostPetPosterOptions
+  options: LostPetPosterOptions,
+  language: Language = 'en'
 ): Promise<void> {
+  const { t, dir } = texts(language);
   let photoHtml = '<div class="avatar-fallback">🐾</div>';
   if (pet.avatarUri) {
     try {
@@ -269,7 +286,7 @@ export async function exportLostPetPosterAsPDF(
 
   const html = `
 <!DOCTYPE html>
-<html>
+<html lang="${language}" dir="${dir}">
 <head>
   <meta charset="utf-8">
   <style>
@@ -293,26 +310,26 @@ export async function exportLostPetPosterAsPDF(
 </head>
 <body>
   <div class="banner">
-    <h1>LOST ${escapeHtml(pet.type.toUpperCase())}</h1>
-    <p>PLEASE HELP BRING ${escapeHtml(pet.name.toUpperCase())} HOME</p>
+    <h1>${t(pet.type === 'dog' ? 'pdfLostDog' : pet.type === 'cat' ? 'pdfLostCat' : 'pdfLostPet')}</h1>
+    <p>${t('pdfHelpHome', { name: pet.name })}</p>
   </div>
 
   <div class="photo-wrap">${photoHtml}</div>
   <div class="name">${escapeHtml(pet.name)}</div>
-  <div class="meta">${escapeHtml(pet.breed)} · ${pet.gender === 'male' ? 'Male' : 'Female'} · ${pet.weightKg} kg</div>
+  <div class="meta">${escapeHtml(pet.breed)} · ${t(pet.gender === 'male' ? 'male' : 'female')} · ${pet.weightKg} kg</div>
 
-  ${options.reward ? `<div class="reward">REWARD: ${escapeHtml(options.reward)}</div>` : ''}
+  ${options.reward ? `<div class="reward">${t('pdfReward', { r: options.reward })}</div>` : ''}
 
   <div class="details">
-    <div class="row"><span class="lbl">Last Seen Location:</span> ${escapeHtml(options.lastSeenLocation)}</div>
-    <div class="row"><span class="lbl">Last Seen Date:</span> ${escapeHtml(options.lastSeenDate)}</div>
-    ${pet.microchipId ? `<div class="row"><span class="lbl">Microchip ID:</span> ${escapeHtml(pet.microchipId)}</div>` : ''}
-    ${options.distinguishingMarks ? `<div class="row"><span class="lbl">Distinguishing Marks:</span> ${escapeHtml(options.distinguishingMarks)}</div>` : ''}
-    ${pet.allergies || pet.chronicConditions ? `<div class="row"><span class="lbl">Medical Alert:</span> ${escapeHtml([pet.allergies, pet.chronicConditions].filter(Boolean).join(' · '))}</div>` : ''}
+    <div class="row"><span class="lbl">${t('pdfLastSeenAt')}:</span> ${escapeHtml(options.lastSeenLocation)}</div>
+    <div class="row"><span class="lbl">${t('pdfLastSeenOn')}:</span> ${escapeHtml(options.lastSeenDate)}</div>
+    ${pet.microchipId ? `<div class="row"><span class="lbl">${t('microchipIdLabel')}:</span> ${escapeHtml(pet.microchipId)}</div>` : ''}
+    ${options.distinguishingMarks ? `<div class="row"><span class="lbl">${t('pdfMarks')}:</span> ${escapeHtml(options.distinguishingMarks)}</div>` : ''}
+    ${pet.allergies || pet.chronicConditions ? `<div class="row"><span class="lbl">${t('pdfMedicalAlert')}:</span> ${escapeHtml([pet.allergies, pet.chronicConditions].filter(Boolean).join(' · '))}</div>` : ''}
   </div>
 
   <div class="contact">
-    <div class="contact-title">If Found, Please Call Immediately</div>
+    <div class="contact-title">${t('pdfIfFound')}</div>
     <div class="phone">${escapeHtml(options.contactPhone)}</div>
   </div>
 </body>
@@ -323,7 +340,7 @@ export async function exportLostPetPosterAsPDF(
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(uri, {
       mimeType: 'application/pdf',
-      dialogTitle: `LOST PET — ${pet.name}`,
+      dialogTitle: `${translate(language, 'pdfLostPet')} · ${pet.name}`,
     });
   }
 }

@@ -23,6 +23,7 @@ import {
   scheduleBirthdayReminders,
   scheduleMedicationReminders,
 } from '../services/NotificationService';
+import { useIsPro } from '../hooks/useProSync';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
@@ -48,6 +49,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const importPets = usePetStore((s) => s.importPets);
   const { colors, isDark, toggleTheme } = useTheme();
   const { t, language, setLanguage, upper } = useTranslation();
+  const isPro = useIsPro();
   const resetOnboarding = useOnboardingStore((s) => s.resetOnboarding);
 
   const notifsEnabled = useSettingsStore((s) => s.notifsEnabled);
@@ -181,6 +183,26 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       {/* Appearance */}
+      {/* Plan */}
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('proPlanRow'))}</Typography>
+      <Card style={[styles.card, { backgroundColor: colors.card }]}>
+        <Pressable
+          onPress={() => navigation.navigate('Pro')}
+          style={[styles.row, { borderBottomWidth: 0 }]}
+          accessibilityRole="button"
+          accessibilityLabel={t('proPlanRow')}
+        >
+          <View style={styles.rowLeft}>
+            <Ionicons name={isPro ? 'star' : 'star-outline'} size={20} color={colors.primary[500]} style={{ marginRight: 12 }} />
+            <Typography style={{ color: colors.text }}>{isPro ? t('proActiveTitle') : t('proFreePlan')}</Typography>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {!isPro ? <Typography style={{ color: colors.primary[700], fontWeight: '700', marginRight: 4 }}>{t('proBuy')}</Typography> : null}
+            <Ionicons name="chevron-forward" size={20} color={colors.subtext} />
+          </View>
+        </Pressable>
+      </Card>
+
       <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('appearance'))}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Row icon="moon-outline" label={t('darkMode')}>

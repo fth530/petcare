@@ -24,6 +24,7 @@ import {
   getGeminiSymptomTriage,
   SymptomTriageResult,
 } from '../services/GeminiService';
+import { useIsPro } from '../hooks/useProSync';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Symptoms'>;
 
@@ -35,13 +36,14 @@ const SEVERITY_CONFIG: Record<Severity, { color: string; label: string }> = {
   severe: { color: '#ef4444', label: 'Severe' },
 };
 
-export const SymptomsScreen: React.FC<Props> = ({ route }) => {
+export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const addSymptom = usePetStore((s) => s.addSymptom);
   const deleteSymptom = usePetStore((s) => s.deleteSymptom);
   const { colors } = useTheme();
   const { t, language } = useTranslation();
+  const isPro = useIsPro();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [description, setDescription] = useState('');
@@ -106,15 +108,16 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
 
   const handleExportReport = useCallback(async () => {
     if (!pet) return;
+    if (!isPro) { navigation.navigate('Pro', { reason: 'pdf' }); return; }
     setExportingReport(true);
     try {
-      await exportVetVisitReportAsPDF(pet);
+      await exportVetVisitReportAsPDF(pet, language);
     } catch {
       Alert.alert(t('errorTitle'), t('pdfExportError'));
     } finally {
       setExportingReport(false);
     }
-  }, [pet, t]);
+  }, [pet, t, isPro, navigation, language]);
 
   const handleRunAITriage = useCallback(async () => {
     if (!pet) return;
@@ -266,7 +269,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
         </Card>
 
         <Button
-          title={exportingReport ? t('generatingPdf') : t('vetVisitReport')}
+          title={exportingReport ? t('generatingPdf') : `${t('vetVisitReport')}${isPro ? '' : ` · ${t('proBadge')}`}`}
           variant="secondary"
           onPress={handleExportReport}
           style={{ marginTop: 12 }}

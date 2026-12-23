@@ -16,6 +16,8 @@ import { Pet } from '../types/PetCare';
 import { WEIGHT_MAX_KG, NAME_MAX_LENGTH, FOOD_TARGET_GRAMS, WATER_TARGET_SERVINGS } from '../constants';
 import { parseDecimal } from '../utils/numbers';
 import { suggestedFoodGrams } from '../utils/foodTarget';
+import { useIsPro } from '../hooks/useProSync';
+import { canAddPet } from '../store/proStore';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditPet'>;
 
@@ -62,8 +64,15 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
     return suggestedFoodGrams({ type, weightKg: isFinite(kg) ? kg : 0, dateOfBirth: dob, isNeutered });
   }, [type, weightStr, dobStr, isNeutered, existing?.dateOfBirth]);
 
+  const isPro = useIsPro();
+
   const handleSave = () => {
     if (!name.trim()) return;
+    // A new pet past the free plan's limit needs Pro; editing an existing pet never does.
+    if (!isEditing && !canAddPet(usePetStore.getState().pets.length, isPro)) {
+      navigation.navigate('Pro', { reason: 'pets' });
+      return;
+    }
     if (name.trim().length > NAME_MAX_LENGTH) {
       Alert.alert(t('nameTooLong'), t('nameTooLongMsg'));
       return;
@@ -115,7 +124,7 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
         </Pressable>
       ),
     });
-  }, [navigation, name, type, gender, breed, weightStr, dobStr, avatarUri, microchipId, isNeutered, allergies, chronicConditions, emergencyContact, foodTarget, waterTarget, vetName, vetClinic, vetPhone, vetNotes, suggestedFood]);
+  }, [navigation, name, type, gender, breed, weightStr, dobStr, avatarUri, microchipId, isNeutered, allergies, chronicConditions, emergencyContact, foodTarget, waterTarget, vetName, vetClinic, vetPhone, vetNotes, suggestedFood, isPro]);
 
   const handlePickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();

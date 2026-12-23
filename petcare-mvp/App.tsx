@@ -10,6 +10,7 @@ import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { I18nProvider } from './src/i18n';
 import { useReminderSync } from './src/hooks/useReminderSync';
 import { useHouseholdAutoSync } from './src/hooks/useHouseholdAutoSync';
+import { useProSync } from './src/hooks/useProSync';
 import { installWebAlert } from './src/utils/webAlert';
 
 installWebAlert();
@@ -22,6 +23,7 @@ function AppInner() {
   const hasCompletedOnboarding = useOnboardingStore((s) => s.hasCompletedOnboarding);
   useReminderSync();
   useHouseholdAutoSync();
+  useProSync();
 
   useEffect(() => {
     // Older versions filled an empty app with a sample pet; take it away unless it was used.

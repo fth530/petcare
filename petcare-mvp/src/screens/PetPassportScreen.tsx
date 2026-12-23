@@ -15,6 +15,7 @@ import { formatAge, formatLocalizedDate } from '../utils/dateUtils';
 import { localDayKey } from '../utils/todayItems';
 import { fill } from '../i18n/translate';
 import { Medication } from '../types/PetCare';
+import { useIsPro } from '../hooks/useProSync';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetPassport'>;
 
@@ -26,11 +27,15 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
   const [exporting, setExporting] = useState(false);
   const [exportingReport, setExportingReport] = useState(false);
 
+  const isPro = useIsPro();
+  const proSuffix = isPro ? '' : ` · ${t('proBadge')}`;
+
   const handleExportPDF = async () => {
     if (!pet) return;
+    if (!isPro) { navigation.navigate('Pro', { reason: 'pdf' }); return; }
     setExporting(true);
     try {
-      await exportPetPassportAsPDF(pet);
+      await exportPetPassportAsPDF(pet, language);
     } catch {
       Alert.alert(t('errorTitle'), t('pdfExportError'));
     } finally {
@@ -40,9 +45,10 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const handleExportVetReport = async () => {
     if (!pet) return;
+    if (!isPro) { navigation.navigate('Pro', { reason: 'pdf' }); return; }
     setExportingReport(true);
     try {
-      await exportVetVisitReportAsPDF(pet);
+      await exportVetVisitReportAsPDF(pet, language);
     } catch {
       Alert.alert(t('errorTitle'), t('pdfExportError'));
     } finally {
@@ -179,13 +185,13 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
 
       {/* Export buttons */}
       <Button
-        title={exporting ? t('generatingPdf') : t('exportPassport')}
+        title={exporting ? t('generatingPdf') : `${t('exportPassport')}${proSuffix}`}
         onPress={handleExportPDF}
         style={styles.exportBtn}
         accessibilityLabel={t('exportPassport')}
       />
       <Button
-        title={exportingReport ? t('generatingPdf') : t('vetVisitReport')}
+        title={exportingReport ? t('generatingPdf') : `${t('vetVisitReport')}${proSuffix}`}
         variant="secondary"
         onPress={handleExportVetReport}
         style={{ marginBottom: 12 }}

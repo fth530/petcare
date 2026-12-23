@@ -22,7 +22,7 @@ export const LostPetPosterScreen: React.FC<Props> = ({ route }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const [lastSeenLocation, setLastSeenLocation] = useState('');
   const [lastSeenDate, setLastSeenDate] = useState(todayStr());
@@ -46,7 +46,7 @@ export const LostPetPosterScreen: React.FC<Props> = ({ route }) => {
         contactPhone: contactPhone.trim(),
         reward: reward.trim() || undefined,
         distinguishingMarks: distinguishingMarks.trim() || undefined,
-      });
+      }, language);
     } catch {
       Alert.alert(t('errorTitle'), t('pdfExportError'));
     } finally {

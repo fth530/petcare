@@ -84,7 +84,7 @@ describe('PDFService', () => {
     await exportVetVisitReportAsPDF(petWithSymptoms);
     expect(Print.printToFileAsync).toHaveBeenCalledTimes(1);
     const { html } = (Print.printToFileAsync as jest.Mock).mock.calls[0][0];
-    expect(html).toContain('Vet Visit Report');
+    expect(html).toContain('Vet visit report');
     expect(html).toContain('MC-12345');
     expect(html).toContain('Chicken &amp; &lt;Peanuts&gt;');
     expect(html).toContain('Limping &lt;b&gt;left leg&lt;/b&gt;');
@@ -105,5 +105,31 @@ describe('PDFService', () => {
     expect(html).toContain('$500');
     expect(html).toContain('+90 555 000 1122');
     expect(Sharing.shareAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PDF reports in the app language', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('writes the passport in Turkish, with only active medicines', async () => {
+    const ended = { id: 'm2', name: 'Old pill', dosage: '1', frequency: 'daily' as const, startDate: '2024-01-01T00:00:00.000Z', endDate: '2024-02-01T00:00:00.000Z', logs: [] };
+    await exportPetPassportAsPDF({ ...BASE_PET, medications: [...BASE_PET.medications, ended] }, 'tr');
+    const { html } = (Print.printToFileAsync as jest.Mock).mock.calls[0][0];
+    expect(html).toContain('lang="tr"');
+    expect(html).toContain('Temel bilgiler');
+    expect(html).toContain('Aşılar');
+    expect(html).toContain('Günlük');
+    expect(html).not.toContain('Basic Information');
+    expect(html).not.toContain('Old pill');
+  });
+
+  it('writes the lost pet poster in Turkish and right to left in Arabic', async () => {
+    const opts = { lastSeenLocation: 'Park', lastSeenDate: '2026-12-20', contactPhone: '555' };
+    await exportLostPetPosterAsPDF(BASE_PET, opts, 'tr');
+    const tr = (Print.printToFileAsync as jest.Mock).mock.calls[0][0].html;
+    expect(tr).toContain('KAYIP KÖPEK');
+    expect(tr).toContain('Bulursanız lütfen hemen arayın');
+    await exportLostPetPosterAsPDF(BASE_PET, opts, 'ar');
+    expect((Print.printToFileAsync as jest.Mock).mock.calls[1][0].html).toContain('dir="rtl"');
   });
 });

@@ -28,6 +28,8 @@ import { formatAge, formatDueDate, formatLocalizedDate } from '../utils/dateUtil
 import { TodayCard } from '../components/TodayCard';
 import { useFeedingGuard } from '../hooks/useFeedingGuard';
 import { foodTargetFor } from '../utils/foodTarget';
+import { useIsPro } from '../hooks/useProSync';
+import { canAddPet } from '../store/proStore';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetList'>;
 type Filter = 'all' | 'dog' | 'cat' | 'other';
@@ -42,6 +44,9 @@ const FadeInView: React.FC<{ delay: number; children: React.ReactNode }> = ({ de
 
 export const PetListScreen: React.FC<Props> = ({ navigation }) => {
   const pets = usePetStore((state) => state.pets);
+  const isPro = useIsPro();
+  // The free plan has room for one pet; past that, adding one opens Pro. Existing pets stay usable.
+  const goAddPet = () => (canAddPet(pets.length, isPro) ? navigation.navigate('AddEditPet', {}) : navigation.navigate('Pro', { reason: 'pets' }));
   const supplies = usePetStore((state) => state.supplies);
   const feedingGuard = useFeedingGuard();
   const { colors, isDark } = useTheme();
@@ -58,7 +63,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
         <Pressable
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-            navigation.navigate('AddEditPet', {});
+            goAddPet();
           }}
           style={({ pressed }) => [styles.headerBtn, { opacity: pressed ? 0.7 : 1, marginRight: 2 }]}
           accessibilityLabel={t('addPet')}
@@ -68,7 +73,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
         </Pressable>
       ),
     });
-  }, [navigation, colors, t]);
+  }, [navigation, colors, t, pets.length, isPro]);
 
   const dashboardSummary = useMemo(() => {
     const now = new Date();
@@ -445,7 +450,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
       <Pressable
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-          navigation.navigate('AddEditPet', {});
+          goAddPet();
         }}
         style={[styles.addPetDashed, { borderColor: colors.primary[500], backgroundColor: colors.primary[100] }]}
         accessibilityRole="button"
