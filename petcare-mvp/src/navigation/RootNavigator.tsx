@@ -33,6 +33,12 @@ import { PetShareScreen } from '../screens/PetShareScreen';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { useOnboardingStore } from '../store/onboardingStore';
+import { withTabBar } from './withTabBar';
+
+const HomeTab = withTabBar(PetListScreen, 'PetList');
+const FamilyLogTab = withTabBar(FamilyLogScreen, 'FamilyLog');
+const SuppliesTab = withTabBar(SuppliesScreen, 'Supplies');
+const SettingsTab = withTabBar(SettingsScreen, 'Settings');
 
 export type RootStackParamList = {
   Onboarding: undefined;
@@ -112,7 +118,7 @@ export const RootNavigator = () => {
           <>
             <Stack.Screen
               name="PetList"
-              component={PetListScreen}
+              component={HomeTab}
               options={{ ...mainScreenOptions, title: t('myPets') }}
             />
             <Stack.Screen
@@ -153,7 +159,7 @@ export const RootNavigator = () => {
             />
             <Stack.Screen
               name="Settings"
-              component={SettingsScreen}
+              component={SettingsTab}
               options={{ ...mainScreenOptions, title: t('settings') }}
             />
             <Stack.Screen
@@ -243,12 +249,12 @@ export const RootNavigator = () => {
             />
             <Stack.Screen
               name="Supplies"
-              component={SuppliesScreen}
+              component={SuppliesTab}
               options={{ ...mainScreenOptions, title: t('stockTitle') }}
             />
             <Stack.Screen
               name="FamilyLog"
-              component={FamilyLogScreen}
+              component={FamilyLogTab}
               options={{ ...mainScreenOptions, title: t('familyLog') }}
             />
             <Stack.Screen

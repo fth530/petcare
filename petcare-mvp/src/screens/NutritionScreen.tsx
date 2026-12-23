@@ -12,7 +12,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { fill } from '../i18n/translate';
 import { breedTipKey } from '../utils/breedTips';
-import { averageDailyIntake } from '../utils/todayItems';
+import { averageDailyIntake, intakeShare } from '../utils/todayItems';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Nutrition'>;
 
@@ -39,10 +39,9 @@ export const NutritionScreen: React.FC<Props> = ({ route }) => {
 
   const avgIntake7d = useMemo(() => (pet ? averageDailyIntake(pet.foodLogs) : 0), [pet]);
 
-  const intakeProgress = useMemo(() =>
-    recommendedGrams > 0 ? Math.min(avgIntake7d / recommendedGrams, 1.5) : 0,
-    [avgIntake7d, recommendedGrams]
-  );
+  // Share of the recommended amount, 0–1. It used to be divided by 1.5 again, so 350 g of 352 g
+  // drew a bar about two thirds full. Going over the target shows in the colour and the note.
+  const intakeProgress = useMemo(() => intakeShare(avgIntake7d, recommendedGrams), [avgIntake7d, recommendedGrams]);
 
   const breedTip = useMemo(() => (pet ? t(breedTipKey(pet.breed)) : ''), [pet, t]);
 
@@ -90,7 +89,7 @@ export const NutritionScreen: React.FC<Props> = ({ route }) => {
           <Typography variant="caption" style={{ color: colors.subtext }}>{fill(t('recommendedOf'), { n: recommendedGrams })}</Typography>
         </View>
         <ProgressBar
-          progress={Math.min(intakeProgress / 1.5, 1)}
+          progress={intakeProgress}
           color={avgIntake7d > recommendedGrams * 1.1 ? colors.error : avgIntake7d < recommendedGrams * 0.8 ? colors.warning : colors.success}
           style={{ marginTop: 8 }}
         />

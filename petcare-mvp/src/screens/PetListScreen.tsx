@@ -44,7 +44,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
   const supplies = usePetStore((state) => state.supplies);
   const feedingGuard = useFeedingGuard();
   const { colors, isDark } = useTheme();
-  const { t, language } = useTranslation();
+  const { t, language, upper } = useTranslation();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -64,16 +64,6 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
           accessibilityRole="button"
         >
           <Ionicons name="add-circle" size={30} color={colors.primary[500]} />
-        </Pressable>
-      ),
-      headerLeft: () => (
-        <Pressable
-          onPress={() => navigation.navigate('Settings')}
-          style={({ pressed }) => [styles.headerBtn, { opacity: pressed ? 0.7 : 1, marginRight: 12 }]}
-          accessibilityLabel={t('settings')}
-          accessibilityRole="button"
-        >
-          <Ionicons name="settings-outline" size={23} color={colors.subtext} />
         </Pressable>
       ),
     });
@@ -376,23 +366,11 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
         supplies={supplies}
         onOpenSupplies={() => navigation.navigate('Supplies')}
         beforeFoodLog={feedingGuard}
+        maxOpen={3}
       />
 
-      {/* Shortcuts that cover every pet */}
-      <View style={styles.linkRow}>
-        {[
-          { key: 'FamilyLog' as const, icon: 'people-outline', label: t('familyLog'), color: colors.teal[500] },
-          { key: 'Supplies' as const, icon: 'cube-outline', label: t('stockTitle'), color: colors.violet[500] },
-        ].map((l) => (
-          <Pressable key={l.key} onPress={() => navigation.navigate(l.key)} accessibilityRole="button" accessibilityLabel={l.label}
-            style={[styles.linkBtn, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Ionicons name={l.icon as any} size={18} color={l.color} />
-            <Typography style={{ color: colors.text, fontWeight: '600', marginLeft: 8, fontSize: 14 }}>{l.label}</Typography>
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Search */}
+      {/* Search and filters only help once there are several pets to look through. */}
+      {pets.length >= SEARCH_FROM_PETS && (<>
       <View style={[styles.searchRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Ionicons name="search-outline" size={18} color={colors.subtext} style={{ marginRight: 8 }} />
         <TextInput
@@ -439,6 +417,16 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
         ))}
       </View>
 
+      </>)}
+
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]} accessibilityRole="header">
+        {upper(t('myPets'))}
+      </Typography>
+    </View>
+  );
+
+  const ListFooter = (
+    <View style={styles.footerSection}>
       {/* Compare button */}
       {pets.length >= 2 && (
         <Pressable
@@ -452,11 +440,6 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
           </Typography>
         </Pressable>
       )}
-    </View>
-  );
-
-  const ListFooter = (
-    <View style={styles.footerSection}>
       {/* Add Pet CTA */}
       <Pressable
         onPress={() => {
@@ -527,7 +510,10 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
+const SEARCH_FROM_PETS = 4;
+
 const styles = StyleSheet.create({
+  sectionLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8, marginTop: 2 },
   container: { flex: 1 },
   headerBtn: { minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
   listContent: { padding: styling.spacing[16], paddingBottom: 40 },
@@ -535,7 +521,7 @@ const styles = StyleSheet.create({
   // Hero card
   heroCard: {
     borderRadius: styling.radius.lg,
-    padding: 18,
+    padding: 16,
     marginBottom: 14,
     overflow: 'hidden',
   },
@@ -561,7 +547,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   heroDate: {
     color: 'rgba(255,255,255,0.8)',
@@ -569,7 +555,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     textTransform: 'capitalize',
   },
-  heroTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '800', marginTop: 2, letterSpacing: -0.5 },
+  heroTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 2, letterSpacing: -0.5 },
   heroPawCircle: {
     width: 44,
     height: 44,
@@ -583,7 +569,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.2)',
     borderRadius: styling.radius.md,
-    paddingVertical: 12,
+    paddingVertical: 8,
     paddingHorizontal: 8,
     alignItems: 'center',
   },
@@ -637,8 +623,6 @@ const styles = StyleSheet.create({
   },
   miniBarCol: { flex: 1 },
   miniLabel: { flexDirection: 'row', alignItems: 'center' },
-  linkRow: { flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 16 },
-  linkBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1 },
   miniBarLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
   miniBar: { height: 6 },
   statusPillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },

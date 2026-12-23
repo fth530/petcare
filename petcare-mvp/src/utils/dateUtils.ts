@@ -111,3 +111,18 @@ export function formatDueDate(input: string | Date, language: Language, now: Dat
   const pattern = date.getFullYear() === now.getFullYear() ? 'MMM d' : 'MMM d, yyyy';
   return formatLocalizedDate(date, pattern, language);
 }
+
+/**
+ * How far away a due date is, in words that stay short: days up to 30, then months, then years
+ * ("in 13 months" rather than "in 386 days"). Overdue dates stay in days.
+ */
+export function relativeDue(days: number, t: (key: TranslationKey) => string): string {
+  if (days === 0) return t('dueToday');
+  if (days < 0) return t('overdueDays').replace('{n}', String(-days));
+  if (days <= 30) return t('dueInDays').replace('{n}', String(days));
+  const months = Math.round(days / 30.44);
+  if (months < 12) return months <= 1 ? t('dueInAMonth') : t('dueInMonths').replace('{n}', String(months));
+  const years = Math.round(days / 365.25);
+  if (years <= 1 && months < 18) return months === 12 ? t('dueInAYear') : t('dueInMonths').replace('{n}', String(months));
+  return t('dueInYears').replace('{n}', String(Math.max(2, years)));
+}
