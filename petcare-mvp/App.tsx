@@ -17,6 +17,7 @@ installWebAlert();
 function AppInner() {
   const petHasHydrated = usePetStore((state) => state.hasHydrated);
   const removeUntouchedDemoPet = usePetStore((state) => state.removeUntouchedDemoPet);
+  const migrateCatFoodTargets = usePetStore((state) => state.migrateCatFoodTargets);
   const { isDark } = useTheme();
   const hasCompletedOnboarding = useOnboardingStore((s) => s.hasCompletedOnboarding);
   useReminderSync();
@@ -24,8 +25,11 @@ function AppInner() {
 
   useEffect(() => {
     // Older versions filled an empty app with a sample pet; take it away unless it was used.
-    if (petHasHydrated) removeUntouchedDemoPet();
-  }, [petHasHydrated, removeUntouchedDemoPet]);
+    if (petHasHydrated) {
+      removeUntouchedDemoPet();
+      migrateCatFoodTargets();
+    }
+  }, [petHasHydrated, removeUntouchedDemoPet, migrateCatFoodTargets]);
 
   if (!hasCompletedOnboarding) {
     return (

@@ -27,6 +27,7 @@ import { Pet } from '../types/PetCare';
 import { formatAge, formatDueDate, formatLocalizedDate } from '../utils/dateUtils';
 import { TodayCard } from '../components/TodayCard';
 import { useFeedingGuard } from '../hooks/useFeedingGuard';
+import { foodTargetFor } from '../utils/foodTarget';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetList'>;
 type Filter = 'all' | 'dog' | 'cat' | 'other';
@@ -79,7 +80,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
       const food = pet.foodLogs
         .filter((l) => l.date.startsWith(today))
         .reduce((s, l) => s + l.amountGrams, 0);
-      totalFoodRatio += Math.min(food / (pet.foodTargetGrams || 300), 1);
+      totalFoodRatio += Math.min(food / foodTargetFor(pet), 1);
 
       for (const ev of pet.healthEvents) {
         const target = ev.nextDueDate ?? ev.date;
@@ -116,7 +117,7 @@ export const PetListScreen: React.FC<Props> = ({ navigation }) => {
 
   const renderItem: ListRenderItem<Pet> = useCallback(
     ({ item, index }) => {
-      const foodTarget = item.foodTargetGrams || 300;
+      const foodTarget = foodTargetFor(item);
       const waterTarget = item.waterTargetServings || 4;
       const todaysFood = item.foodLogs
         .filter((l) => l.date.startsWith(today))

@@ -3,6 +3,7 @@ import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { format, parseISO } from 'date-fns';
 import { Pet } from '../types/PetCare';
+import { foodTargetFor } from '../utils/foodTarget';
 
 function escapeHtml(value: string): string {
   return value
@@ -85,7 +86,7 @@ export async function exportPetPassportAsPDF(pet: Pet): Promise<void> {
     <div class="info-grid">
       <div class="info-item"><div class="info-label">Date of Birth</div><div class="info-value">${pet.dateOfBirth ? formatDate(pet.dateOfBirth) : '—'}</div></div>
       <div class="info-item"><div class="info-label">Weight</div><div class="info-value">${pet.weightKg} kg</div></div>
-      <div class="info-item"><div class="info-label">Food Target</div><div class="info-value">${pet.foodTargetGrams} g/day</div></div>
+      <div class="info-item"><div class="info-label">Food Target</div><div class="info-value">${foodTargetFor(pet)} g/day</div></div>
       <div class="info-item"><div class="info-label">Water Target</div><div class="info-value">${pet.waterTargetServings} srv/day</div></div>
       <div class="info-item"><div class="info-label">Microchip ID</div><div class="info-value">${pet.microchipId ? escapeHtml(pet.microchipId) : '—'}</div></div>
       <div class="info-item"><div class="info-label">Neutered / Spayed</div><div class="info-value">${pet.isNeutered ? 'Yes' : 'No / Unknown'}</div></div>

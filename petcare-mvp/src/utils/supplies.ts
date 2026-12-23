@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, parseISO, isValid } from 'date-fns';
 import { Medication, Pet, Supply } from '../types/PetCare';
+import { foodTargetFor } from './foodTarget';
 
 export const DEFAULT_WARN_DAYS = 5;
 
@@ -20,7 +21,7 @@ export function averageDailyFood(pet: Pet, now: Date = new Date()): number {
     const d = parseISO(l.date);
     return isValid(d) && differenceInCalendarDays(now, d) < 7 && differenceInCalendarDays(now, d) >= 0;
   });
-  if (recent.length === 0) return pet.foodTargetGrams || 0;
+  if (recent.length === 0) return foodTargetFor(pet);
   const days = new Set(recent.map((l) => l.date.slice(0, 10))).size;
   const total = recent.reduce((s, l) => s + l.amountGrams, 0);
   return Math.round(total / Math.max(days, 1));

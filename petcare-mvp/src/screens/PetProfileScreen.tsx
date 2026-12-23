@@ -21,6 +21,7 @@ import { isCareTaskDue, isMedicationDue, vaccineDueDate } from '../utils/todayIt
 import { useFeedingGuard } from '../hooks/useFeedingGuard';
 import { shareHealthSummary } from '../services/ExportService';
 import { parseDecimal } from '../utils/numbers';
+import { foodTargetFor } from '../utils/foodTarget';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetProfile'>;
 
@@ -59,7 +60,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   }, [navigation, petId, pet, colors, t]);
 
   const today = useMemo(() => new Date().toISOString().split('T')[0], []);
-  const foodTarget = pet?.foodTargetGrams ?? 300;
+  const foodTarget = pet ? foodTargetFor(pet) : 300;
   const waterTarget = pet?.waterTargetServings ?? 4;
 
   const todaysFood = useMemo(() =>

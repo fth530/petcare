@@ -30,6 +30,13 @@ function normalizeImportedPet(raw: unknown): Pet | null {
     weightKg: typeof obj.weightKg === 'number' && isFinite(obj.weightKg) ? obj.weightKg : 0,
     avatarUri: typeof obj.avatarUri === 'string' ? obj.avatarUri : undefined,
     foodTargetGrams: typeof obj.foodTargetGrams === 'number' && obj.foodTargetGrams > 0 ? obj.foodTargetGrams : 300,
+    // Kept on restore: these were dropped before, so a backup lost the medical ID fields.
+    foodTargetAuto: typeof obj.foodTargetAuto === 'boolean' ? obj.foodTargetAuto : undefined,
+    isNeutered: typeof obj.isNeutered === 'boolean' ? obj.isNeutered : undefined,
+    microchipId: typeof obj.microchipId === 'string' ? obj.microchipId : undefined,
+    allergies: typeof obj.allergies === 'string' ? obj.allergies : undefined,
+    chronicConditions: typeof obj.chronicConditions === 'string' ? obj.chronicConditions : undefined,
+    emergencyContact: typeof obj.emergencyContact === 'string' ? obj.emergencyContact : undefined,
     waterTargetServings: typeof obj.waterTargetServings === 'number' && obj.waterTargetServings > 0 ? obj.waterTargetServings : 4,
     vet: {
       name: typeof rawVet.name === 'string' ? rawVet.name : '',

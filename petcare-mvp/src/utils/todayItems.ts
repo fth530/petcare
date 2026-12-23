@@ -1,5 +1,6 @@
 import { addDays, addMonths, differenceInCalendarDays, isValid, parseISO, startOfDay } from 'date-fns';
 import { CareTask, HealthEvent, Medication, Pet } from '../types/PetCare';
+import { foodTargetFor } from './foodTarget';
 
 /** Local calendar day of an ISO timestamp, as yyyy-MM-dd. */
 export function localDayKey(input: string | Date): string {
@@ -107,7 +108,7 @@ export function buildTodayItems(pet: Pet, now: Date = new Date()): TodayItem[] {
   const items: TodayItem[] = [];
   const foodToday = pet.foodLogs.filter((l) => isSameLocalDay(l.date, now)).reduce((s, l) => s + l.amountGrams, 0);
   const waterToday = pet.waterLogs.filter((l) => isSameLocalDay(l.date, now)).reduce((s, l) => s + l.servings, 0);
-  const foodTarget = pet.foodTargetGrams || 300;
+  const foodTarget = foodTargetFor(pet, now);
   const waterTarget = pet.waterTargetServings || 4;
   const lastFood = pet.foodLogs.length > 0 ? pet.foodLogs[pet.foodLogs.length - 1].amountGrams : null;
   const remaining = Math.max(foodTarget - foodToday, 0);

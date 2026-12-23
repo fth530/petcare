@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { foodTargetFor, needsCatTargetMigration } from '../utils/foodTarget';
 import { addMonths, differenceInCalendarMonths, isValid, parseISO } from 'date-fns';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -82,6 +83,8 @@ interface PetStore {
 
   /** Removes the sample pet that older versions added on first launch, if the user never used it. */
   removeUntouchedDemoPet: () => void;
+  /** Moves cats still on the old 300 g default to the calculated target. */
+  migrateCatFoodTargets: () => void;
 }
 
 /** Id of the sample pet ("Max") that versions before this one added on first launch. */
@@ -140,6 +143,13 @@ export const usePetStore = create<PetStore>()(
       hasHydrated: false,
 
       setHasHydrated: (value) => set({ hasHydrated: value }),
+
+      migrateCatFoodTargets: () => {
+        const pets = get().pets;
+        if (pets.some(needsCatTargetMigration)) {
+          set({ pets: pets.map((p) => (needsCatTargetMigration(p) ? { ...p, foodTargetAuto: true, foodTargetGrams: foodTargetFor({ ...p, foodTargetAuto: true }) } : p)) });
+        }
+      },
 
       removeUntouchedDemoPet: () => {
         const pets = get().pets;

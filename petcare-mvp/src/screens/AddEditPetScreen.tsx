@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Alert, Switch } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
@@ -15,6 +15,7 @@ import { useTranslation } from '../i18n';
 import { Pet } from '../types/PetCare';
 import { WEIGHT_MAX_KG, NAME_MAX_LENGTH, FOOD_TARGET_GRAMS, WATER_TARGET_SERVINGS } from '../constants';
 import { parseDecimal } from '../utils/numbers';
+import { suggestedFoodGrams } from '../utils/foodTarget';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditPet'>;
 
@@ -42,7 +43,8 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
   const [weightStr, setWeightStr] = useState(existing?.weightKg?.toString() ?? '');
   const [dobStr, setDobStr] = useState(existing?.dateOfBirth ? existing.dateOfBirth.split('T')[0] : '');
   const [avatarUri, setAvatarUri] = useState(existing?.avatarUri ?? '');
-  const [foodTarget, setFoodTarget] = useState(existing?.foodTargetGrams?.toString() ?? FOOD_TARGET_GRAMS.toString());
+  // Empty means "let the app work it out"; a number the owner typed is kept as typed.
+  const [foodTarget, setFoodTarget] = useState(existing && !existing.foodTargetAuto ? existing.foodTargetGrams.toString() : '');
   const [waterTarget, setWaterTarget] = useState(existing?.waterTargetServings?.toString() ?? WATER_TARGET_SERVINGS.toString());
   const [vetName, setVetName] = useState(existing?.vet?.name ?? '');
   const [vetClinic, setVetClinic] = useState(existing?.vet?.clinic ?? '');
@@ -53,6 +55,12 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
   const [allergies, setAllergies] = useState(existing?.allergies ?? '');
   const [chronicConditions, setChronicConditions] = useState(existing?.chronicConditions ?? '');
   const [emergencyContact, setEmergencyContact] = useState(existing?.emergencyContact ?? '');
+
+  const suggestedFood = useMemo(() => {
+    const kg = parseDecimal(weightStr);
+    const dob = dobStr && isValidIsoDate(dobStr) ? new Date(dobStr).toISOString() : existing?.dateOfBirth;
+    return suggestedFoodGrams({ type, weightKg: isFinite(kg) ? kg : 0, dateOfBirth: dob, isNeutered });
+  }, [type, weightStr, dobStr, isNeutered, existing?.dateOfBirth]);
 
   const handleSave = () => {
     if (!name.trim()) return;
@@ -69,17 +77,21 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
       Alert.alert(t('invalidWeight'), t('invalidWeightMsg'));
       return;
     }
+    const typedFoodTarget = parseInt(foodTarget, 10);
     const petData = {
       name: name.trim(), type, breed: breed.trim(),
       weightKg: parseDecimal(weightStr) || 0, gender,
-      dateOfBirth: dobStr ? new Date(dobStr).toISOString() : existing?.dateOfBirth ?? new Date().toISOString(),
+      // No birth date stays unknown; it used to become today, which made every such pet a newborn.
+      dateOfBirth: dobStr ? new Date(dobStr).toISOString() : existing?.dateOfBirth,
       avatarUri: avatarUri || undefined,
       microchipId: microchipId.trim() || undefined,
       isNeutered,
       allergies: allergies.trim() || undefined,
       chronicConditions: chronicConditions.trim() || undefined,
       emergencyContact: emergencyContact.trim() || undefined,
-      foodTargetGrams: parseInt(foodTarget, 10) || FOOD_TARGET_GRAMS,
+      ...(typedFoodTarget > 0
+        ? { foodTargetGrams: typedFoodTarget, foodTargetAuto: false }
+        : { foodTargetGrams: suggestedFood ?? FOOD_TARGET_GRAMS, foodTargetAuto: true }),
       waterTargetServings: parseInt(waterTarget, 10) || WATER_TARGET_SERVINGS,
       vet: { name: vetName.trim(), clinic: vetClinic.trim(), phone: vetPhone.trim(), notes: vetNotes.trim() },
     };
@@ -103,7 +115,7 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
         </Pressable>
       ),
     });
-  }, [navigation, name, type, gender, breed, weightStr, dobStr, avatarUri, microchipId, isNeutered, allergies, chronicConditions, emergencyContact, foodTarget, waterTarget, vetName, vetClinic, vetPhone, vetNotes]);
+  }, [navigation, name, type, gender, breed, weightStr, dobStr, avatarUri, microchipId, isNeutered, allergies, chronicConditions, emergencyContact, foodTarget, waterTarget, vetName, vetClinic, vetPhone, vetNotes, suggestedFood]);
 
   const handlePickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -169,7 +181,12 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
 
         {/* Nutrition targets */}
         <Typography variant="heading" style={[styles.sectionHeader, { color: colors.text }]}>{t('nutritionTargets')}</Typography>
-        <TextInput label={t('foodTarget')} value={foodTarget} onChangeText={setFoodTarget} keyboardType="numeric" placeholder="300" />
+        <TextInput label={t('foodTarget')} value={foodTarget} onChangeText={setFoodTarget} keyboardType="numeric" placeholder={String(suggestedFood ?? FOOD_TARGET_GRAMS)} />
+        <Typography variant="caption" style={{ color: colors.subtext, marginTop: -6, marginBottom: 12 }}>
+          {suggestedFood !== null
+            ? t('foodTargetAutoHint').replace('{n}', String(suggestedFood))
+            : t('foodTargetNoCalc').replace('{n}', String(FOOD_TARGET_GRAMS))}
+        </Typography>
         <TextInput label={t('waterTarget')} value={waterTarget} onChangeText={setWaterTarget} keyboardType="numeric" placeholder="4" />
 
         {/* Medical ID & Safety */}

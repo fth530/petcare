@@ -4,7 +4,6 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
-import { Pet } from '../types/PetCare';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { ProgressBar } from '../components/ProgressBar';
@@ -13,20 +12,9 @@ import { useTranslation } from '../i18n';
 import { fill } from '../i18n/translate';
 import { breedTipKey } from '../utils/breedTips';
 import { averageDailyIntake, intakeShare } from '../utils/todayItems';
+import { dailyKcal, foodTargetFor, KCAL_PER_GRAM, suggestedFoodGrams } from '../utils/foodTarget';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Nutrition'>;
-
-const KCAL_PER_GRAM = 3.5;
-
-function calcRER(weightKg: number): number {
-  return 70 * Math.pow(weightKg, 0.75);
-}
-
-function calcDER(pet: Pet): number {
-  const rer = calcRER(pet.weightKg);
-  if (pet.type === 'cat') return rer * 1.2;
-  return rer * 1.6;
-}
 
 export const NutritionScreen: React.FC<Props> = ({ route }) => {
   const { petId } = route.params;
@@ -34,8 +22,12 @@ export const NutritionScreen: React.FC<Props> = ({ route }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
 
-  const dailyCalories = useMemo(() => (pet ? Math.round(calcDER(pet)) : 0), [pet]);
-  const recommendedGrams = useMemo(() => Math.round(dailyCalories / KCAL_PER_GRAM), [dailyCalories]);
+  // Same calculation as the pet's starting food target, so this screen and the Today card agree.
+  const kcal = useMemo(() => (pet ? dailyKcal(pet) : null), [pet]);
+  const dailyCalories = kcal === null ? null : Math.round(kcal);
+  const suggestedGrams = useMemo(() => (pet ? suggestedFoodGrams(pet) : null), [pet]);
+  // Intake is measured against the pet's own target: the one the owner typed, or the calculated one.
+  const recommendedGrams = useMemo(() => (pet ? foodTargetFor(pet) : 0), [pet]);
 
   const avgIntake7d = useMemo(() => (pet ? averageDailyIntake(pet.foodLogs) : 0), [pet]);
 
@@ -59,7 +51,7 @@ export const NutritionScreen: React.FC<Props> = ({ route }) => {
           <Typography variant="heading" style={[styles.cardTitle, { color: colors.text }]}>{t('dailyCalories')}</Typography>
         </View>
         <Typography style={{ fontSize: 40, fontWeight: 'bold', color: colors.primary[500], textAlign: 'center', marginVertical: 8 }}>
-          {dailyCalories}
+          {dailyCalories ?? '—'}
         </Typography>
         <Typography variant="caption" style={{ textAlign: 'center', color: colors.subtext }}>{t('calorieKcal')}</Typography>
       </Card>
@@ -71,10 +63,10 @@ export const NutritionScreen: React.FC<Props> = ({ route }) => {
           <Typography variant="heading" style={[styles.cardTitle, { color: colors.text }]}>{t('recommendedFood')}</Typography>
         </View>
         <Typography style={{ fontSize: 28, fontWeight: '700', color: colors.text, textAlign: 'center', marginVertical: 8 }}>
-          {fill(t('gramsPerDay'), { n: recommendedGrams })}
+          {suggestedGrams !== null ? fill(t('gramsPerDay'), { n: suggestedGrams }) : '—'}
         </Typography>
         <Typography variant="caption" style={{ textAlign: 'center', color: colors.subtext }}>
-          {fill(t('kcalAverage'), { n: KCAL_PER_GRAM })}
+          {suggestedGrams !== null ? fill(t('nutritionSource'), { kcal: KCAL_PER_GRAM }) : t('nutritionNeedsWeight')}
         </Typography>
       </Card>
 
@@ -86,7 +78,7 @@ export const NutritionScreen: React.FC<Props> = ({ route }) => {
         </View>
         <View style={styles.progressRow}>
           <Typography style={{ color: colors.text, fontWeight: '600' }}>{avgIntake7d}g</Typography>
-          <Typography variant="caption" style={{ color: colors.subtext }}>{fill(t('recommendedOf'), { n: recommendedGrams })}</Typography>
+          <Typography variant="caption" style={{ color: colors.subtext }}>{fill(t(recommendedGrams === suggestedGrams ? 'recommendedOf' : 'targetOf'), { n: recommendedGrams })}</Typography>
         </View>
         <ProgressBar
           progress={intakeProgress}

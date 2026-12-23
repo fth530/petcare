@@ -3,6 +3,7 @@ import { subDays, parseISO } from 'date-fns';
 import { HealthEvent, Pet } from '../types/PetCare';
 
 import { authHeaders, isSupabaseConfigured, supabaseUrl } from './SupabaseClient';
+import { foodTargetFor } from '../utils/foodTarget';
 
 /**
  * Gemini is called through the `gemini-proxy` Supabase Edge Function, which keeps the API key on
@@ -60,7 +61,7 @@ export function buildPetContext(pet: Pet): string {
     `Pet: ${pet.name} (${pet.type}, breed: ${pet.breed || 'unknown'}, gender: ${pet.gender})`,
     `DOB: ${pet.dateOfBirth ? pet.dateOfBirth.split('T')[0] : 'unknown'} | Weight: ${pet.weightKg} kg | Neutered: ${pet.isNeutered ? 'yes' : 'unknown/no'}`,
     `Allergies: ${pet.allergies || 'none'} | Chronic conditions: ${pet.chronicConditions || 'none'}`,
-    `Food target: ${pet.foodTargetGrams} g/day | Water target: ${pet.waterTargetServings} servings/day`,
+    `Food target: ${foodTargetFor(pet)} g/day | Water target: ${pet.waterTargetServings} servings/day`,
     `Active medications: ${meds.length ? meds.join('; ') : 'none'}`,
     `Recent vaccines: ${recentVaccines.length ? recentVaccines.join('; ') : 'none'}`,
     `Recent symptoms (30d): ${recentSymptoms.length ? recentSymptoms.join('; ') : 'none'}`,

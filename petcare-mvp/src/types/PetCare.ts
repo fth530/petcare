@@ -155,6 +155,8 @@ export interface Pet {
   chronicConditions?: string;
   emergencyContact?: string;
   foodTargetGrams: number;
+  /** True when the owner left the food target to the app; it then follows weight and age. */
+  foodTargetAuto?: boolean;
   waterTargetServings: number;
   vet: VetInfo;
   healthEvents: HealthEvent[];
