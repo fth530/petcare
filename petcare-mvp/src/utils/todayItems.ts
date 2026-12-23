@@ -177,3 +177,9 @@ export function averageDailyIntake(logs: Array<{ date: string; amountGrams: numb
   const total = inWindow.reduce((s, l) => s + l.amountGrams, 0);
   return Math.round(total / Math.min(Math.max(days, 1), 7));
 }
+
+/** How full a progress bar for food should be: eaten ÷ target, between 0 and 1. */
+export function intakeShare(eaten: number, target: number): number {
+  if (!(target > 0) || !(eaten > 0)) return 0;
+  return Math.min(eaten / target, 1);
+}

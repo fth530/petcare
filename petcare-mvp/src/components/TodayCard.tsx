@@ -22,6 +22,8 @@ interface TodayCardProps {
   onLogged?: (item: TodayItem) => void;
   /** Lets a caller veto a food log (e.g. a double-feeding warning). Return false to stop. */
   beforeFoodLog?: (pet: Pet, grams: number, proceed: () => void) => boolean;
+  /** Open rows shown before a "show more" link; all rows when left out. */
+  maxOpen?: number;
   now?: Date;
 }
 
@@ -39,7 +41,7 @@ const ICONS: Record<TodayItem['kind'], string> = {
   care: 'checkmark-circle-outline', vaccine: 'shield-checkmark-outline', supply: 'cube-outline',
 };
 
-export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVaccine, supplies, onOpenSupplies, onLogged, beforeFoodLog, now }) => {
+export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVaccine, supplies, onOpenSupplies, onLogged, beforeFoodLog, now, maxOpen }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const addFoodLog = usePetStore((s) => s.addFoodLog);
@@ -47,6 +49,7 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
   const logMedicationDose = usePetStore((s) => s.logMedicationDose);
   const markCareTaskDone = usePetStore((s) => s.markCareTaskDone);
   const [showDone, setShowDone] = useState(false);
+  const [showAllOpen, setShowAllOpen] = useState(false);
 
   const items = useMemo(() => {
     const at = now ?? new Date();
@@ -59,6 +62,8 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
   const open = items.filter((i) => !i.done);
   const done = items.filter((i) => i.done);
   const multiPet = pets.length > 1;
+  const visibleOpen = maxOpen !== undefined && !showAllOpen ? open.slice(0, maxOpen) : open;
+  const hiddenOpen = open.length - visibleOpen.length;
 
   if (items.length === 0) return null;
 
@@ -167,7 +172,15 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
           {open.length ? t('todayLeft').replace('{count}', String(open.length)) : t('todayAllDone')}
         </Typography>
       </View>
-      {open.map((item, i) => renderRow(item, i === open.length - 1 && !(showDone && done.length)))}
+      {visibleOpen.map((item, i) => renderRow(item, i === visibleOpen.length - 1 && !hiddenOpen && !(showDone && done.length)))}
+      {(hiddenOpen > 0 || (showAllOpen && maxOpen !== undefined && open.length > maxOpen)) && (
+        <Pressable onPress={() => setShowAllOpen((v) => !v)} style={styles.doneToggle} accessibilityRole="button">
+          <Ionicons name={showAllOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.primary[700]} />
+          <Typography variant="caption" style={{ color: colors.primary[700], marginLeft: 4, fontWeight: '600' }}>
+            {showAllOpen ? t('showLess') : t('showMoreN').replace('{n}', String(hiddenOpen))}
+          </Typography>
+        </Pressable>
+      )}
       {done.length > 0 && (
         <Pressable onPress={() => setShowDone((v) => !v)} style={styles.doneToggle} accessibilityRole="button">
           <Ionicons name={showDone ? 'chevron-up' : 'chevron-down'} size={14} color={colors.subtext} />
@@ -182,7 +195,8 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
 };
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 16, marginBottom: 16, padding: 16 },
+  // No side margin: the screen's own padding lines it up with the cards above and below it.
+  card: { marginBottom: 16, padding: 16 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 },
   icon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

@@ -11,8 +11,8 @@ import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
-import { formatDueDate } from '../utils/dateUtils';
-import { vaccineDueDate } from '../utils/todayItems';
+import { formatDueDate, relativeDue } from '../utils/dateUtils';
+import { vaccineDueDate, VACCINE_SOON_DAYS } from '../utils/todayItems';
 import { buildVaccinePlan, PlannedDose, templateForPet } from '../constants/vaccineTemplates';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'VaccinePlan'>;
@@ -56,12 +56,7 @@ export const VaccinePlanScreen: React.FC<Props> = ({ route, navigation }) => {
     return { title: `${name} · ${label}`, seriesTitle: name };
   };
 
-  const relative = (iso: string) => {
-    const days = differenceInCalendarDays(parseISO(iso), new Date());
-    if (days === 0) return t('dueToday');
-    if (days < 0) return t('overdueDays').replace('{n}', String(-days));
-    return t('dueInDays').replace('{n}', String(days));
-  };
+  const relative = (iso: string) => relativeDue(differenceInCalendarDays(parseISO(iso), new Date()), t);
 
   const addPlan = () => {
     const chosen = preview.filter((d) => !unchecked.has(d.planId));
@@ -110,19 +105,27 @@ export const VaccinePlanScreen: React.FC<Props> = ({ route, navigation }) => {
           {upcoming.map(({ e, due }, i) => {
             const days = differenceInCalendarDays(parseISO(due), new Date());
             const late = days < 0;
+            const soon = days <= VACCINE_SOON_DAYS * 2;
             return (
-              <View key={e.id} style={[styles.row, { borderBottomColor: colors.border, borderBottomWidth: i < upcoming.length - 1 ? 1 : 0 }]}>
-                <Pressable style={{ flex: 1 }} onPress={() => openEdit(e.id)} accessibilityRole="button" accessibilityLabel={e.title}>
+              <View key={e.id} style={[styles.upRow, { borderBottomColor: colors.border, borderBottomWidth: i < upcoming.length - 1 ? 1 : 0 }]}>
+                <Pressable onPress={() => openEdit(e.id)} accessibilityRole="button" accessibilityLabel={e.title}>
                   <Typography style={{ color: colors.text, fontWeight: '600' }}>{e.title}</Typography>
-                  <Typography variant="caption" style={{ color: late ? colors.error : colors.subtext }}>
+                  <Typography variant="caption" style={{ color: late ? colors.error : colors.subtext, marginTop: 2 }}>
                     {formatDueDate(due, language)} · {relative(due)}
-                    {e.repeatMonths ? ` · ${t('repeatsEvery').replace('{n}', String(e.repeatMonths))}` : ''}
                   </Typography>
+                  {e.repeatMonths ? (
+                    <Typography variant="caption" style={{ color: colors.subtext, marginTop: 1 }}>
+                      {t('repeatsEvery').replace('{n}', String(e.repeatMonths))}
+                    </Typography>
+                  ) : null}
                 </Pressable>
+                {/* Buttons sit under the text so a long name never gets squeezed. The filled button is
+                    only for doses that are due now or soon; a dose a year away gets a quiet one. */}
                 <View style={styles.rowBtns}>
-                  <Pressable onPress={() => markVaccineDone(petId, e.id)} style={[styles.pill, { backgroundColor: colors.primary[500] }]}
+                  <Pressable onPress={() => markVaccineDone(petId, e.id)}
+                    style={[styles.pill, soon ? { backgroundColor: colors.primary[500] } : { borderColor: colors.primary[500], borderWidth: 1 }]}
                     accessibilityRole="button" accessibilityLabel={`${t('actionDone')} ${e.title}`}>
-                    <Typography style={styles.pillTextOn}>{t('actionDone')}</Typography>
+                    <Typography style={soon ? styles.pillTextOn : { color: colors.primary[700], fontWeight: '700', fontSize: 12 }}>{t('actionDone')}</Typography>
                   </Pressable>
                   {e.status === 'planned' && (
                     <Pressable onPress={() => markVaccineNotNeeded(petId, e.id)} style={[styles.pill, { borderColor: colors.border, borderWidth: 1 }]}
@@ -217,7 +220,8 @@ const styles = StyleSheet.create({
   section: { padding: 14, marginBottom: 12 },
   sectionLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
-  rowBtns: { flexDirection: 'row', gap: 6, marginLeft: 8 },
+  rowBtns: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  upRow: { paddingVertical: 12 },
   pill: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
   pillTextOn: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
