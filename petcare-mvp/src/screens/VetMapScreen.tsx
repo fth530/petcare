@@ -97,7 +97,7 @@ export const VetMapScreen: React.FC<Props> = () => {
     const trimmedName = name.trim();
     const trimmedAddress = address.trim();
     if (!trimmedName || !trimmedAddress) {
-      Alert.alert(t('errorTitle'), `${t('vetClinic')} & Address required.`);
+      Alert.alert(t('errorTitle'), t('clinicRequired'));
       return;
     }
     const payload: Omit<SavedVetClinic, 'id'> = {
@@ -154,17 +154,17 @@ export const VetMapScreen: React.FC<Props> = () => {
         <View style={styles.mapActions}>
           <Button
             title={t('findNearby')}
-            onPress={() => openMapsSearch('veterinary clinic near me')}
+            onPress={() => openMapsSearch(t('mapQueryVet'))}
             style={styles.mapBtn}
-            accessibilityLabel="Search nearby veterinary clinics on map"
+            accessibilityLabel={t('a11ySearchVets')}
           />
           <View style={{ width: 10 }} />
           <Button
             title={t('emergencyVet')}
             variant="danger"
-            onPress={() => openMapsSearch('24 hour emergency veterinary clinic near me')}
+            onPress={() => openMapsSearch(t('mapQueryEmergency'))}
             style={styles.mapBtn}
-            accessibilityLabel="Search 24 hour emergency veterinary clinics"
+            accessibilityLabel={t('a11ySearchEmergency')}
           />
         </View>
       </Card>
@@ -330,19 +330,19 @@ export const VetMapScreen: React.FC<Props> = () => {
         <View style={styles.overlay}>
           <ScrollView style={[styles.modal, { backgroundColor: colors.card }]} keyboardShouldPersistTaps="handled">
             <Typography variant="heading" style={{ color: colors.text, marginBottom: 16 }}>
-              {editingId ? t('edit') : t('add')} {t('vetClinic')}
+              {editingId ? t('clinicEditTitle') : t('addClinic')}
             </Typography>
             <TextInput
               label={`${t('vetClinic')} *`}
               value={name}
               onChangeText={setName}
-              placeholder="e.g., City Animal Hospital"
+              placeholder={t('phVetClinic')}
             />
             <TextInput
-              label="Address *"
+              label={`${t('clinicAddress')} *`}
               value={address}
               onChangeText={setAddress}
-              placeholder="e.g., 123 Main St"
+              placeholder={t('phAddress')}
             />
             <TextInput
               label={t('vetPhone')}
@@ -352,7 +352,7 @@ export const VetMapScreen: React.FC<Props> = () => {
               keyboardType="phone-pad"
             />
             <View style={styles.switchRow}>
-              <Typography style={{ color: colors.text, fontWeight: '500' }}>24/7 Emergency</Typography>
+              <Typography style={{ color: colors.text, fontWeight: '500' }}>{t('emergency247')}</Typography>
               <Switch
                 value={isEmergency24h}
                 onValueChange={setIsEmergency24h}
@@ -363,7 +363,7 @@ export const VetMapScreen: React.FC<Props> = () => {
               label={t('notes')}
               value={notes}
               onChangeText={setNotes}
-              placeholder="Parking, doctor name..."
+              placeholder={t('phClinicNotes')}
               multiline
               numberOfLines={2}
             />

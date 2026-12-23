@@ -26,7 +26,7 @@ describe('FamilySyncScreen', () => {
     const { getByPlaceholderText, getByText, getAllByText } = render(<FamilySyncScreen navigation={mockNav} route={mockRoute} />);
 
     fireEvent.changeText(getByPlaceholderText('e.g., Alex'), 'Fatih');
-    fireEvent.changeText(getByPlaceholderText('e.g., Smith Pet Family'), 'Ev Halki');
+    fireEvent.changeText(getByPlaceholderText('e.g., Our home'), 'Ev Halki');
     fireEvent.press(getAllByText('Create Household')[1]);
 
     expect(getByText('Ev Halki')).toBeTruthy();

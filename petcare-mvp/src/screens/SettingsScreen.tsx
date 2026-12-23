@@ -24,8 +24,11 @@ import {
   scheduleMedicationReminders,
 } from '../services/NotificationService';
 import { useIsPro } from '../hooks/useProSync';
+import { fill } from '../i18n/translate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
+
+const APP_VERSION = '1.0.0';
 
 const LANG_LABELS: Record<Language, string> = {
   en: '🇬🇧 English',
@@ -283,7 +286,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
 
       {/* App info */}
       <Typography variant="caption" style={{ color: colors.subtext, textAlign: 'center', marginTop: 8, marginBottom: 32 }}>
-        PetCare MVP v1.0.0
+        {fill(t('appVersion'), { v: APP_VERSION })}
       </Typography>
     </ScrollView>
   );

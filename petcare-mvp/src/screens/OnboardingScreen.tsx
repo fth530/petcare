@@ -201,7 +201,7 @@ export const OnboardingScreen: React.FC = () => {
           style={[styles.skipButton, { top: insets.top + 16 }]}
           onPress={handleSkip}
           accessibilityRole="button"
-          accessibilityLabel="Skip onboarding"
+          accessibilityLabel={t('onboardingSkip')}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
           <Text style={styles.skipText}>{t('onboardingSkip')}</Text>

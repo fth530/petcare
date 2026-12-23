@@ -90,7 +90,7 @@ export const PhotoAlbumScreen: React.FC<Props> = ({ route }) => {
       {previewUri ? (
         <Card style={[styles.previewCard, { backgroundColor: colors.card }]}>
           <Image source={{ uri: previewUri }} style={[styles.previewImage, { height: width - 64 }]} resizeMode="cover" />
-          <TextInput label={t('photoCaption')} value={caption} onChangeText={setCaption} placeholder="A sunny morning walk..." />
+          <TextInput label={t('photoCaption')} value={caption} onChangeText={setCaption} placeholder={t('phPhotoCaption')} />
           <View style={styles.previewActions}>
             <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => { setPreviewUri(null); setCaption(''); }} />
             <View style={{ width: 12 }} />

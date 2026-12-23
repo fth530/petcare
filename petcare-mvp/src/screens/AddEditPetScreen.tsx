@@ -18,6 +18,7 @@ import { parseDecimal } from '../utils/numbers';
 import { suggestedFoodGrams } from '../utils/foodTarget';
 import { useIsPro } from '../hooks/useProSync';
 import { canAddPet } from '../store/proStore';
+import { fill } from '../i18n/translate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditPet'>;
 
@@ -146,7 +147,7 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {/* Avatar */}
       <View style={styles.avatarSection}>
-        <Pressable onPress={handlePickImage} style={styles.avatarPressable} accessibilityLabel="Change pet photo" accessibilityRole="button">
+        <Pressable onPress={handlePickImage} style={styles.avatarPressable} accessibilityLabel={t('tapToChangePhoto')} accessibilityRole="button">
           <Avatar uri={avatarUri} size={120} />
           <View style={[styles.cameraIconContainer, { backgroundColor: colors.accent[500], borderColor: colors.background }]}>
             <Ionicons name="camera" size={20} color="#fff" />
@@ -156,7 +157,7 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
       </View>
 
       <View style={styles.form}>
-        <TextInput label={`${t('petName')} *`} value={name} onChangeText={setName} placeholder="e.g., Max" />
+        <TextInput label={`${t('petName')} *`} value={name} onChangeText={setName} placeholder={t('phPetName')} />
 
         {/* Type */}
         <Typography variant="caption" style={[styles.label, { color: colors.subtext }]}>{t('type')}</Typography>
@@ -184,9 +185,9 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
           ))}
         </View>
 
-        <TextInput label={t('breed')} value={breed} onChangeText={setBreed} placeholder="e.g., Golden Retriever" />
-        <TextInput label={t('weight')} value={weightStr} onChangeText={setWeightStr} placeholder="e.g., 12.5" keyboardType="numeric" />
-        <TextInput label={t('dateOfBirth')} value={dobStr} onChangeText={setDobStr} placeholder="e.g., 2021-05-10" autoCapitalize="none" autoCorrect={false} />
+        <TextInput label={t('breed')} value={breed} onChangeText={setBreed} placeholder={fill(t('phEg'), { x: 'Golden Retriever' })} />
+        <TextInput label={t('weight')} value={weightStr} onChangeText={setWeightStr} placeholder={fill(t('phEg'), { x: '12.5' })} keyboardType="numeric" />
+        <TextInput label={t('dateOfBirth')} value={dobStr} onChangeText={setDobStr} placeholder={fill(t('phEg'), { x: '2021-05-10' })} autoCapitalize="none" autoCorrect={false} />
 
         {/* Nutrition targets */}
         <Typography variant="heading" style={[styles.sectionHeader, { color: colors.text }]}>{t('nutritionTargets')}</Typography>
@@ -202,21 +203,21 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
         <Typography variant="heading" style={[styles.sectionHeader, { color: colors.text }]}>
           {t('medicalIdSafety')}
         </Typography>
-        <TextInput label={t('microchipIdLabel')} value={microchipId} onChangeText={setMicrochipId} placeholder="e.g., 985112000123456" autoCapitalize="characters" />
+        <TextInput label={t('microchipIdLabel')} value={microchipId} onChangeText={setMicrochipId} placeholder={fill(t('phEg'), { x: '985112000123456' })} autoCapitalize="characters" />
         <View style={[styles.switchRow, { borderColor: colors.border, backgroundColor: colors.card }]}>
           <Typography style={{ color: colors.text, fontWeight: '500' }}>{t('neuteredLabel')}</Typography>
           <Switch value={isNeutered} onValueChange={setIsNeutered} trackColor={{ true: colors.primary[500] }} />
         </View>
-        <TextInput label={t('allergiesLabel')} value={allergies} onChangeText={setAllergies} placeholder="e.g., Chicken, pollen..." />
-        <TextInput label={t('chronicLabel')} value={chronicConditions} onChangeText={setChronicConditions} placeholder="e.g., Hip dysplasia, asthma..." />
-        <TextInput label={t('secEmergency')} value={emergencyContact} onChangeText={setEmergencyContact} placeholder="Name & Phone" />
+        <TextInput label={t('allergiesLabel')} value={allergies} onChangeText={setAllergies} placeholder={t('phAllergies')} />
+        <TextInput label={t('chronicLabel')} value={chronicConditions} onChangeText={setChronicConditions} placeholder={t('phChronic')} />
+        <TextInput label={t('secEmergency')} value={emergencyContact} onChangeText={setEmergencyContact} placeholder={t('phEmergency')} />
 
         {/* Vet info */}
         <Typography variant="heading" style={[styles.sectionHeader, { color: colors.text }]}>{t('vetInfo')}</Typography>
-        <TextInput label={t('vetName')} value={vetName} onChangeText={setVetName} placeholder="Dr. Smith" />
-        <TextInput label={t('vetClinic')} value={vetClinic} onChangeText={setVetClinic} placeholder="City Vet Clinic" />
+        <TextInput label={t('vetName')} value={vetName} onChangeText={setVetName} placeholder={t('phVetName')} />
+        <TextInput label={t('vetClinic')} value={vetClinic} onChangeText={setVetClinic} placeholder={t('phVetClinic')} />
         <TextInput label={t('vetPhone')} value={vetPhone} onChangeText={setVetPhone} placeholder="+1 555 0123" keyboardType="phone-pad" />
-        <TextInput label={t('vetNotes')} value={vetNotes} onChangeText={setVetNotes} placeholder="Any notes..." multiline numberOfLines={2} />
+        <TextInput label={t('vetNotes')} value={vetNotes} onChangeText={setVetNotes} placeholder={t('phNotes')} multiline numberOfLines={2} />
       </View>
 
       {isEditing && (

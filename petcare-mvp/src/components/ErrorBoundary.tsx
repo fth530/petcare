@@ -3,6 +3,8 @@ import { View, StyleSheet } from 'react-native';
 import { Typography } from './Typography';
 import { Button } from './Button';
 import { colors, styling } from '../theme';
+import { currentLanguage } from '../i18n';
+import { translate } from '../i18n/translate';
 
 interface State {
   hasError: boolean;
@@ -30,13 +32,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      const lang = currentLanguage();
       return (
         <View style={styles.container}>
-          <Typography variant="heading" style={styles.title}>Something went wrong</Typography>
+          <Typography variant="heading" style={styles.title}>{translate(lang, 'errSomething')}</Typography>
           <Typography variant="caption" style={styles.message}>
-            {this.state.error?.message ?? 'An unexpected error occurred.'}
+            {translate(lang, 'errUnexpected')}
           </Typography>
-          <Button title="Try Again" onPress={this.handleReset} style={styles.button} />
+          <Button title={translate(lang, 'tryAgain')} onPress={this.handleReset} style={styles.button} />
         </View>
       );
     }

@@ -23,8 +23,14 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { formatLocalizedDate } from '../utils/dateUtils';
 import { parseDecimal } from '../utils/numbers';
+import { fill } from '../i18n/translate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Insurance'>;
+
+/** Amounts in the user's number format; the currency is whatever they pay in, so no symbol. */
+function money(n: number, digits: number): string {
+  return n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
 
 const isValidIsoDate = (v: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v).getTime());
@@ -102,7 +108,7 @@ export const InsuranceScreen: React.FC<Props> = () => {
     const premium = parseDecimal(monthlyPremium);
 
     if (!trimmedProvider || !trimmedNumber) {
-      Alert.alert(t('errorTitle'), 'Provider and Policy Number are required.');
+      Alert.alert(t('errorTitle'), t('insRequired'));
       return;
     }
     if (isNaN(premium) || premium < 0) {
@@ -171,11 +177,11 @@ export const InsuranceScreen: React.FC<Props> = () => {
   );
 
   const getRenewalStatus = (pol: InsurancePolicy) => {
-    if (!pol.renewalDate) return { label: 'Active', color: colors.success };
+    if (!pol.renewalDate) return { label: t('insActive'), color: colors.success };
     const days = differenceInDays(parseISO(pol.renewalDate), new Date());
-    if (days < 0) return { label: 'Expired', color: colors.error };
-    if (days <= 30) return { label: `${days}d`, color: colors.warning };
-    return { label: 'Active', color: colors.success };
+    if (days < 0) return { label: t('insExpired'), color: colors.error };
+    if (days <= 30) return { label: fill(t('insDaysShort'), { n: days }), color: colors.warning };
+    return { label: t('insActive'), color: colors.success };
   };
 
   return (
@@ -196,27 +202,27 @@ export const InsuranceScreen: React.FC<Props> = () => {
         </Card>
         <Card style={styles.statCard}>
           <Typography style={{ fontSize: 20, fontWeight: 'bold', color: colors.accent[500] }}>
-            ${summary.monthlyTotal.toFixed(0)}
+            {money(summary.monthlyTotal, 0)}
           </Typography>
           <Typography variant="caption" style={{ color: colors.subtext, textAlign: 'center' }}>
-            {t('thisMonth')}
+            {t('insMonthlyTotal')}
           </Typography>
         </Card>
         <Card style={styles.statCard}>
           <Typography style={{ fontSize: 20, fontWeight: 'bold', color: colors.success }}>
-            ${summary.yearlyTotal.toFixed(0)}
+            {money(summary.yearlyTotal, 0)}
           </Typography>
           <Typography variant="caption" style={{ color: colors.subtext, textAlign: 'center' }}>
-            {t('thisYear')}
+            {t('insYearlyTotal')}
           </Typography>
         </Card>
       </View>
 
       <Button
-        title={`+ ${t('add')} ${t('insurance')}`}
+        title={`+ ${t('insAddTitle')}`}
         onPress={openAddModal}
         style={styles.addBtn}
-        accessibilityLabel={`${t('add')} ${t('insurance')}`}
+        accessibilityLabel={t('insAddTitle')}
       />
 
       {policies.length === 0 ? (
@@ -275,23 +281,23 @@ export const InsuranceScreen: React.FC<Props> = () => {
               <View style={[styles.metaRow, { borderTopColor: colors.border }]}>
                 <View style={styles.metaItem}>
                   <Typography variant="caption" style={{ color: colors.subtext }}>
-                    {t('thisMonth')}
+                    {t('insPremium')}
                   </Typography>
                   <Typography style={{ color: colors.text, fontWeight: '600' }}>
-                    ${pol.monthlyPremium.toFixed(2)}
+                    {money(pol.monthlyPremium, 2)}
                   </Typography>
                 </View>
                 <View style={styles.metaItem}>
                   <Typography variant="caption" style={{ color: colors.subtext }}>
-                    Coverage
+                    {t('insCoverageShort')}
                   </Typography>
                   <Typography style={{ color: colors.text, fontWeight: '600' }}>
-                    {pol.coverageLimit ? `$${pol.coverageLimit.toLocaleString()}` : '—'}
+                    {pol.coverageLimit ? money(pol.coverageLimit, 0) : '—'}
                   </Typography>
                 </View>
                 <View style={styles.metaItem}>
                   <Typography variant="caption" style={{ color: colors.subtext }}>
-                    Renewal
+                    {t('insRenewalShort')}
                   </Typography>
                   <Typography style={{ color: colors.text, fontWeight: '600' }}>
                     {pol.renewalDate ? formatLocalizedDate(pol.renewalDate, 'dd MMM yy', language) : '—'}
@@ -310,7 +316,7 @@ export const InsuranceScreen: React.FC<Props> = () => {
                   onPress={() => Linking.openURL(`tel:${pol.emergencyPhone}`).catch(() => {})}
                   style={[styles.callBar, { backgroundColor: `${colors.success}18` }]}
                   accessibilityRole="button"
-                  accessibilityLabel={`Call ${pol.provider}`}
+                  accessibilityLabel={fill(t('insCallA11y'), { name: pol.provider })}
                 >
                   <Ionicons name="call-outline" size={16} color={colors.success} />
                   <Typography style={{ color: colors.success, fontWeight: '600', marginLeft: 6 }}>
@@ -333,7 +339,7 @@ export const InsuranceScreen: React.FC<Props> = () => {
         <View style={styles.overlay}>
           <ScrollView style={[styles.modal, { backgroundColor: colors.card }]} keyboardShouldPersistTaps="handled">
             <Typography variant="heading" style={{ color: colors.text, marginBottom: 16 }}>
-              {editingId ? t('edit') : t('add')} {t('insurance')}
+              {editingId ? t('insEditTitle') : t('insAddTitle')}
             </Typography>
 
             {pets.length > 0 && (
@@ -374,34 +380,34 @@ export const InsuranceScreen: React.FC<Props> = () => {
             )}
 
             <TextInput
-              label="Provider *"
+              label={`${t('insProvider')} *`}
               value={provider}
               onChangeText={setProvider}
-              placeholder="e.g., Healthy Paws"
+              placeholder={t('phInsProvider')}
             />
             <TextInput
-              label="Policy Number *"
+              label={`${t('insPolicyNo')} *`}
               value={policyNumber}
               onChangeText={setPolicyNumber}
-              placeholder="e.g., POL-123456"
+              placeholder={fill(t('phEg'), { x: 'POL-123456' })}
               autoCapitalize="characters"
             />
             <TextInput
-              label={`${t('amount')} / ${t('month')} * ($)`}
+              label={`${t('insPremium')} *`}
               value={monthlyPremium}
               onChangeText={setMonthlyPremium}
               keyboardType="decimal-pad"
               placeholder="45.00"
             />
             <TextInput
-              label="Coverage Limit ($)"
+              label={t('insCoverage')}
               value={coverageLimit}
               onChangeText={setCoverageLimit}
               keyboardType="numeric"
               placeholder="10000"
             />
             <TextInput
-              label="Deductible ($)"
+              label={t('insDeductible')}
               value={deductible}
               onChangeText={setDeductible}
               keyboardType="numeric"
@@ -415,14 +421,14 @@ export const InsuranceScreen: React.FC<Props> = () => {
               autoCapitalize="none"
             />
             <TextInput
-              label="Renewal Date (YYYY-MM-DD)"
+              label={t('insRenewal')}
               value={renewalDate}
               onChangeText={setRenewalDate}
               placeholder="2027-01-01"
               autoCapitalize="none"
             />
             <TextInput
-              label={t('vetPhone')}
+              label={t('insPhone')}
               value={emergencyPhone}
               onChangeText={setEmergencyPhone}
               keyboardType="phone-pad"
@@ -432,7 +438,7 @@ export const InsuranceScreen: React.FC<Props> = () => {
               label={t('notes')}
               value={notes}
               onChangeText={setNotes}
-              placeholder="Claim info, coverage details..."
+              placeholder={t('phInsNotes')}
               multiline
               numberOfLines={2}
             />

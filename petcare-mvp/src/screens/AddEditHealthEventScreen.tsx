@@ -76,7 +76,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
   const handleScanDocument = async () => {
     if (!documentUri) return;
     if (!isGeminiConfigured()) {
-      Alert.alert('AI Document OCR', 'Connect the Supabase backend (see README) to auto-fill from vaccine cards & receipts.');
+      return;
       return;
     }
     setScanningDoc(true);
@@ -88,10 +88,10 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
         if (scanned.date) setDateStr(scanned.date);
         if (scanned.nextDueDate) setNextDueDateStr(scanned.nextDueDate);
         if (scanned.notes) setNotes(scanned.notes);
-        Alert.alert('AI OCR', 'Document details extracted! Please review and save.');
+        Alert.alert(t('ocrTitle'), t('ocrDone'));
       }
     } catch {
-      Alert.alert(t('errorTitle'), 'Could not extract details from this document.');
+      Alert.alert(t('errorTitle'), t('ocrFailed'));
     } finally {
       setScanningDoc(false);
     }
@@ -129,10 +129,10 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
           ))}
         </View>
 
-        <TextInput label={`${t('title')} *`} value={title} onChangeText={setTitle} placeholder="e.g., Rabies Booster" />
+        <TextInput label={`${t('title')} *`} value={title} onChangeText={setTitle} placeholder={t('phHealthTitle')} />
         <TextInput label={t('date')} value={dateStr} onChangeText={setDateStr} placeholder="2025-05-20" autoCapitalize="none" autoCorrect={false} />
         <TextInput label={t('nextDueDate')} value={nextDueDateStr} onChangeText={setNextDueDateStr} placeholder="2026-05-20" autoCapitalize="none" autoCorrect={false} />
-        <TextInput label={t('notes')} value={notes} onChangeText={setNotes} placeholder="Any additional details..." multiline numberOfLines={3} style={styles.notesInput} />
+        <TextInput label={t('notes')} value={notes} onChangeText={setNotes} placeholder={t('phNotes')} multiline numberOfLines={3} style={styles.notesInput} />
 
         {/* Document attachment */}
         <Typography variant="caption" style={[styles.label, { color: colors.subtext }]}>{t('attachDocument')}</Typography>
@@ -142,14 +142,16 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
             <Pressable style={[styles.removeDoc, { backgroundColor: colors.error }]} onPress={() => setDocumentUri('')} accessibilityRole="button">
               <Ionicons name="close" size={16} color="#fff" />
             </Pressable>
-            <Button
-              title={scanningDoc ? 'Scanning with Gemini AI...' : '✨ Auto-Fill from Document (AI OCR)'}
-              variant="secondary"
-              onPress={handleScanDocument}
-              disabled={scanningDoc}
-              style={{ marginTop: 10 }}
-              accessibilityLabel="Scan document with AI OCR"
-            />
+            {isGeminiConfigured() ? (
+              <Button
+                title={scanningDoc ? t('ocrScanning') : t('ocrButton')}
+                variant="secondary"
+                onPress={handleScanDocument}
+                disabled={scanningDoc}
+                style={{ marginTop: 10 }}
+                accessibilityLabel={t('ocrButton')}
+              />
+            ) : null}
           </View>
         ) : (
           <Pressable style={[styles.docPicker, { borderColor: colors.border, backgroundColor: colors.card }]} onPress={handlePickDocument} accessibilityRole="button">

@@ -36,15 +36,15 @@ describe('InsuranceScreen', () => {
     });
     const { getByText } = render(<InsuranceScreen navigation={mockNav} route={mockRoute} />);
     expect(getByText('Healthy Paws')).toBeTruthy();
-    expect(getByText('$45')).toBeTruthy();
-    expect(getByText('$540')).toBeTruthy();
+    expect(getByText('45')).toBeTruthy();
+    expect(getByText('540')).toBeTruthy();
   });
 
   it('opens add policy modal when add button is pressed', () => {
     const { getByLabelText, getByPlaceholderText } = render(
       <InsuranceScreen navigation={mockNav} route={mockRoute} />
     );
-    fireEvent.press(getByLabelText('Add Insurance'));
-    expect(getByPlaceholderText('e.g., Healthy Paws')).toBeTruthy();
+    fireEvent.press(getByLabelText('Add policy'));
+    expect(getByPlaceholderText('Insurance company name')).toBeTruthy();
   });
 });

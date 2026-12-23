@@ -183,8 +183,8 @@ export const BudgetScreen: React.FC<Props> = ({ route }) => {
             </View>
 
             <TextInput label={`${t('amount')} * ($)`} value={amountStr} onChangeText={setAmountStr} keyboardType="decimal-pad" placeholder="0.00" />
-            <TextInput label={`${t('description')} *`} value={description} onChangeText={setDescription} placeholder="e.g., Annual checkup" />
-            <TextInput label={t('notes')} value={notes} onChangeText={setNotes} placeholder="Any notes..." multiline numberOfLines={2} />
+            <TextInput label={`${t('description')} *`} value={description} onChangeText={setDescription} placeholder={t('phExpense')} />
+            <TextInput label={t('notes')} value={notes} onChangeText={setNotes} placeholder={t('phNotes')} multiline numberOfLines={2} />
 
             <View style={styles.actionRow}>
               <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => setModalVisible(false)} />

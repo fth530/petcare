@@ -300,7 +300,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
               style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
               value={description}
               onChangeText={setDescription}
-              placeholder="e.g., Limping on left leg"
+              placeholder={t('phSymptom')}
               placeholderTextColor={colors.subtext}
               multiline
               numberOfLines={2}
@@ -342,7 +342,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
               style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
               value={notes}
               onChangeText={setNotes}
-              placeholder="Additional details..."
+              placeholder={t('phNotes')}
               placeholderTextColor={colors.subtext}
               accessibilityLabel={t('notes')}
             />

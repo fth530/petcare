@@ -49,7 +49,7 @@ describe('CareScheduleScreen', () => {
     const pet = addTestPet();
     const { getByLabelText, getByPlaceholderText, getByText } = render(<CareScheduleScreen {...makeProps(pet.id)} />);
     fireEvent.press(getByLabelText('Add Task'));
-    fireEvent.changeText(getByPlaceholderText('e.g., Bath'), 'Weekly Bath');
+    fireEvent.changeText(getByPlaceholderText('e.g., bath'), 'Weekly Bath');
     fireEvent.press(getByText('Save'));
     const updated = usePetStore.getState().pets.find((p) => p.id === pet.id)!;
     expect(updated.careTasks).toHaveLength(1);

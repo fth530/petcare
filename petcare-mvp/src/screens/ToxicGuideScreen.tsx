@@ -9,6 +9,8 @@ import { Card } from '../components/Card';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import type { TranslationKey } from '../i18n/translations';
+import { translate } from '../i18n/translate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ToxicGuide'>;
 
@@ -16,215 +18,44 @@ type SafetyLevel = 'toxic' | 'caution' | 'safe';
 type SpeciesFilter = 'all' | 'dog' | 'cat';
 type SafetyFilter = 'all' | SafetyLevel;
 
+/** Names and texts live in the translations as tox_<key>_n (name), _s (what it does) and _a (what to do). */
 interface GuideItem {
   id: string;
-  name: string;
-  trName: string;
+  key: string;
   category: 'food' | 'plant';
   safety: SafetyLevel;
   species: 'both' | 'dog' | 'cat';
-  summary: string;
-  action: string;
 }
 
+const toxKey = (item: GuideItem, part: 'n' | 's' | 'a') => `tox_${item.key}_${part}` as TranslationKey;
+
 const TOXIC_GUIDE_DATA: GuideItem[] = [
-  {
-    id: 'chocolate',
-    name: 'Chocolate / Cocoa',
-    trName: 'Çikolata / Kakao',
-    category: 'food',
-    safety: 'toxic',
-    species: 'both',
-    summary: 'Contains theobromine & caffeine; dark/baking chocolate is most dangerous.',
-    action: 'Contact a vet immediately if ingested, especially dark chocolate.',
-  },
-  {
-    id: 'grapes',
-    name: 'Grapes & Raisins',
-    trName: 'Üzüm & Kuru Üzüm',
-    category: 'food',
-    safety: 'toxic',
-    species: 'both',
-    summary: 'Can cause sudden kidney failure even in very small amounts.',
-    action: 'Seek urgent veterinary care immediately.',
-  },
-  {
-    id: 'onion-garlic',
-    name: 'Onions, Garlic & Chives',
-    trName: 'Soğan, Sarımsak & Pırasa',
-    category: 'food',
-    safety: 'toxic',
-    species: 'both',
-    summary: 'Damages red blood cells and causes hemolytic anemia (cats are extra sensitive).',
-    action: 'Call your vet if eaten raw, cooked, or in powdered form.',
-  },
-  {
-    id: 'xylitol',
-    name: 'Xylitol (Birch Sugar / Gum)',
-    trName: 'Ksilitol (Tatlandırıcı / Sakız)',
-    category: 'food',
-    safety: 'toxic',
-    species: 'dog',
-    summary: 'Triggers rapid insulin release causing severe hypoglycemia and liver failure.',
-    action: 'Emergency! Go to a 24/7 vet clinic immediately.',
-  },
-  {
-    id: 'lilies',
-    name: 'Lilies (All True Lilies)',
-    trName: 'Zambak',
-    category: 'plant',
-    safety: 'toxic',
-    species: 'cat',
-    summary: 'Extremely fatal to cats — even pollen or vase water causes acute kidney failure.',
-    action: 'Emergency for cats! Immediate vet care required.',
-  },
-  {
-    id: 'sago-palm',
-    name: 'Sago Palm',
-    trName: 'Sago Palmiyesi',
-    category: 'plant',
-    safety: 'toxic',
-    species: 'both',
-    summary: 'All parts (especially seeds) cause severe liver failure.',
-    action: 'Emergency! Seek immediate veterinary attention.',
-  },
-  {
-    id: 'macadamia',
-    name: 'Macadamia Nuts',
-    trName: 'Makadamya Fındığı',
-    category: 'food',
-    safety: 'toxic',
-    species: 'dog',
-    summary: 'Causes hind-leg weakness, vomiting, tremors, and hyperthermia in dogs.',
-    action: 'Contact your veterinarian promptly.',
-  },
-  {
-    id: 'caffeine',
-    name: 'Coffee, Tea & Energy Drinks',
-    trName: 'Kahve, Çay & Enerji İçeceği',
-    category: 'food',
-    safety: 'toxic',
-    species: 'both',
-    summary: 'Causes restlessness, rapid heart rate, tremors, and seizures.',
-    action: 'Call your vet if significant amounts are consumed.',
-  },
-  {
-    id: 'alcohol',
-    name: 'Alcohol & Raw Yeast Dough',
-    trName: 'Alkol & Çiğ Mayalı Hamur',
-    category: 'food',
-    safety: 'toxic',
-    species: 'both',
-    summary: 'Causes ethanol toxicity, low blood sugar, and dangerous stomach expansion.',
-    action: 'Urgent veterinary evaluation recommended.',
-  },
-  {
-    id: 'aloe-vera',
-    name: 'Aloe Vera',
-    trName: 'Aloe Vera',
-    category: 'plant',
-    safety: 'toxic',
-    species: 'both',
-    summary: 'Saponins in the leaf sap cause vomiting, diarrhea, and lethargy.',
-    action: 'Keep out of reach; consult vet if vomiting persists.',
-  },
-  {
-    id: 'tulip',
-    name: 'Tulips & Daffodils',
-    trName: 'Lale & Nergis',
-    category: 'plant',
-    safety: 'toxic',
-    species: 'both',
-    summary: 'Bulbs are highly concentrated with toxins causing GI upset and cardiac issues.',
-    action: 'Contact vet especially if bulbs were chewed.',
-  },
-  {
-    id: 'avocado',
-    name: 'Avocado',
-    trName: 'Avokado',
-    category: 'food',
-    safety: 'caution',
-    species: 'both',
-    summary: 'Pit is a choking hazard; high fat can trigger pancreatitis; skin contains persin.',
-    action: 'Avoid feeding; monitor for vomiting or diarrhea.',
-  },
-  {
-    id: 'cooked-bones',
-    name: 'Cooked Bones',
-    trName: 'Pişmiş Kemik',
-    category: 'food',
-    safety: 'caution',
-    species: 'both',
-    summary: 'Splinters easily and can cause choking or internal GI perforation.',
-    action: 'Never give cooked poultry/meat bones; watch for gagging or abdominal pain.',
-  },
-  {
-    id: 'dairy',
-    name: 'Milk & Cheese (Dairy)',
-    trName: 'Süt & Peynir',
-    category: 'food',
-    safety: 'caution',
-    species: 'both',
-    summary: 'Most adult cats and many dogs are lactose intolerant, causing diarrhea.',
-    action: 'Offer only tiny amounts of plain yogurt/cheese if tolerated, or avoid.',
-  },
-  {
-    id: 'carrots',
-    name: 'Carrots',
-    trName: 'Havuç',
-    category: 'food',
-    safety: 'safe',
-    species: 'both',
-    summary: 'Low-calorie, rich in fiber and beta-carotene; great crunchy treat.',
-    action: 'Serve raw or steamed in bite-sized pieces.',
-  },
-  {
-    id: 'blueberries',
-    name: 'Blueberries',
-    trName: 'Yaban Mersini',
-    category: 'food',
-    safety: 'safe',
-    species: 'both',
-    summary: 'Antioxidant-rich, low-calorie fruit safe for both dogs and cats.',
-    action: 'Wash well and serve fresh or frozen in moderation.',
-  },
-  {
-    id: 'pumpkin',
-    name: 'Plain Cooked Pumpkin',
-    trName: 'Sade Pişmiş Balkabağı',
-    category: 'food',
-    safety: 'safe',
-    species: 'both',
-    summary: 'Excellent soluble fiber that helps soothe mild constipation or diarrhea.',
-    action: 'Use plain pumpkin only (no sugar, nutmeg, or pie spices).',
-  },
-  {
-    id: 'chicken',
-    name: 'Plain Cooked Chicken',
-    trName: 'Sade Haşlanmış Tavuk',
-    category: 'food',
-    safety: 'safe',
-    species: 'both',
-    summary: 'Lean, easily digestible protein (unless pet has a poultry allergy).',
-    action: 'Serve boneless, skinless, unseasoned.',
-  },
-  {
-    id: 'watermelon',
-    name: 'Seedless Watermelon',
-    trName: 'Çekirdeksiz Karpuz',
-    category: 'food',
-    safety: 'safe',
-    species: 'both',
-    summary: 'Hydrating summer treat packed with vitamins A & C.',
-    action: 'Remove all seeds and rind before serving.',
-  },
+  { id: 'chocolate', key: 'chocolate', category: 'food', safety: 'toxic', species: 'both' },
+  { id: 'grapes', key: 'grapes', category: 'food', safety: 'toxic', species: 'both' },
+  { id: 'onion-garlic', key: 'onion_garlic', category: 'food', safety: 'toxic', species: 'both' },
+  { id: 'xylitol', key: 'xylitol', category: 'food', safety: 'toxic', species: 'dog' },
+  { id: 'lilies', key: 'lilies', category: 'plant', safety: 'toxic', species: 'cat' },
+  { id: 'sago-palm', key: 'sago_palm', category: 'plant', safety: 'toxic', species: 'both' },
+  { id: 'macadamia', key: 'macadamia', category: 'food', safety: 'toxic', species: 'dog' },
+  { id: 'caffeine', key: 'caffeine', category: 'food', safety: 'toxic', species: 'both' },
+  { id: 'alcohol', key: 'alcohol', category: 'food', safety: 'toxic', species: 'both' },
+  { id: 'aloe-vera', key: 'aloe_vera', category: 'plant', safety: 'toxic', species: 'both' },
+  { id: 'tulip', key: 'tulip', category: 'plant', safety: 'toxic', species: 'both' },
+  { id: 'avocado', key: 'avocado', category: 'food', safety: 'caution', species: 'both' },
+  { id: 'cooked-bones', key: 'cooked_bones', category: 'food', safety: 'caution', species: 'both' },
+  { id: 'dairy', key: 'dairy', category: 'food', safety: 'caution', species: 'both' },
+  { id: 'carrots', key: 'carrots', category: 'food', safety: 'safe', species: 'both' },
+  { id: 'blueberries', key: 'blueberries', category: 'food', safety: 'safe', species: 'both' },
+  { id: 'pumpkin', key: 'pumpkin', category: 'food', safety: 'safe', species: 'both' },
+  { id: 'chicken', key: 'chicken', category: 'food', safety: 'safe', species: 'both' },
+  { id: 'watermelon', key: 'watermelon', category: 'food', safety: 'safe', species: 'both' },
 ];
 
 export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
   const petId = route.params?.petId;
   const pet = usePetStore((s) => (petId ? s.pets.find((p) => p.id === petId) : undefined));
   const { colors } = useTheme();
-  const { t, upper } = useTranslation();
+  const { t, upper, language } = useTranslation();
 
   const [query, setQuery] = useState('');
   const [speciesFilter, setSpeciesFilter] = useState<SpeciesFilter>(
@@ -233,7 +64,7 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
   const [safetyFilter, setSafetyFilter] = useState<SafetyFilter>('all');
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim().toLocaleLowerCase(language);
     return TOXIC_GUIDE_DATA.filter((item) => {
       if (speciesFilter !== 'all' && item.species !== 'both' && item.species !== speciesFilter) {
         return false;
@@ -243,12 +74,12 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
       }
       if (!q) return true;
       return (
-        item.name.toLowerCase().includes(q) ||
-        item.trName.toLowerCase().includes(q) ||
-        item.summary.toLowerCase().includes(q)
+        t(toxKey(item, 'n')).toLocaleLowerCase(language).includes(q) ||
+        translate('en', toxKey(item, 'n')).toLowerCase().includes(q) ||
+        t(toxKey(item, 's')).toLocaleLowerCase(language).includes(q)
       );
     });
-  }, [query, speciesFilter, safetyFilter]);
+  }, [query, speciesFilter, safetyFilter, t, language]);
 
   const openEmergencyVet = () => {
     if (pet?.vet?.phone) {
@@ -274,7 +105,7 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
           onPress={openEmergencyVet}
           style={[styles.emergencyBar, { backgroundColor: `${colors.error}18`, borderColor: colors.error }]}
           accessibilityRole="button"
-          accessibilityLabel="Emergency vet contact"
+          accessibilityLabel={t('emergencyVet')}
         >
           <Ionicons name="call-outline" size={20} color={colors.error} />
           <View style={{ flex: 1, marginLeft: 10 }}>
@@ -297,7 +128,7 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
             placeholderTextColor={colors.subtext}
             value={query}
             onChangeText={setQuery}
-            accessibilityLabel="Search toxic foods and plants"
+            accessibilityLabel={t('searchToxicPlaceholder')}
           />
           {query.length > 0 && (
             <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel={t('close')}>
@@ -399,10 +230,10 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
                 <View style={styles.itemHeader}>
                   <View style={{ flex: 1 }}>
                     <Typography style={{ fontWeight: '700', fontSize: 15, color: colors.text }}>
-                      {item.name}
+                      {t(toxKey(item, 'n'))}
                     </Typography>
                     <Typography variant="caption" style={{ color: colors.subtext }}>
-                      {item.trName} · {item.category === 'plant' ? '🌿 Plant' : '🍽️ Food'} ·{' '}
+                      {item.category === 'plant' ? `🌿 ${t('toxPlant')}` : `🍽️ ${t('toxFood')}`} ·{' '}
                       {item.species === 'both' ? '🐕 🐈' : item.species === 'dog' ? '🐕' : '🐈'}
                     </Typography>
                   </View>
@@ -414,10 +245,10 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
                   </View>
                 </View>
                 <Typography style={{ color: colors.text, fontSize: 13, marginTop: 8, lineHeight: 19 }}>
-                  {item.summary}
+                  {t(toxKey(item, 's'))}
                 </Typography>
                 <Typography variant="caption" style={{ color: colors.subtext, marginTop: 6, fontStyle: 'italic' }}>
-                  {item.action}
+                  {t(toxKey(item, 'a'))}
                 </Typography>
               </Card>
             );

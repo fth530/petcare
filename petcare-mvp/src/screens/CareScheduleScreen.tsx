@@ -216,7 +216,7 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
               style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
               value={taskName}
               onChangeText={setTaskName}
-              placeholder="e.g., Bath"
+              placeholder={t('phCareTask')}
               placeholderTextColor={colors.subtext}
               accessibilityLabel={t('careTaskName')}
             />

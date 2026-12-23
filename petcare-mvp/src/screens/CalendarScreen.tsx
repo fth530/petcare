@@ -86,13 +86,13 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       {/* Month navigation */}
       <View style={styles.monthNav}>
-        <Pressable onPress={() => { setCurrentMonth(subMonths(currentMonth, 1)); setSelectedDayKey(null); }} style={styles.navBtn} accessibilityRole="button" accessibilityLabel="Previous month">
+        <Pressable onPress={() => { setCurrentMonth(subMonths(currentMonth, 1)); setSelectedDayKey(null); }} style={styles.navBtn} accessibilityRole="button" accessibilityLabel={t('a11yPrevMonth')}>
           <Ionicons name="chevron-back" size={22} color={colors.primary[500]} />
         </Pressable>
         <Typography style={{ fontSize: 18, fontWeight: '700', color: colors.text }}>
           {formatLocalizedDate(currentMonth, 'MMMM yyyy', language)}
         </Typography>
-        <Pressable onPress={() => { setCurrentMonth(addMonths(currentMonth, 1)); setSelectedDayKey(null); }} style={styles.navBtn} accessibilityRole="button" accessibilityLabel="Next month">
+        <Pressable onPress={() => { setCurrentMonth(addMonths(currentMonth, 1)); setSelectedDayKey(null); }} style={styles.navBtn} accessibilityRole="button" accessibilityLabel={t('a11yNextMonth')}>
           <Ionicons name="chevron-forward" size={22} color={colors.primary[500]} />
         </Pressable>
       </View>
@@ -118,7 +118,7 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
                 key={key}
                 onPress={() => setSelectedDayKey((prev) => (prev === key ? null : key))}
                 accessibilityRole="button"
-                accessibilityLabel={format(day, 'dd MMM yyyy')}
+                accessibilityLabel={format(day, 'd MMMM yyyy', { locale: getDateLocale(language) })}
                 style={[
                   styles.dayCell,
                   isT && { backgroundColor: colors.primary[100], borderRadius: 8 },

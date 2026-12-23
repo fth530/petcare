@@ -58,7 +58,7 @@ describe('BudgetScreen', () => {
     const { getByText, getByPlaceholderText } = render(<BudgetScreen {...makeProps(pet.id)} />);
     fireEvent.press(getByText('+ Add Expense'));
     fireEvent.changeText(getByPlaceholderText('0.00'), '50');
-    fireEvent.changeText(getByPlaceholderText('e.g., Annual checkup'), 'Checkup');
+    fireEvent.changeText(getByPlaceholderText('e.g., yearly checkup'), 'Checkup');
     fireEvent.press(getByText('Save'));
     const updated = usePetStore.getState().pets.find((p) => p.id === pet.id)!;
     expect(updated.expenses).toHaveLength(1);
@@ -70,7 +70,7 @@ describe('BudgetScreen', () => {
     const { getByText, getByPlaceholderText } = render(<BudgetScreen {...makeProps(pet.id)} />);
     fireEvent.press(getByText('+ Add Expense'));
     fireEvent.changeText(getByPlaceholderText('0.00'), '-5');
-    fireEvent.changeText(getByPlaceholderText('e.g., Annual checkup'), 'Bad');
+    fireEvent.changeText(getByPlaceholderText('e.g., yearly checkup'), 'Bad');
     fireEvent.press(getByText('Save'));
     const updated = usePetStore.getState().pets.find((p) => p.id === pet.id)!;
     expect(updated.expenses).toHaveLength(0);

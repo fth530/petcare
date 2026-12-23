@@ -47,6 +47,6 @@ describe('VetMapScreen', () => {
       <VetMapScreen navigation={mockNav} route={mockRoute} />
     );
     fireEvent.press(getByLabelText('Add Clinic'));
-    expect(getByPlaceholderText('e.g., City Animal Hospital')).toBeTruthy();
+    expect(getByPlaceholderText('e.g., City Vet Clinic')).toBeTruthy();
   });
 });

@@ -22,6 +22,7 @@ import { useFeedingGuard } from '../hooks/useFeedingGuard';
 import { shareHealthSummary } from '../services/ExportService';
 import { parseDecimal } from '../utils/numbers';
 import { foodTargetFor } from '../utils/foodTarget';
+import { fill } from '../i18n/translate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetProfile'>;
 
@@ -214,7 +215,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   }, [pet, todaysFood, foodTarget, todaysWater, waterTarget, today, handleAddWater, logMedicationDose, markCareTaskDone, petId, t]);
 
   const handleLongPressEvent = useCallback((eventId: string, title: string) => {
-    Alert.alert(t('deleteEvent'), `Remove "${title}"?`, [
+    Alert.alert(t('deleteEvent'), fill(t('removeItemConfirm'), { name: title }), [
       { text: t('cancel'), style: 'cancel' },
       { text: t('delete'), style: 'destructive', onPress: () => deleteHealthEvent(petId, eventId) },
     ]);
@@ -227,7 +228,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   if (!pet) {
     return (
       <View style={[styles.missingContainer, { backgroundColor: colors.background }]}>
-        <Typography variant="caption" style={{ color: colors.subtext }}>Pet not found.</Typography>
+        <Typography variant="caption" style={{ color: colors.subtext }}>{t('petNotFound')}</Typography>
       </View>
     );
   }
@@ -454,7 +455,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Typography variant="heading" style={{ marginBottom: 16, color: colors.text }}>{t('weightLog')}</Typography>
-            <TextInput label={t('weightKg')} keyboardType="numeric" value={weightInput} onChangeText={setWeightInput} placeholder="e.g., 32.5" autoFocus />
+            <TextInput label={t('weightKg')} keyboardType="numeric" value={weightInput} onChangeText={setWeightInput} placeholder={fill(t('phEg'), { x: '32.5' })} autoFocus />
             <View style={[styles.actionRow, { marginTop: 16 }]}>
               <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => { Keyboard.dismiss(); setWeightModalVisible(false); setWeightInput(''); }} />
               <View style={{ width: 12 }} />

@@ -35,7 +35,7 @@ export const LostPetPosterScreen: React.FC<Props> = ({ route }) => {
 
   const handleGenerate = async () => {
     if (!lastSeenLocation.trim() || !contactPhone.trim()) {
-      Alert.alert(t('errorTitle'), 'Please enter Last Seen Location and Contact Phone.');
+      Alert.alert(t('errorTitle'), t('posterRequired'));
       return;
     }
     setGenerating(true);
@@ -96,7 +96,7 @@ export const LostPetPosterScreen: React.FC<Props> = ({ route }) => {
           label={`${t('lastSeenLocation')} *`}
           value={lastSeenLocation}
           onChangeText={setLastSeenLocation}
-          placeholder="e.g., Central Park near Oak St"
+          placeholder={t('phLastSeen')}
         />
         <TextInput
           label={t('lastSeenDate')}
@@ -116,13 +116,13 @@ export const LostPetPosterScreen: React.FC<Props> = ({ route }) => {
           label={t('rewardOptional')}
           value={reward}
           onChangeText={setReward}
-          placeholder="e.g., $200 / 5000 TL"
+          placeholder={t('phReward')}
         />
         <TextInput
           label={t('distinguishingMarks')}
           value={distinguishingMarks}
           onChangeText={setDistinguishingMarks}
-          placeholder="e.g., Red collar, white spot on left paw"
+          placeholder={t('phMarks')}
           multiline
           numberOfLines={2}
         />

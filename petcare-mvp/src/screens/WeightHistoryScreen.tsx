@@ -16,6 +16,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { formatLocalizedDate } from '../utils/dateUtils';
 import { parseDecimal } from '../utils/numbers';
+import { fill } from '../i18n/translate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WeightHistory'>;
 
@@ -99,7 +100,7 @@ export const WeightHistoryScreen: React.FC<Props> = ({ route }) => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Typography variant="heading" style={{ marginBottom: 16, color: colors.text }}>{t('weightLog')}</Typography>
-            <TextInput label={t('weightKg')} keyboardType="numeric" value={weightInput} onChangeText={setWeightInput} placeholder="e.g., 32.5" autoFocus />
+            <TextInput label={t('weightKg')} keyboardType="numeric" value={weightInput} onChangeText={setWeightInput} placeholder={fill(t('phEg'), { x: '32.5' })} autoFocus />
             <View style={styles.actionRow}>
               <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => { setModalVisible(false); setWeightInput(''); }} />
               <View style={{ width: 12 }} />

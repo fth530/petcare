@@ -156,7 +156,7 @@ export const ActivityLogScreen: React.FC<Props> = ({ route }) => {
 
             <TextInput label={`${t('duration')} *`} value={durationStr} onChangeText={setDurationStr} keyboardType="numeric" placeholder="30" />
             <TextInput label={t('distance')} value={distanceStr} onChangeText={setDistanceStr} keyboardType="decimal-pad" placeholder="2.5" />
-            <TextInput label={t('notes')} value={notes} onChangeText={setNotes} placeholder="Great walk!" multiline numberOfLines={2} />
+            <TextInput label={t('notes')} value={notes} onChangeText={setNotes} placeholder={t('phActivity')} multiline numberOfLines={2} />
 
             <View style={styles.actionRow}>
               <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => setModalVisible(false)} />

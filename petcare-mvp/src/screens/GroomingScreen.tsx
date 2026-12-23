@@ -105,7 +105,7 @@ export const GroomingScreen: React.FC<Props> = ({ route }) => {
               ))}
             </View>
 
-            <TextInput label={`${t('notes')} (optional)`} value={notes} onChangeText={setNotes} placeholder="Any details..." multiline numberOfLines={2} />
+            <TextInput label={`${t('notes')} (optional)`} value={notes} onChangeText={setNotes} placeholder={t('phNotes')} multiline numberOfLines={2} />
 
             <View style={styles.actionRow}>
               <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => { setModalVisible(false); setNotes(''); }} />

@@ -45,8 +45,15 @@ function detectLanguage(): Language {
   }
 }
 
+/** The language last shown, for code that runs outside the provider (like the error screen). */
+let activeLanguage: Language | null = null;
+export function currentLanguage(): Language {
+  return activeLanguage ?? detectLanguage();
+}
+
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLang] = useState<Language>(detectLanguage());
+  activeLanguage = language;
 
   React.useEffect(() => {
     let mounted = true;

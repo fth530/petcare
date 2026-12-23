@@ -225,8 +225,8 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
               {editingMedId ? t('editMedication') : t('addMedication')}
             </Typography>
 
-            <TextInput label={`${t('medicationName')} *`} value={name} onChangeText={setName} placeholder="e.g., Heartgard Plus" />
-            <TextInput label={`${t('dosage')} *`} value={dosage} onChangeText={setDosage} placeholder="e.g., 1 chewable" />
+            <TextInput label={`${t('medicationName')} *`} value={name} onChangeText={setName} placeholder={fill(t('phEg'), { x: 'Heartgard Plus' })} />
+            <TextInput label={`${t('dosage')} *`} value={dosage} onChangeText={setDosage} placeholder={t('phDosage')} />
 
             <Typography variant="caption" style={[styles.label, { color: colors.subtext }]}>{t('frequency')}</Typography>
             <View style={styles.freqRow}>
@@ -245,19 +245,19 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
                 value={customIntervalStr}
                 onChangeText={setCustomIntervalStr}
                 keyboardType="numeric"
-                placeholder="e.g., 90 (every 3 months) or 2"
+                placeholder={t('phInterval')}
               />
             )}
             <TextInput
               label={t('doseTimesLabel')}
               value={reminderTimesStr}
               onChangeText={setReminderTimesStr}
-              placeholder="e.g., 08:00, 20:00"
+              placeholder={fill(t('phEg'), { x: '08:00, 20:00' })}
               autoCapitalize="none"
             />
             <TextInput label={t('startDate')} value={startDate} onChangeText={setStartDate} autoCapitalize="none" autoCorrect={false} placeholder="2025-01-01" />
             <TextInput label={t('endDate')} value={endDate} onChangeText={setEndDate} autoCapitalize="none" autoCorrect={false} placeholder="2025-12-31" />
-            <TextInput label={t('notes')} value={notes} onChangeText={setNotes} placeholder="Any notes..." multiline numberOfLines={2} />
+            <TextInput label={t('notes')} value={notes} onChangeText={setNotes} placeholder={t('phNotes')} multiline numberOfLines={2} />
 
             <View style={styles.actionRow}>
               <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => setModalVisible(false)} />

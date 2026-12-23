@@ -95,7 +95,7 @@ describe('translations', () => {
     expect(translations.tr.save).toBe('Kaydet');
     expect(translations.tr.dog).toBe('Köpek');
     expect(translations.tr.onboardingSkip).toBe('Atla');
-    expect(translations.tr.onboardingGetStarted).toBe('Başla 🐾');
+    expect(translations.tr.onboardingGetStarted).toBe('Başlayalım 🐾');
   });
 
   it('Korean, Dutch, Chinese, Arabic, Polish, and Russian spot-checks', () => {

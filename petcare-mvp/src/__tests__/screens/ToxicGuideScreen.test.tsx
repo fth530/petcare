@@ -11,11 +11,11 @@ describe('ToxicGuideScreen', () => {
       <ToxicGuideScreen navigation={mockNav} route={mockRoute} />
     );
 
-    expect(getByText('Chocolate / Cocoa')).toBeTruthy();
+    expect(getByText('Chocolate and cocoa')).toBeTruthy();
     expect(getByText('Carrots')).toBeTruthy();
 
-    fireEvent.changeText(getByLabelText('Search toxic foods and plants'), 'üzüm');
-    expect(getByText('Grapes & Raisins')).toBeTruthy();
+    fireEvent.changeText(getByLabelText('Search food or plant...'), 'raisin');
+    expect(getByText('Grapes and raisins')).toBeTruthy();
     expect(queryByText('Carrots')).toBeNull();
   });
 
@@ -26,6 +26,6 @@ describe('ToxicGuideScreen', () => {
 
     fireEvent.press(getByText('Safe'));
     expect(getByText('Carrots')).toBeTruthy();
-    expect(queryByText('Chocolate / Cocoa')).toBeNull();
+    expect(queryByText('Chocolate and cocoa')).toBeNull();
   });
 });

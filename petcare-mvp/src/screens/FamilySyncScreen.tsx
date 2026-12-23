@@ -19,13 +19,23 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { clearSyncBase } from '../services/HouseholdSync';
 import { runHouseholdSync } from '../services/HouseholdSnapshot';
+import type { TranslationKey } from '../i18n/translations';
+import { fill } from '../i18n/translate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FamilySync'>;
 
-const ROLES: { value: MemberRole; label: string }[] = [
-  { value: 'owner', label: 'Owner' },
-  { value: 'family', label: 'Family' },
-  { value: 'sitter', label: 'Pet Sitter' },
+const ROLES: { value: MemberRole; label: TranslationKey }[] = [
+  { value: 'owner', label: 'famRoleOwner' },
+  { value: 'family', label: 'famRoleFamily' },
+  { value: 'sitter', label: 'famRoleSitter' },
+];
+const roleLabel = (role: string): TranslationKey | null => ROLES.find((r) => r.value === role)?.label ?? null;
+
+const QUICK_LOG: { label: TranslationKey; action: TranslationKey }[] = [
+  { label: 'famQuickFed', action: 'famActFed' },
+  { label: 'famQuickWater', action: 'famActWater' },
+  { label: 'famQuickWalk', action: 'famActWalk' },
+  { label: 'famQuickMeds', action: 'famActMeds' },
 ];
 
 export const FamilySyncScreen: React.FC<Props> = () => {
@@ -56,18 +66,18 @@ export const FamilySyncScreen: React.FC<Props> = () => {
 
   const handleCreate = () => {
     if (!nameInput.trim()) {
-      Alert.alert(t('errorTitle'), 'Please enter your name.');
+      Alert.alert(t('errorTitle'), t('famEnterName'));
       return;
     }
     const code = generateInviteCode();
-    createHousehold(householdInput.trim() || 'My Pet Family', nameInput.trim(), code);
+    createHousehold(householdInput.trim() || t('famDefaultName'), nameInput.trim(), code);
     setNameInput('');
     setHouseholdInput('');
   };
 
   const handleJoin = () => {
     if (!nameInput.trim() || !codeInput.trim()) {
-      Alert.alert(t('errorTitle'), 'Please enter your name and invite code.');
+      Alert.alert(t('errorTitle'), t('famEnterNameCode'));
       return;
     }
     joinHousehold(codeInput.trim(), nameInput.trim(), role);
@@ -79,7 +89,7 @@ export const FamilySyncScreen: React.FC<Props> = () => {
     if (!householdCode) return;
     try {
       await Share.share({
-        message: `Join our PetCare household "${householdName}" with invite code: ${householdCode}`,
+        message: fill(t('famInviteMsg'), { name: householdName ?? '', code: householdCode }),
       });
     } catch {
       // ignore cancel
@@ -91,26 +101,23 @@ export const FamilySyncScreen: React.FC<Props> = () => {
 
   const syncErrorMessage = (e: unknown, fallback: string) => {
     const msg = e instanceof Error ? e.message : '';
-    if (msg === 'NOT_A_MEMBER') return 'This invite code belongs to a household you have not joined.';
-    if (msg === 'SYNC_CONFLICT') return 'Someone else is syncing right now. Please try again in a moment.';
+    if (msg === 'NOT_A_MEMBER') return t('famNotMember');
+    if (msg === 'SYNC_CONFLICT') return t('famConflict');
     return fallback;
   };
 
   const handlePush = async () => {
     if (!householdCode) return;
     if (!cloudReady) {
-      Alert.alert(
-        'Cloud Sync Setup',
-        'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in .env (and run supabase/schema.sql) to enable live cloud sync.'
-      );
+      Alert.alert(t('famSyncTitle'), t('famNotSetUp'));
       return;
     }
     setSyncing(true);
     try {
       await runSync(true);
-      Alert.alert('Cloud Sync', 'Household synced. Changes from every family member were combined.');
+      Alert.alert(t('famSyncTitle'), t('famSynced'));
     } catch (e) {
-      Alert.alert(t('errorTitle'), syncErrorMessage(e, 'Cloud upload failed. Please check your connection.'));
+      Alert.alert(t('errorTitle'), syncErrorMessage(e, t('famPushFailed')));
     } finally {
       setSyncing(false);
     }
@@ -119,28 +126,22 @@ export const FamilySyncScreen: React.FC<Props> = () => {
   const handlePull = async () => {
     if (!householdCode) return;
     if (!cloudReady) {
-      Alert.alert(
-        'Cloud Sync Setup',
-        'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in .env to pull shared household updates.'
-      );
+      Alert.alert(t('famSyncTitle'), t('famNotSetUp'));
       return;
     }
     setSyncing(true);
     try {
       const { remoteFound } = await runSync(false);
-      Alert.alert(
-        'Cloud Sync',
-        remoteFound ? 'Latest household data downloaded and combined with yours.' : 'No cloud snapshot found for this invite code yet.'
-      );
+      Alert.alert(t('famSyncTitle'), remoteFound ? t('famPulled') : t('famNoSnapshot'));
     } catch (e) {
-      Alert.alert(t('errorTitle'), syncErrorMessage(e, 'Could not fetch cloud data. Please try again.'));
+      Alert.alert(t('errorTitle'), syncErrorMessage(e, t('famPullFailed')));
     } finally {
       setSyncing(false);
     }
   };
 
   const handleLeave = () => {
-    Alert.alert('Leave Household', 'Disconnect from this household?', [
+    Alert.alert(t('famLeaveTitle'), t('famLeaveMsg'), [
       { text: t('cancel'), style: 'cancel' },
       {
         text: t('confirm'),
@@ -225,7 +226,7 @@ export const FamilySyncScreen: React.FC<Props> = () => {
             label={`${t('yourName')} *`}
             value={nameInput}
             onChangeText={setNameInput}
-            placeholder="e.g., Alex"
+            placeholder={t('phYourName')}
           />
 
           {mode === 'create' ? (
@@ -234,7 +235,7 @@ export const FamilySyncScreen: React.FC<Props> = () => {
                 label={t('householdName')}
                 value={householdInput}
                 onChangeText={setHouseholdInput}
-                placeholder="e.g., Smith Pet Family"
+                placeholder={t('phHousehold')}
               />
               <Button title={t('createHousehold')} onPress={handleCreate} />
             </>
@@ -248,7 +249,7 @@ export const FamilySyncScreen: React.FC<Props> = () => {
                 autoCapitalize="characters"
               />
               <Typography variant="caption" style={{ color: colors.subtext, marginBottom: 8 }}>
-                Your Role
+                {t('famYourRole')}
               </Typography>
               <View style={styles.roleRow}>
                 {ROLES.map((r) => (
@@ -265,12 +266,12 @@ export const FamilySyncScreen: React.FC<Props> = () => {
                     accessibilityRole="button"
                   >
                     <Typography style={{ fontSize: 12, color: role === r.value ? colors.primary[700] : colors.subtext }}>
-                      {r.label}
+                      {t(r.label)}
                     </Typography>
                   </Pressable>
                 ))}
               </View>
-              <Button title="Join Household" onPress={handleJoin} />
+              <Button title={t('famJoinBtn')} onPress={handleJoin} />
             </>
           )}
         </Card>
@@ -284,14 +285,14 @@ export const FamilySyncScreen: React.FC<Props> = () => {
                   {householdName}
                 </Typography>
                 <Typography variant="caption" style={{ color: colors.subtext, marginTop: 2 }}>
-                  Signed in as {memberName}
+                  {fill(t('famSignedInAs'), { name: memberName ?? '' })}
                 </Typography>
               </View>
               <Pressable
                 onPress={handleShareInvite}
                 style={[styles.codeBadge, { backgroundColor: colors.primary[100], borderColor: colors.primary[500] }]}
                 accessibilityRole="button"
-                accessibilityLabel="Share household invite code"
+                accessibilityLabel={t('famShareCodeA11y')}
               >
                 <Typography style={{ color: colors.primary[700], fontWeight: '800', fontSize: 13 }}>
                   {householdCode}
@@ -332,20 +333,15 @@ export const FamilySyncScreen: React.FC<Props> = () => {
               {t('quickCheckIn')}
             </Typography>
             <View style={styles.quickLogRow}>
-              {[
-                { label: '🍖 Fed', action: 'fed the pets' },
-                { label: '💧 Water', action: 'refilled fresh water' },
-                { label: '🚶 Walked', action: 'completed a walk' },
-                { label: '💊 Meds', action: 'gave scheduled medication' },
-              ].map((q) => (
+              {QUICK_LOG.map((q) => (
                 <Pressable
                   key={q.label}
-                  onPress={() => addActivity(q.action, pets[0]?.name)}
+                  onPress={() => addActivity(t(q.action), pets[0]?.name)}
                   style={[styles.quickChip, { borderColor: colors.border, backgroundColor: colors.background }]}
                   accessibilityRole="button"
                 >
                   <Typography style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>
-                    {q.label}
+                    {t(q.label)}
                   </Typography>
                 </Pressable>
               ))}
@@ -363,8 +359,8 @@ export const FamilySyncScreen: React.FC<Props> = () => {
                 <Typography style={{ color: colors.text, fontWeight: '600', marginLeft: 8, flex: 1 }}>
                   {m.name}
                 </Typography>
-                <Typography variant="caption" style={{ color: colors.subtext, textTransform: 'capitalize' }}>
-                  {m.role}
+                <Typography variant="caption" style={{ color: colors.subtext }}>
+                  {roleLabel(m.role) ? t(roleLabel(m.role) as TranslationKey) : m.role}
                 </Typography>
               </View>
             ))}
@@ -377,7 +373,7 @@ export const FamilySyncScreen: React.FC<Props> = () => {
             </Typography>
             {activityFeed.length === 0 ? (
               <Typography variant="caption" style={{ color: colors.subtext }}>
-                No activity logged yet.
+                {t('famNoActivity')}
               </Typography>
             ) : (
               activityFeed.slice(0, 15).map((item) => (

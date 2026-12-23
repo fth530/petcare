@@ -119,7 +119,7 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
       {/* Basic info */}
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Section title={t('age')} icon="information-circle-outline">
-          <InfoRow label={t('dateOfBirth')} value={pet.dateOfBirth ? formatLocalizedDate(pet.dateOfBirth, 'dd MMM yyyy', language) : '—'} />
+          <InfoRow label={t('birthDateLabel')} value={pet.dateOfBirth ? formatLocalizedDate(pet.dateOfBirth, 'dd MMM yyyy', language) : '—'} />
           <InfoRow label={t('age')} value={pet.dateOfBirth ? (formatAge(pet.dateOfBirth, t) ?? '—') : '—'} />
           <InfoRow label={t('gender')} value={pet.gender === 'male' ? t('male') : t('female')} />
           <InfoRow label={t('weightLabel')} value={`${pet.weightKg} kg`} />

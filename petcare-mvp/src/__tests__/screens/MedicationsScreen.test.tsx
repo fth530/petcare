@@ -50,7 +50,7 @@ describe('MedicationsScreen', () => {
     const { getByText, getByPlaceholderText } = render(<MedicationsScreen {...makeProps(pet.id)} />);
     fireEvent.press(getByText('+ Add Medication'));
     fireEvent.changeText(getByPlaceholderText('e.g., Heartgard Plus'), 'Apoquel');
-    fireEvent.changeText(getByPlaceholderText('e.g., 1 chewable'), '16mg');
+    fireEvent.changeText(getByPlaceholderText('e.g., 1 tablet'), '16mg');
     fireEvent.press(getByText('Save'));
     const updated = usePetStore.getState().pets.find((p) => p.id === pet.id)!;
     expect(updated.medications).toHaveLength(1);
