@@ -193,7 +193,7 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
 
               <View style={[styles.medInfo, { borderTopColor: colors.border }]}>
                 <View style={styles.infoItem}>
-                  <Typography variant="caption" style={{ color: colors.subtext }}>{t('startDate').replace(' (YYYY-MM-DD)', '')}</Typography>
+                  <Typography variant="caption" style={{ color: colors.subtext }}>{t('startDate').replace(/\s*\([^)]*\)$/, '')}</Typography>
                   <Typography style={{ color: colors.text, fontWeight: '500' }}>{formatLocalizedDate(med.startDate, 'dd MMM yyyy', language)}</Typography>
                 </View>
                 <View style={styles.infoItem}>

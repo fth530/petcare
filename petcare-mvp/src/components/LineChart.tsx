@@ -1,8 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Platform } from 'react-native';
 import Svg, { Path, Circle, Line, Text as SvgText, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+
+/** SVG text falls back to a serif font in browsers; use the system font like the rest of the app. */
+const CHART_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' : undefined;
 
 interface DataPoint {
   x: number; // timestamp or index
@@ -28,7 +31,7 @@ export const LineChart: React.FC<LineChartProps> = ({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const lineColor = color ?? colors.primary[500];
-  const pad = { top: 20, right: 16, bottom: 32, left: 40 };
+  const pad = { top: 20, right: 16, bottom: 32, left: 50 };
   const chartW = width - pad.left - pad.right;
   const chartH = height - pad.top - pad.bottom;
 
@@ -80,7 +83,7 @@ export const LineChart: React.FC<LineChartProps> = ({
           />
           <SvgText
             x={pad.left - 6} y={toY(tick) + 4}
-            fill={colors.subtext} fontSize={10} textAnchor="end"
+            fill={colors.subtext} fontSize={11} fontFamily={CHART_FONT} textAnchor="end"
           >
             {tick}{unit}
           </SvgText>
@@ -102,7 +105,7 @@ export const LineChart: React.FC<LineChartProps> = ({
           <React.Fragment key={i}>
             <Circle cx={toX(d.x)} cy={toY(d.y)} r={data.length > 15 ? 2.5 : 4} fill={lineColor} />
             {showLabel ? (
-              <SvgText x={toX(d.x)} y={pad.top + chartH + 16} fill={colors.subtext} fontSize={9} textAnchor="middle">
+              <SvgText x={toX(d.x)} y={pad.top + chartH + 16} fill={colors.subtext} fontSize={10} fontFamily={CHART_FONT} textAnchor="middle">
                 {d.label}
               </SvgText>
             ) : null}
