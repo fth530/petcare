@@ -106,6 +106,19 @@ export function seriesCovered(events: HealthEvent[], series: VaccineSeries, now:
 /** Days from today used for a catch-up dose when the series dates have all passed. */
 export const CATCH_UP_DAYS = 7;
 
+/** Shortest gap kept between a catch-up dose and the next dose of the same series. */
+export const MIN_DOSE_GAP_DAYS = 14;
+
+/** Whether any vaccine of this series is on record (given or planned), however old. */
+export function seriesOnRecord(events: HealthEvent[], series: VaccineSeries): boolean {
+  const aliases = seriesAliases(series.nameKey);
+  return events.some((e) => {
+    if (e.type !== 'vaccine' || e.status === 'not_needed') return false;
+    const title = `${e.seriesTitle ?? ''} ${e.title}`.toLowerCase();
+    return aliases.some((a) => title.includes(a));
+  });
+}
+
 /**
  * Builds the doses still ahead for a pet. Doses dated before today are left out. When a whole
  * series is in the past (an adult, or no birth date) a single catch-up dose a week from now stands
@@ -139,7 +152,21 @@ export function buildVaccinePlan(pet: Pet, template: VaccineTemplate, opts: { in
         });
       }
     }
-    const ahead = seriesDoses.filter((d) => parseISO(d.date) >= today);
+    let ahead = seriesDoses.filter((d) => parseISO(d.date) >= today);
+    const missed = seriesDoses.some((d) => d.kind === 'dose' && parseISO(d.date) < today);
+    if (ahead.length > 0 && missed && !seriesOnRecord(pet.healthEvents ?? [], series)) {
+      // A young pet whose first doses' dates have passed with nothing on record: start the series
+      // with a catch-up dose soon, and keep the later doses at least two weeks after it.
+      const catchUp = addDays(today, CATCH_UP_DAYS);
+      const earliestNext = addDays(catchUp, MIN_DOSE_GAP_DAYS);
+      ahead = [
+        {
+          planId: `${template.id}-${series.id}-catchup`, seriesId: series.id, nameKey: series.nameKey,
+          doseNumber: 0, kind: 'catchup', date: catchUp.toISOString(), optional: Boolean(series.optional),
+        },
+        ...ahead.filter((d) => parseISO(d.date) >= earliestNext),
+      ];
+    }
     if (ahead.length === 0) {
       if (seriesCovered(pet.healthEvents ?? [], series, now)) continue;
       ahead.push({

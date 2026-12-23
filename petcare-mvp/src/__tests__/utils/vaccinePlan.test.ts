@@ -16,7 +16,8 @@ const cat = VACCINE_TEMPLATES.find((t) => t.id === 'cat-core')!;
 describe('buildVaccinePlan', () => {
   it('gives a 9-week-old puppy the rest of the core series, rabies and its booster', () => {
     const dob = new Date(2026, 9, 20); // ~9 weeks before NOW
-    const plan = buildVaccinePlan(pet({ dateOfBirth: dob.toISOString() }), dog, { includeOptional: false }, NOW);
+    const firstDose = { id: 'd1', type: 'vaccine' as const, title: 'DHPP', date: new Date(2026, 11, 15).toISOString() };
+    const plan = buildVaccinePlan(pet({ dateOfBirth: dob.toISOString(), healthEvents: [firstDose] }), dog, { includeOptional: false }, NOW);
     const ids = plan.map((d) => d.planId);
     expect(ids).toEqual(expect.arrayContaining(['dog-core-dhpp-2', 'dog-core-dhpp-3', 'dog-core-dhpp-4', 'dog-core-rabies-1', 'dog-core-rabies-booster']));
     expect(ids).not.toContain('dog-core-dhpp-1'); // 8 weeks has passed
@@ -89,6 +90,22 @@ describe('vaccine plan store actions', () => {
     expect(planVaccineReminders(usePetStore.getState().pets, NOW)).toHaveLength(2);
     usePetStore.getState().markVaccineNotNeeded('p1', events()[0].id);
     expect(planVaccineReminders(usePetStore.getState().pets, NOW)).toHaveLength(0);
+  });
+});
+
+describe('young pet with missed first doses', () => {
+  it('starts with a catch-up dose and keeps two weeks before the next one when nothing is on record', () => {
+    const dob = new Date(2026, 9, 13); // 10 weeks old: the 8-week dose has passed
+    const plan = buildVaccinePlan(pet({ type: 'cat', dateOfBirth: dob.toISOString() }), cat, { includeOptional: false }, NOW);
+    const fvrcp = plan.filter((d) => d.seriesId === plan.find((p) => p.kind === 'catchup')!.seriesId);
+    expect(fvrcp[0].kind).toBe('catchup');
+    const catchUp = new Date(fvrcp[0].date).getTime();
+    expect(Math.round((catchUp - new Date(2026, 11, 22).getTime()) / 86400000)).toBe(CATCH_UP_DAYS);
+    for (const next of fvrcp.slice(1)) {
+      expect((new Date(next.date).getTime() - catchUp) / 86400000).toBeGreaterThanOrEqual(14);
+    }
+    // rabies starts later (12+ weeks), so it keeps its normal first dose
+    expect(plan.some((d) => d.planId === 'cat-core-rabies-1')).toBe(true);
   });
 });
 

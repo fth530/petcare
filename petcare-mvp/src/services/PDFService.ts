@@ -23,7 +23,7 @@ function formatDate(iso: string): string {
 
 export async function exportPetPassportAsPDF(pet: Pet): Promise<void> {
   const vaccines = pet.healthEvents
-    .filter((e) => e.type === 'vaccine')
+    .filter((e) => e.type === 'vaccine' && e.status !== 'planned' && e.status !== 'not_needed')
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 5);
 

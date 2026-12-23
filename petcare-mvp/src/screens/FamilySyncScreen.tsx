@@ -182,13 +182,11 @@ export const FamilySyncScreen: React.FC<Props> = () => {
             color: cloudReady ? colors.success : colors.primary[700],
           }}
         >
-          {cloudReady
-            ? 'Supabase Cloud Sync connected'
-            : 'Local Household Mode · Configure Supabase in .env for live multi-device sync.'}
+          {cloudReady ? t('familyCloudOn') : t('familyNeedsCloud')}
         </Typography>
       </View>
 
-      {!householdCode ? (
+      {!householdCode && !cloudReady ? null : !householdCode ? (
         <Card>
           <View style={styles.tabRow}>
             <Pressable

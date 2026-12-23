@@ -88,3 +88,28 @@ describe('formatDueDate', () => {
     expect(formatDueDate(new Date(2027, 10, 22), 'en', NOW)).toBe('Nov 22, 2027');
   });
 });
+
+describe('medication taken several times a day', () => {
+  const twice = (logs: string[]) => med({ reminderTimes: ['08:00', '20:00'], logs: logs.map((d, i) => ({ id: `l${i}`, date: d })) });
+  const morning = iso(new Date(2026, 11, 22, 8, 5));
+
+  it('stays due after the first of two daily doses', () => {
+    expect(isMedicationDue(twice([morning]), NOW)).toBe(true);
+    expect(isMedicationDue(twice([morning, iso(NOW)]), NOW)).toBe(false);
+  });
+
+  it('shows dose progress on the Today card and marks done only after all doses', () => {
+    const first = buildTodayItems(pet({ medications: [twice([morning])] }), NOW).find((i) => i.kind === 'medication');
+    expect(first).toMatchObject({ done: false, progress: 1, target: 2 });
+    const both = buildTodayItems(pet({ medications: [twice([morning, iso(NOW)])] }), NOW).find((i) => i.kind === 'medication');
+    expect(both).toMatchObject({ done: true, progress: 2, target: 2 });
+  });
+
+  it('keeps one dose a day when there is a single reminder time or none', () => {
+    const once = med({ reminderTimes: ['08:00'], logs: [{ id: 'l', date: morning }] });
+    expect(isMedicationDue(once, NOW)).toBe(false);
+    const item = buildTodayItems(pet({ medications: [once] }), NOW).find((i) => i.kind === 'medication');
+    expect(item?.target).toBeUndefined();
+    expect(item?.done).toBe(true);
+  });
+});

@@ -12,6 +12,9 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { exportPetPassportAsPDF, exportVetVisitReportAsPDF } from '../services/PDFService';
 import { formatAge, formatLocalizedDate } from '../utils/dateUtils';
+import { localDayKey } from '../utils/todayItems';
+import { fill } from '../i18n/translate';
+import { Medication } from '../types/PetCare';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetPassport'>;
 
@@ -50,11 +53,22 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
   if (!pet) return null;
 
   const vaccines = pet.healthEvents
-    .filter((e) => e.type === 'vaccine')
+    // Only vaccines actually given: planned doses and ones marked not needed are not part of the record.
+    .filter((e) => e.type === 'vaccine' && e.status !== 'planned' && e.status !== 'not_needed')
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 5);
 
-  const activeMeds = (pet.medications ?? []);
+  const todayKey = localDayKey(new Date());
+  const activeMeds = (pet.medications ?? []).filter((m) => !m.endDate || localDayKey(m.endDate) >= todayKey);
+  const freqText = (m: Medication): string => {
+    switch (m.frequency) {
+      case 'daily': return t('freqDaily');
+      case 'weekly': return t('freqWeekly');
+      case 'monthly': return t('freqMonthly');
+      case 'as_needed': return t('freqAsNeeded');
+      default: return m.customIntervalDays ? fill(t('everyNDays'), { n: m.customIntervalDays }) : t('freqCustom');
+    }
+  };
 
   const Section = ({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) => (
     <View style={styles.section}>
@@ -79,7 +93,7 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
       <Card style={[styles.headerCard, { backgroundColor: colors.primary[700] }]}>
         <View style={styles.passportHeader}>
           <View>
-            <Typography style={{ color: '#fff', opacity: 0.7, fontSize: 11, letterSpacing: 2 }}>PET PASSPORT</Typography>
+            <Typography style={{ color: '#fff', opacity: 0.7, fontSize: 11, letterSpacing: 2 }}>{t('passportBadge')}</Typography>
             <Typography style={{ color: '#fff', fontSize: 26, fontWeight: '800', marginTop: 4 }}>{pet.name}</Typography>
             <Typography style={{ color: '#fff', opacity: 0.8, fontSize: 14, marginTop: 2 }}>
               {pet.breed} · {pet.type === 'dog' ? '🐕' : pet.type === 'cat' ? '🐈' : '🐾'}
@@ -103,16 +117,16 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
           <InfoRow label={t('age')} value={pet.dateOfBirth ? (formatAge(pet.dateOfBirth, t) ?? '—') : '—'} />
           <InfoRow label={t('gender')} value={pet.gender === 'male' ? t('male') : t('female')} />
           <InfoRow label={t('weightLabel')} value={`${pet.weightKg} kg`} />
-          <InfoRow label="Microchip ID" value={pet.microchipId || '—'} />
-          <InfoRow label="Neutered / Spayed" value={pet.isNeutered ? 'Yes' : 'No / Unknown'} />
-          {pet.allergies ? <InfoRow label="Allergies" value={pet.allergies} /> : null}
-          {pet.chronicConditions ? <InfoRow label="Chronic Conditions" value={pet.chronicConditions} /> : null}
-          {pet.emergencyContact ? <InfoRow label="Emergency Contact" value={pet.emergencyContact} /> : null}
+          <InfoRow label={t('microchipIdLabel')} value={pet.microchipId || '—'} />
+          <InfoRow label={t('neuteredLabel')} value={pet.isNeutered ? t('yesLabel') : t('noUnknownLabel')} />
+          {pet.allergies ? <InfoRow label={t('allergiesLabel')} value={pet.allergies} /> : null}
+          {pet.chronicConditions ? <InfoRow label={t('chronicLabel')} value={pet.chronicConditions} /> : null}
+          {pet.emergencyContact ? <InfoRow label={t('secEmergency')} value={pet.emergencyContact} /> : null}
         </Section>
       </Card>
 
       {/* Vet info */}
-      {(pet.vet.name || pet.vet.clinic) && (
+      {pet.vet.name || pet.vet.clinic ? (
         <Card style={[styles.card, { backgroundColor: colors.card }]}>
           <Section title={t('vetInfo')} icon="medical-outline">
             {pet.vet.name ? <InfoRow label={t('vetName')} value={pet.vet.name} /> : null}
@@ -120,7 +134,7 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
             {pet.vet.phone ? <InfoRow label={t('vetPhone')} value={pet.vet.phone} /> : null}
           </Section>
         </Card>
-      )}
+      ) : null}
 
       {/* Vaccines */}
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
@@ -155,7 +169,7 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
                 <View style={[styles.vaccineDot, { backgroundColor: '#f59e0b' }]} />
                 <View style={{ flex: 1 }}>
                   <Typography style={{ fontWeight: '600', color: colors.text }}>{m.name}</Typography>
-                  <Typography variant="caption" style={{ color: colors.subtext }}>{m.dosage} · {m.frequency}</Typography>
+                  <Typography variant="caption" style={{ color: colors.subtext }}>{m.dosage} · {freqText(m)}</Typography>
                 </View>
               </View>
             ))

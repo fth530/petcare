@@ -21,7 +21,7 @@ const route = () => ({ params: { petId: usePetStore.getState().pets[0].id } }) a
 describe('PetShareScreen', () => {
   it('explains the setup and keeps the button off without cloud settings', () => {
     const { getByText } = render(<PetShareScreen navigation={nav} route={route()} />);
-    expect(getByText(/Share cards need cloud settings/)).toBeTruthy();
+    expect(getByText(/Share cards need the cloud connection/)).toBeTruthy();
     expect(getByText('Vet contact')).toBeTruthy();
   });
 

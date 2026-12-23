@@ -16,6 +16,7 @@ import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { fill } from '../i18n/translate';
 import { formatLocalizedDate } from '../utils/dateUtils';
 import { exportVetVisitReportAsPDF } from '../services/PDFService';
 import {
@@ -71,7 +72,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
     if (severeRecent.length > 0) {
       return {
         isUrgent: true,
-        message: `⚠️ ${severeRecent.length} ${t('sevSevere').toLowerCase()} symptom(s) logged in the last 7 days (${severeRecent[0].description}). Please consult your veterinarian promptly.`,
+        message: `⚠️ ${fill(t('severeRecentMsg'), { n: severeRecent.length, desc: severeRecent[0].description })}`,
       };
     }
     if (recent7.length >= 3 || moderateRecent.length >= 3) {
@@ -117,16 +118,13 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
 
   const handleRunAITriage = useCallback(async () => {
     if (!pet) return;
-    if (!isGeminiConfigured()) {
-      Alert.alert('Gemini AI Triage', 'Connect the Supabase backend (see README) to enable live Gemini symptom triage.');
-      return;
-    }
+    if (!isGeminiConfigured()) return;
     setTriageLoading(true);
     try {
       const result = await getGeminiSymptomTriage(pet, language);
       setTriageResult(result);
     } catch {
-      Alert.alert(t('errorTitle'), 'Could not run AI triage. Please try again.');
+      Alert.alert(t('errorTitle'), t('aiUnreachable'));
     } finally {
       setTriageLoading(false);
     }
@@ -228,7 +226,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
                 marginLeft: 8,
               }}
             >
-              {t('aiAnalysis')}
+              {triageResult ? t('aiAnalysis') : t('symptomSummary')}
             </Typography>
           </View>
           <Typography
@@ -243,7 +241,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
           {triageResult && triageResult.vetQuestions.length > 0 && (
             <View style={{ marginTop: 10 }}>
               <Typography style={{ fontWeight: '700', color: colors.text, fontSize: 12 }}>
-                Questions for your Vet:
+                {t('questionsForVet')}
               </Typography>
               {triageResult.vetQuestions.map((q, idx) => (
                 <Typography key={idx} variant="caption" style={{ color: colors.subtext, marginTop: 2 }}>
@@ -252,16 +250,18 @@ export const SymptomsScreen: React.FC<Props> = ({ route }) => {
               ))}
             </View>
           )}
-          <Button
-            title={triageLoading ? t('aiLoading') : 'Run Gemini AI Triage'}
-            variant="secondary"
-            onPress={handleRunAITriage}
-            disabled={triageLoading}
-            style={{ marginTop: 12, paddingVertical: 10 }}
-            accessibilityLabel="Run Gemini AI Symptom Triage"
-          />
+          {isGeminiConfigured() ? (
+            <Button
+              title={triageLoading ? t('aiLoading') : t('runAiTriage')}
+              variant="secondary"
+              onPress={handleRunAITriage}
+              disabled={triageLoading}
+              style={{ marginTop: 12, paddingVertical: 10 }}
+              accessibilityLabel={t('runAiTriage')}
+            />
+          ) : null}
           <Typography variant="caption" style={{ color: colors.subtext, marginTop: 8 }}>
-            * Informational only — always consult a licensed veterinarian.
+            * {t('infoOnlyVet')}
           </Typography>
         </Card>
 

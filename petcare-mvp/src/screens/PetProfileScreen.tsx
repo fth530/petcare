@@ -20,6 +20,7 @@ import { formatAge, formatDueDate, formatLocalizedDate } from '../utils/dateUtil
 import { isCareTaskDue, isMedicationDue, vaccineDueDate } from '../utils/todayItems';
 import { useFeedingGuard } from '../hooks/useFeedingGuard';
 import { shareHealthSummary } from '../services/ExportService';
+import { parseDecimal } from '../utils/numbers';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetProfile'>;
 
@@ -150,7 +151,7 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   }, [foodAmount, logFood]);
 
   const handleAddWeight = useCallback(() => {
-    const kg = parseFloat(weightInput);
+    const kg = parseDecimal(weightInput);
     if (!isNaN(kg) && kg > 0 && kg < 1000) {
       addWeightLog(petId, { date: new Date().toISOString(), weightKg: kg });
       Keyboard.dismiss(); setWeightModalVisible(false); setWeightInput('');

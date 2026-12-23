@@ -14,6 +14,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { Pet } from '../types/PetCare';
 import { WEIGHT_MAX_KG, NAME_MAX_LENGTH, FOOD_TARGET_GRAMS, WATER_TARGET_SERVINGS } from '../constants';
+import { parseDecimal } from '../utils/numbers';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditPet'>;
 
@@ -63,14 +64,14 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
       Alert.alert(t('invalidDate'), t('invalidDateMsg'));
       return;
     }
-    const parsedWeight = parseFloat(weightStr);
+    const parsedWeight = parseDecimal(weightStr);
     if (weightStr && (!isFinite(parsedWeight) || parsedWeight < 0 || parsedWeight > WEIGHT_MAX_KG)) {
       Alert.alert(t('invalidWeight'), t('invalidWeightMsg'));
       return;
     }
     const petData = {
       name: name.trim(), type, breed: breed.trim(),
-      weightKg: parseFloat(weightStr) || 0, gender,
+      weightKg: parseDecimal(weightStr) || 0, gender,
       dateOfBirth: dobStr ? new Date(dobStr).toISOString() : existing?.dateOfBirth ?? new Date().toISOString(),
       avatarUri: avatarUri || undefined,
       microchipId: microchipId.trim() || undefined,
@@ -173,16 +174,16 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
 
         {/* Medical ID & Safety */}
         <Typography variant="heading" style={[styles.sectionHeader, { color: colors.text }]}>
-          Medical ID & Safety
+          {t('medicalIdSafety')}
         </Typography>
-        <TextInput label="Microchip ID" value={microchipId} onChangeText={setMicrochipId} placeholder="e.g., 985112000123456" autoCapitalize="characters" />
+        <TextInput label={t('microchipIdLabel')} value={microchipId} onChangeText={setMicrochipId} placeholder="e.g., 985112000123456" autoCapitalize="characters" />
         <View style={[styles.switchRow, { borderColor: colors.border, backgroundColor: colors.card }]}>
-          <Typography style={{ color: colors.text, fontWeight: '500' }}>Neutered / Spayed</Typography>
+          <Typography style={{ color: colors.text, fontWeight: '500' }}>{t('neuteredLabel')}</Typography>
           <Switch value={isNeutered} onValueChange={setIsNeutered} trackColor={{ true: colors.primary[500] }} />
         </View>
-        <TextInput label="Allergies" value={allergies} onChangeText={setAllergies} placeholder="e.g., Chicken, pollen..." />
-        <TextInput label="Chronic Conditions" value={chronicConditions} onChangeText={setChronicConditions} placeholder="e.g., Hip dysplasia, asthma..." />
-        <TextInput label="Emergency Contact" value={emergencyContact} onChangeText={setEmergencyContact} placeholder="Name & Phone" />
+        <TextInput label={t('allergiesLabel')} value={allergies} onChangeText={setAllergies} placeholder="e.g., Chicken, pollen..." />
+        <TextInput label={t('chronicLabel')} value={chronicConditions} onChangeText={setChronicConditions} placeholder="e.g., Hip dysplasia, asthma..." />
+        <TextInput label={t('secEmergency')} value={emergencyContact} onChangeText={setEmergencyContact} placeholder="Name & Phone" />
 
         {/* Vet info */}
         <Typography variant="heading" style={[styles.sectionHeader, { color: colors.text }]}>{t('vetInfo')}</Typography>

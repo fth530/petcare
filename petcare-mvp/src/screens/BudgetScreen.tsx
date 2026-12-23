@@ -14,6 +14,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { Expense } from '../types/PetCare';
 import { formatLocalizedDate } from '../utils/dateUtils';
+import { parseDecimal } from '../utils/numbers';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Budget'>;
 type Category = Expense['category'];
@@ -74,7 +75,7 @@ export const BudgetScreen: React.FC<Props> = ({ route }) => {
   }, [pet?.expenses]);
 
   const handleAdd = () => {
-    const amount = parseFloat(amountStr);
+    const amount = parseDecimal(amountStr);
     if (isNaN(amount) || amount <= 0) { Alert.alert(t('invalidAmount'), t('invalidAmountMsg')); return; }
     if (!description.trim()) { Alert.alert(t('descriptionRequired'), t('descriptionRequiredMsg')); return; }
     addExpense(petId, {

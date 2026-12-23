@@ -32,7 +32,7 @@ supabase/       # schema.sql (RLS) and Edge Functions
 
 - All dates stored as ISO 8601 strings (`new Date().toISOString()`)
 - IDs generated with `generateId()` in petStore (timestamp + random suffix)
-- `hasHydrated` gate in `App.tsx` prevents mock data from loading before AsyncStorage rehydrates
+- `hasHydrated` gate in `App.tsx`: the app starts empty (no sample data); after AsyncStorage rehydrates it only removes the old, untouched sample pet that earlier versions added
 - All interactive elements must have `accessibilityLabel` and `accessibilityRole`
 - New user-facing text goes in `src/i18n/translations.ts` for all 14 languages (a test checks every language has every key)
 - Never put secrets in `EXPO_PUBLIC_` variables; they are compiled into the app

@@ -16,6 +16,7 @@ import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { fill } from '../i18n/translate';
 import { formatLocalizedDate } from '../utils/dateUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CareSchedule'>;
@@ -152,7 +153,7 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
                     <View style={styles.taskInfo}>
                       <Typography style={{ fontWeight: '600', color: colors.text }}>{task.name}</Typography>
                       <Typography variant="caption" style={{ color: colors.subtext }}>
-                        {typeLabel(task.type)} · Every {task.frequencyDays}d
+                        {typeLabel(task.type)} · {fill(t('everyNDays'), { n: task.frequencyDays })}
                       </Typography>
                     </View>
                   </View>

@@ -22,7 +22,18 @@ function lastLogDate(med: Medication): Date | null {
     .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
 }
 
-/** Whether a dose of this medication is due today (and not given yet today). */
+/** Doses a day: a daily medication with several reminder times is given that many times. */
+export function dosesPerDay(med: Medication): number {
+  if (med.frequency !== 'daily') return 1;
+  const times = new Set((med.reminderTimes ?? []).map((t) => t.trim()).filter((t) => /^\d{1,2}:\d{2}$/.test(t)));
+  return Math.max(1, times.size);
+}
+
+export function dosesGivenToday(med: Medication, now: Date = new Date()): number {
+  return (med.logs ?? []).filter((l) => isSameLocalDay(l.date, now)).length;
+}
+
+/** Whether a dose of this medication is due today (and not all of today's doses were given). */
 export function isMedicationDue(med: Medication, now: Date = new Date()): boolean {
   const start = parseISO(med.startDate);
   if (isValid(start) && startOfDay(start) > startOfDay(now)) return false;
@@ -32,7 +43,7 @@ export function isMedicationDue(med: Medication, now: Date = new Date()): boolea
   }
   if (med.frequency === 'as_needed') return false;
   const last = lastLogDate(med);
-  if (last && localDayKey(last) === localDayKey(now)) return false;
+  if (last && localDayKey(last) === localDayKey(now)) return dosesGivenToday(med, now) < dosesPerDay(med);
   if (!last) return true;
   let next: Date;
   switch (med.frequency) {
@@ -45,8 +56,9 @@ export function isMedicationDue(med: Medication, now: Date = new Date()): boolea
   return next <= startOfDay(now);
 }
 
+/** Whether all of today's doses were given. */
 export function medicationGivenToday(med: Medication, now: Date = new Date()): boolean {
-  return (med.logs ?? []).some((l) => isSameLocalDay(l.date, now));
+  return dosesGivenToday(med, now) >= dosesPerDay(med);
 }
 
 /** Whether a care task is due today or overdue. A task never done counts as due. */
@@ -113,10 +125,12 @@ export function buildTodayItems(pet: Pet, now: Date = new Date()): TodayItem[] {
 
   for (const med of pet.medications ?? []) {
     const given = medicationGivenToday(med, now);
-    if (given || isMedicationDue(med, now)) {
+    if (given || dosesGivenToday(med, now) > 0 || isMedicationDue(med, now)) {
+      const perDay = dosesPerDay(med);
       items.push({
         id: `med-${pet.id}-${med.id}`, petId: pet.id, petName: pet.name, kind: 'medication',
         done: given, refId: med.id, title: med.dosage ? `${med.name} · ${med.dosage}` : med.name,
+        ...(perDay > 1 ? { progress: Math.min(dosesGivenToday(med, now), perDay), target: perDay } : {}),
       });
     }
   }
@@ -145,4 +159,21 @@ export function buildTodayItems(pet: Pet, now: Date = new Date()): TodayItem[] {
     }
   }
   return items;
+}
+
+/**
+ * Average grams a day over the last 7 calendar days (today included). Days before the first food
+ * log in that window are not counted, so a pet added yesterday isn't shown as under-eating.
+ */
+export function averageDailyIntake(logs: Array<{ date: string; amountGrams: number }>, now: Date = new Date()): number {
+  const windowStart = startOfDay(addDays(now, -6));
+  const inWindow = logs.filter((l) => {
+    const d = parseISO(l.date);
+    return isValid(d) && d >= windowStart && d <= now;
+  });
+  if (inWindow.length === 0) return 0;
+  const first = inWindow.reduce((min, l) => (parseISO(l.date) < min ? parseISO(l.date) : min), parseISO(inWindow[0].date));
+  const days = differenceInCalendarDays(startOfDay(now), startOfDay(first)) + 1;
+  const total = inWindow.reduce((s, l) => s + l.amountGrams, 0);
+  return Math.round(total / Math.min(Math.max(days, 1), 7));
 }

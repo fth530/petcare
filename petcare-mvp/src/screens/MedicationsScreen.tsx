@@ -12,6 +12,7 @@ import { TextInput } from '../components/TextInput';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
+import { fill } from '../i18n/translate';
 import { addMedicationReminderToCalendar } from '../services/CalendarService';
 import { Medication } from '../types/PetCare';
 import { formatLocalizedDate } from '../utils/dateUtils';
@@ -55,13 +56,13 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
     weekly: t('freqWeekly'),
     monthly: t('freqMonthly'),
     as_needed: t('freqAsNeeded'),
-    custom: 'Custom',
+    custom: t('freqCustom'),
   };
 
   const formatMedSchedule = (med: Medication): string => {
     const base =
       med.frequency === 'custom' && med.customIntervalDays
-        ? `Every ${med.customIntervalDays}d`
+        ? fill(t('everyNDays'), { n: med.customIntervalDays })
         : freqLabel[med.frequency];
     return med.reminderTimes?.length ? `${base} · ${med.reminderTimes.join(', ')}` : base;
   };
@@ -240,7 +241,7 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
 
             {frequency === 'custom' && (
               <TextInput
-                label="Repeat Every (days) *"
+                label={t('repeatEveryDaysLabel')}
                 value={customIntervalStr}
                 onChangeText={setCustomIntervalStr}
                 keyboardType="numeric"
@@ -248,7 +249,7 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
               />
             )}
             <TextInput
-              label="Dose Times (optional, HH:MM)"
+              label={t('doseTimesLabel')}
               value={reminderTimesStr}
               onChangeText={setReminderTimesStr}
               placeholder="e.g., 08:00, 20:00"

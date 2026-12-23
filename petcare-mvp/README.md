@@ -87,5 +87,5 @@ The same checks run on every push and pull request (`.github/workflows/ci.yml`).
 ## Notes
 
 - Dates are stored as ISO 8601 strings.
-- Mock data loads only after persisted state has hydrated, so existing user data is never overwritten.
+- The app starts empty, with no sample data. An untouched sample pet left by an older version is removed once saved data has loaded; one the user has added records to is kept.
 - New Architecture is enabled (`newArchEnabled: true` in `app.json`).

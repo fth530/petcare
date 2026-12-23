@@ -15,6 +15,7 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { formatLocalizedDate } from '../utils/dateUtils';
+import { parseDecimal } from '../utils/numbers';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WeightHistory'>;
 
@@ -42,7 +43,7 @@ export const WeightHistoryScreen: React.FC<Props> = ({ route }) => {
     [sortedLogs]);
 
   const handleAdd = () => {
-    const kg = parseFloat(weightInput);
+    const kg = parseDecimal(weightInput);
     if (!isNaN(kg) && kg > 0 && kg < 1000) {
       addWeightLog(petId, { date: new Date().toISOString(), weightKg: kg });
       setModalVisible(false); setWeightInput('');
@@ -67,7 +68,7 @@ export const WeightHistoryScreen: React.FC<Props> = ({ route }) => {
           <LineChart data={chartData} width={chartWidth - 32} unit=" kg" color={colors.primary[500]} />
         ) : (
           <Typography variant="caption" style={{ color: colors.subtext, textAlign: 'center', marginVertical: 24 }}>
-            {t('noWeightLogs')} Add at least 2 entries to see the chart.
+            {sortedLogs.length === 0 ? `${t('noWeightLogs')} ${t('chartNeedsTwo')}` : t('chartNeedsTwo')}
           </Typography>
         )}
       </Card>

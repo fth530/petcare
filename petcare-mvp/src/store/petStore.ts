@@ -7,7 +7,6 @@ import {
   Medication, ActivityLog, Expense, Photo,
   CareTask, Symptom, InsurancePolicy, SavedVetClinic, Supply,
 } from '../types/PetCare';
-import { translations, TranslationKey } from '../i18n/translations';
 import { useHouseholdStore } from './householdStore';
 
 interface PetStore {
@@ -81,129 +80,28 @@ interface PetStore {
   /** Adds what was bought to the amount left. */
   restockSupply: (supplyId: string, amount: number) => void;
 
-  loadMockDataIfEmpty: () => void;
-  /** Re-label the untouched demo pet's sample entries in the current language. */
-  localizeDemoData: (t: (key: TranslationKey) => string) => void;
+  /** Removes the sample pet that older versions added on first launch, if the user never used it. */
+  removeUntouchedDemoPet: () => void;
 }
 
-const mockPet: Pet = {
-  id: 'mock-1',
-  name: 'Max',
-  type: 'dog',
-  breed: 'Golden Retriever',
-  dateOfBirth: '2021-05-10T00:00:00.000Z',
-  gender: 'male',
-  weightKg: 32,
-  foodTargetGrams: 320,
-  waterTargetServings: 4,
-  vet: { name: 'Dr. Smith', clinic: 'City Vet Clinic', phone: '+1 555 0123', notes: '' },
-  healthEvents: [
-    {
-      id: 'event-1',
-      type: 'vaccine',
-      title: 'Rabies Booster',
-      date: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-      nextDueDate: new Date(Date.now() + 335 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-      id: 'event-2',
-      type: 'vet_visit',
-      title: 'Annual Checkup',
-      date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-  ],
-  foodLogs: [
-    { id: 'food-1', date: new Date().toISOString(), amountGrams: 150 },
-  ],
-  waterLogs: [
-    { id: 'water-1', date: new Date().toISOString(), servings: 2 },
-  ],
-  weightLogs: [
-    { id: 'w-1', date: new Date(Date.now() - 90 * 86400000).toISOString(), weightKg: 30 },
-    { id: 'w-2', date: new Date(Date.now() - 60 * 86400000).toISOString(), weightKg: 31 },
-    { id: 'w-3', date: new Date(Date.now() - 30 * 86400000).toISOString(), weightKg: 31.5 },
-    { id: 'w-4', date: new Date().toISOString(), weightKg: 32 },
-  ],
-  groomingLogs: [
-    { id: 'g-1', date: new Date(Date.now() - 14 * 86400000).toISOString(), type: 'bath' },
-    { id: 'g-2', date: new Date(Date.now() - 7 * 86400000).toISOString(), type: 'nails' },
-  ],
-  medications: [
-    {
-      id: 'med-1',
-      name: 'Heartgard Plus',
-      dosage: '1 chewable',
-      frequency: 'monthly',
-      startDate: new Date(Date.now() - 90 * 86400000).toISOString(),
-      notes: 'Give with food',
-      logs: [
-        { id: 'dose-1', date: new Date(Date.now() - 60 * 86400000).toISOString() },
-        { id: 'dose-2', date: new Date(Date.now() - 30 * 86400000).toISOString() },
-      ],
-    },
-  ],
-  activityLogs: [
-    { id: 'act-1', date: new Date(Date.now() - 2 * 86400000).toISOString(), type: 'walk', durationMinutes: 30, distanceKm: 2.5 },
-    { id: 'act-2', date: new Date(Date.now() - 1 * 86400000).toISOString(), type: 'play', durationMinutes: 20 },
-    { id: 'act-3', date: new Date().toISOString(), type: 'walk', durationMinutes: 45, distanceKm: 3.2 },
-  ],
-  expenses: [
-    { id: 'exp-1', date: new Date(Date.now() - 30 * 86400000).toISOString(), category: 'vet', amount: 120, description: 'Annual Checkup' },
-    { id: 'exp-2', date: new Date(Date.now() - 15 * 86400000).toISOString(), category: 'food', amount: 45, description: 'Dry food 10kg' },
-    { id: 'exp-3', date: new Date(Date.now() - 7 * 86400000).toISOString(), category: 'medicine', amount: 28, description: 'Heartgard Plus' },
-  ],
-  photos: [],
-  careTasks: [
-    { id: 'ct-1', name: 'Bath', type: 'bath', frequencyDays: 14, lastDone: new Date(Date.now() - 12 * 86400000).toISOString() },
-    { id: 'ct-2', name: 'Nail Trim', type: 'nails', frequencyDays: 21, lastDone: new Date(Date.now() - 18 * 86400000).toISOString() },
-    { id: 'ct-3', name: 'Dental', type: 'dental', frequencyDays: 7 },
-  ],
-  symptoms: [],
-};
-
+/** Id of the sample pet ("Max") that versions before this one added on first launch. */
 export const DEMO_PET_ID = 'mock-1';
 
-/** Which sample entry carries which translated label. */
-const DEMO_LABELS: Array<{ list: 'healthEvents' | 'careTasks' | 'expenses' | 'medications'; id: string; field: string; key: TranslationKey }> = [
-  { list: 'healthEvents', id: 'event-1', field: 'title', key: 'demoRabies' },
-  { list: 'healthEvents', id: 'event-2', field: 'title', key: 'demoAnnualCheckup' },
-  { list: 'careTasks', id: 'ct-1', field: 'name', key: 'bath' },
-  { list: 'careTasks', id: 'ct-2', field: 'name', key: 'demoNailTrim' },
-  { list: 'careTasks', id: 'ct-3', field: 'name', key: 'dental' },
-  { list: 'expenses', id: 'exp-1', field: 'description', key: 'demoAnnualCheckup' },
-  { list: 'expenses', id: 'exp-2', field: 'description', key: 'demoDryFood' },
-  { list: 'medications', id: 'med-1', field: 'dosage', key: 'demoChewable' },
-  { list: 'medications', id: 'med-1', field: 'notes', key: 'demoGiveWithFood' },
-];
+// Every record id the sample pet shipped with. A sample pet that holds only these was never used.
+const DEMO_RECORD_IDS = new Set([
+  'event-1', 'event-2', 'food-1', 'water-1', 'w-1', 'w-2', 'w-3', 'w-4', 'g-1', 'g-2',
+  'med-1', 'dose-1', 'dose-2', 'act-1', 'act-2', 'act-3', 'exp-1', 'exp-2', 'exp-3', 'ct-1', 'ct-2', 'ct-3',
+]);
 
-// Labels the demo data shipped with before it was translated.
-const LEGACY_DEMO_VALUES: Partial<Record<TranslationKey, string[]>> = {
-  demoRabies: ['Rabies Booster'], demoAnnualCheckup: ['Annual Checkup'], demoNailTrim: ['Nail Trim'],
-  demoDryFood: ['Dry food 10kg'], demoGiveWithFood: ['Give with food'], demoChewable: ['1 chewable'],
-};
-
-function knownDemoValues(key: TranslationKey): Set<string> {
-  const values = new Set<string>(LEGACY_DEMO_VALUES[key] ?? []);
-  for (const lang of Object.values(translations)) values.add((lang as Record<string, string>)[key]);
-  return values;
-}
-
-/** Relabels demo entries the user hasn't edited. Pure, exported for tests. */
-export function localizeDemoPet(pet: Pet, t: (key: TranslationKey) => string): Pet {
-  if (pet.id !== DEMO_PET_ID) return pet;
-  let next: Pet = pet;
-  for (const label of DEMO_LABELS) {
-    const list = (next[label.list] ?? []) as unknown as Array<Record<string, unknown>>;
-    const idx = list.findIndex((item) => item.id === label.id);
-    if (idx < 0) continue;
-    const current = list[idx][label.field];
-    const wanted = t(label.key);
-    if (typeof current !== 'string' || current === wanted || !knownDemoValues(label.key).has(current)) continue;
-    const copy = [...list];
-    copy[idx] = { ...copy[idx], [label.field]: wanted };
-    next = { ...next, [label.list]: copy };
-  }
-  return next;
+/** True for the old sample pet when the user added nothing to it. Exported for tests. */
+export function isUntouchedDemoPet(pet: Pet): boolean {
+  if (pet.id !== DEMO_PET_ID) return false;
+  const lists: Array<Array<{ id: string }>> = [
+    pet.healthEvents, pet.foodLogs, pet.waterLogs, pet.weightLogs, pet.groomingLogs, pet.medications,
+    pet.activityLogs, pet.expenses, pet.photos ?? [], pet.careTasks ?? [], pet.symptoms ?? [],
+    ...(pet.medications ?? []).map((m) => m.logs),
+  ];
+  return lists.every((list) => (list ?? []).every((item) => DEMO_RECORD_IDS.has(item.id)));
 }
 
 /** Lowers matching supplies by an amount, never below zero. */
@@ -243,16 +141,9 @@ export const usePetStore = create<PetStore>()(
 
       setHasHydrated: (value) => set({ hasHydrated: value }),
 
-      loadMockDataIfEmpty: () => {
-        if (get().pets.length === 0) {
-          set({ pets: [mockPet] });
-        }
-      },
-
-      localizeDemoData: (t) => {
+      removeUntouchedDemoPet: () => {
         const pets = get().pets;
-        const next = pets.map((p) => localizeDemoPet(p, t));
-        if (next.some((p, i) => p !== pets[i])) set({ pets: next });
+        if (pets.some(isUntouchedDemoPet)) set({ pets: pets.filter((p) => !isUntouchedDemoPet(p)) });
       },
 
       addPet: (petData) =>
@@ -280,8 +171,21 @@ export const usePetStore = create<PetStore>()(
       updatePet: (petId, updates) =>
         set((state) => ({ pets: patchPet(state.pets, petId, () => updates) })),
 
+      // A deleted pet takes its insurance policies with it. Its supplies stay (the food is still in
+      // the house) but no longer point at the pet or at its medicines.
       deletePet: (petId) =>
-        set((state) => ({ pets: state.pets.filter((pet) => pet.id !== petId) })),
+        set((state) => {
+          const medIds = new Set((state.pets.find((p) => p.id === petId)?.medications ?? []).map((m) => m.id));
+          return {
+            pets: state.pets.filter((pet) => pet.id !== petId),
+            insurancePolicies: (state.insurancePolicies ?? []).filter((pol) => pol.petId !== petId),
+            supplies: (state.supplies ?? []).map((x) =>
+              x.petId === petId || (x.medicationId && medIds.has(x.medicationId))
+                ? { ...x, petId: x.petId === petId ? undefined : x.petId, medicationId: x.medicationId && medIds.has(x.medicationId) ? undefined : x.medicationId }
+                : x
+            ),
+          };
+        }),
 
       addHealthEvent: (petId, eventData) =>
         set((state) => ({

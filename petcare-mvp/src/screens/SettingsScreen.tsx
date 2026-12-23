@@ -80,7 +80,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const toggleFeeding = async (val: boolean) => {
     setFeedingEnabled(val);
     if (val) {
-      await scheduleDailyFeedingReminder(8, 0);
+      await scheduleDailyFeedingReminder(8, 0, language);
       Alert.alert(t('notifScheduled'), t('feedingReminderSetMsg'));
     } else {
       await cancelDailyFeedingReminder();
@@ -90,7 +90,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const toggleVaccine = async (val: boolean) => {
     setVaccineEnabled(val);
     if (val) {
-      await scheduleVaccineReminders(pets);
+      await scheduleVaccineReminders(pets, language);
       Alert.alert(t('notifScheduled'), t('vaccineRemindersMsg'));
     } else {
       await cancelRemindersByPrefix('vaccine-');
@@ -100,7 +100,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const toggleBirthday = async (val: boolean) => {
     setBirthdayEnabled(val);
     if (val) {
-      await scheduleBirthdayReminders(pets);
+      await scheduleBirthdayReminders(pets, language);
       Alert.alert(t('notifScheduled'), t('birthdayRemindersMsg'));
     } else {
       await cancelRemindersByPrefix('birthday-');
@@ -110,7 +110,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const toggleMedication = async (val: boolean) => {
     setMedicationEnabled(val);
     if (val) {
-      await scheduleMedicationReminders(pets);
+      await scheduleMedicationReminders(pets, language);
       Alert.alert(t('notifScheduled'), t('medicationRemindersMsg'));
     } else {
       await cancelRemindersByPrefix('med-');

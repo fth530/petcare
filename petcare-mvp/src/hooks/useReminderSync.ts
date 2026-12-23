@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { usePetStore } from '../store/petStore';
 import { useSettingsStore } from '../store/settingsStore';
+import { useTranslation } from '../i18n';
 import {
   scheduleBirthdayReminders,
   scheduleMedicationReminders,
@@ -25,6 +26,7 @@ export function useReminderSync(): void {
   const vaccineEnabled = useSettingsStore((s) => s.vaccineEnabled);
   const birthdayEnabled = useSettingsStore((s) => s.birthdayEnabled);
   const medicationEnabled = useSettingsStore((s) => s.medicationEnabled);
+  const { language } = useTranslation();
   const [foregroundTick, setForegroundTick] = useState(0);
 
   useEffect(() => {
@@ -39,11 +41,11 @@ export function useReminderSync(): void {
     if (!vaccineEnabled && !birthdayEnabled && !medicationEnabled) return;
     const handle = setTimeout(() => {
       (async () => {
-        if (vaccineEnabled) await scheduleVaccineReminders(pets);
-        if (birthdayEnabled) await scheduleBirthdayReminders(pets);
-        if (medicationEnabled) await scheduleMedicationReminders(pets);
+        if (vaccineEnabled) await scheduleVaccineReminders(pets, language);
+        if (birthdayEnabled) await scheduleBirthdayReminders(pets, language);
+        if (medicationEnabled) await scheduleMedicationReminders(pets, language);
       })().catch(() => {});
     }, REMINDER_SYNC_DEBOUNCE_MS);
     return () => clearTimeout(handle);
-  }, [pets, hasHydrated, notifsEnabled, vaccineEnabled, birthdayEnabled, medicationEnabled, foregroundTick]);
+  }, [pets, hasHydrated, notifsEnabled, vaccineEnabled, birthdayEnabled, medicationEnabled, foregroundTick, language]);
 }
