@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "petcare-mvp",
-    "slug": "petcare-mvp",
+    "name": "Petvia",
+    "slug": "petvia",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,11 +13,11 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.petcare.mvp",
+      "bundleIdentifier": "com.petvia.app",
       "icon": "./assets/icon.png"
     },
     "android": {
-      "package": "com.petcare.mvp",
+      "package": "com.petvia.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -37,6 +37,7 @@
           "microphonePermission": false
         }
       ]
-    ]
+    ],
+    "scheme": "petvia"
   }
 }

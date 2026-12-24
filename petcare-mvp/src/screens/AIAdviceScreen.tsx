@@ -13,10 +13,10 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import {
-  isGeminiConfigured,
   getGeminiPetAdvice,
   GeminiAdviceItem,
 } from '../services/GeminiService';
+import { useGeminiReady } from '../hooks/useGeminiReady';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AIAdvice'>;
 
@@ -32,7 +32,7 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
   const localAdvice = useMemo(() => (pet ? buildOfflineAdvice(pet, t) : []), [pet, t]);
   const priorityLabel: Record<AdvicePriority, string> = { high: t('prioHigh'), medium: t('prioMedium'), low: t('prioLow') };
   const advice = aiAdvice ?? localAdvice;
-  const geminiReady = isGeminiConfigured();
+  const geminiReady = useGeminiReady();
 
   const handleAskGemini = useCallback(async () => {
     if (!pet) return;

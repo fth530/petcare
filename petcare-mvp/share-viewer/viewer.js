@@ -1,4 +1,4 @@
-// Shows a PetCare share card. Everything from the server is inserted as text, never as HTML.
+// Shows a Petvia share card. Everything from the server is inserted as text, never as HTML.
 (function () {
   var tr = (navigator.language || '').toLowerCase().indexOf('tr') === 0;
   var L = tr ? {
@@ -8,7 +8,7 @@
     vet: 'Veteriner', emergency: 'Acil durum', breed: 'Irk', age: 'Yaş', weight: 'Kilo', sex: 'Cinsiyet', chip: 'Çip', neutered: 'Kısır',
     yes: 'Evet', no: 'Hayır', years: 'yıl', months: 'ay', male: 'Erkek', female: 'Dişi', last: 'Son', next: 'Sonraki', allergies: 'Alerjiler', conditions: 'Hastalıklar',
     freq: { daily: 'Her gün', weekly: 'Haftalık', monthly: 'Aylık', as_needed: 'Gerektiğinde', custom: 'Özel' },
-    footer: 'Bu bilgileri hayvanın sahibi PetCare ile paylaştı. Tıbbi kararlar için veterinerin kendi kayıtlarını esas alın.',
+    footer: 'Bu bilgileri hayvanın sahibi Petvia ile paylaştı. Tıbbi kararlar için veterinerin kendi kayıtlarını esas alın.',
   } : {
     loading: 'Loading…', gone: 'This card is no longer open. It may have expired, or the owner closed it.',
     setup: 'This page is not set up yet.', error: 'The card could not be loaded. Check your connection and reload.',
@@ -16,7 +16,7 @@
     vet: 'Vet', emergency: 'Emergency contact', breed: 'Breed', age: 'Age', weight: 'Weight', sex: 'Sex', chip: 'Microchip', neutered: 'Neutered',
     yes: 'Yes', no: 'No', years: 'y', months: 'mo', male: 'Male', female: 'Female', last: 'Last', next: 'Next', allergies: 'Allergies', conditions: 'Conditions',
     freq: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', as_needed: 'As needed', custom: 'Custom' },
-    footer: 'The owner shared this with PetCare. For medical decisions, go by the vet\u2019s own records.',
+    footer: 'The owner shared this with Petvia. For medical decisions, go by the vet\u2019s own records.',
   };
   var app = document.getElementById('app');
   var state = document.getElementById('state');
@@ -33,7 +33,7 @@
   }
   function show(msg) { state.textContent = msg; }
 
-  var cfg = window.PETCARE_SHARE_CONFIG || {};
+  var cfg = window.PETVIA_SHARE_CONFIG || {};
   var token = (location.hash || '').replace(/^#/, '');
   if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !/^https:\/\//.test(cfg.supabaseUrl)) return show(L.setup);
   if (!/^[A-Za-z0-9_-]{32,}$/.test(token)) return show(L.gone);

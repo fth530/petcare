@@ -28,7 +28,7 @@ describe('PetListScreen', () => {
     const { getByText } = render(
       <PetListScreen navigation={navigation} route={route} />
     );
-    expect(getByText('Welcome to PetCare!')).toBeTruthy();
+    expect(getByText('Welcome to Petvia!')).toBeTruthy();
     expect(getByText('Add Your First Pet')).toBeTruthy();
   });
 

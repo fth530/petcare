@@ -1,4 +1,4 @@
--- PetCare — Supabase schema for Cloud Sync & Family Sharing
+-- Petvia — Supabase schema for Cloud Sync, Family Sharing and pet share cards
 --
 -- Run this in the Supabase SQL Editor, then in Authentication → Sign In / Providers
 -- turn on "Allow anonymous sign-ins". Every app install signs in anonymously and

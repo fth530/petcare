@@ -1,4 +1,4 @@
-@AGENTS.md
+# Petvia — Project Guide
 
 # PetCare MVP — Project Guide
 

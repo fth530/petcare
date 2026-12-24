@@ -77,7 +77,8 @@ export type RootStackParamList = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const linking = {
-  prefixes: ['petcare://'],
+  // petcare:// is the scheme from before the rename; old links keep working.
+  prefixes: ['petvia://', 'petcare://'],
   config: {
     screens: {
       PetList: 'pets',

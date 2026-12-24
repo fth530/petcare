@@ -1,4 +1,4 @@
-# PetCare
+# Petvia
 
 A cross-platform pet-care companion built with Expo SDK 58, React Native 0.88 and TypeScript.
 

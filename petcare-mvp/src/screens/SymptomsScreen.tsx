@@ -20,11 +20,11 @@ import { fill } from '../i18n/translate';
 import { formatLocalizedDate } from '../utils/dateUtils';
 import { exportVetVisitReportAsPDF } from '../services/PDFService';
 import {
-  isGeminiConfigured,
   getGeminiSymptomTriage,
   SymptomTriageResult,
 } from '../services/GeminiService';
 import { useIsPro } from '../hooks/useProSync';
+import { useGeminiReady } from '../hooks/useGeminiReady';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Symptoms'>;
 
@@ -43,6 +43,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
   const deleteSymptom = usePetStore((s) => s.deleteSymptom);
   const { colors } = useTheme();
   const { t, language } = useTranslation();
+  const aiReady = useGeminiReady();
   const isPro = useIsPro();
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -121,7 +122,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const handleRunAITriage = useCallback(async () => {
     if (!pet) return;
-    if (!isGeminiConfigured()) return;
+    if (!aiReady) return;
     setTriageLoading(true);
     try {
       const result = await getGeminiSymptomTriage(pet, language);
@@ -131,7 +132,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
     } finally {
       setTriageLoading(false);
     }
-  }, [pet, language, t]);
+  }, [pet, language, t, aiReady]);
 
   const handleAddSymptom = useCallback(() => {
     const desc = description.trim();
@@ -253,7 +254,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
               ))}
             </View>
           )}
-          {isGeminiConfigured() ? (
+          {aiReady ? (
             <Button
               title={triageLoading ? t('aiLoading') : t('runAiTriage')}
               variant="secondary"

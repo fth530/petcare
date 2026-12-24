@@ -518,6 +518,7 @@ export const usePetStore = create<PetStore>()(
         })),
     }),
     {
+      // Saved under the app's earlier name; kept so data on existing phones still loads.
       name: 'petcare-storage',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({

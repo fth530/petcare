@@ -39,6 +39,48 @@ export function isGeminiConfigured(): boolean {
   return isSupabaseConfigured();
 }
 
+/**
+ * Whether the server side of AI is actually set up. The proxy answers 503 "not_configured" until
+ * its GEMINI_API_KEY secret is added, so the app asks once and keeps AI out of sight until then.
+ * null = not checked yet.
+ */
+let aiReady: boolean | null = null;
+let probe: Promise<boolean> | null = null;
+
+export function geminiReadyCached(): boolean | null {
+  return isGeminiConfigured() ? aiReady : false;
+}
+
+export function checkGeminiReady(): Promise<boolean> {
+  if (!isGeminiConfigured()) return Promise.resolve(false);
+  if (aiReady !== null) return Promise.resolve(aiReady);
+  if (!probe) {
+    probe = (async () => {
+      try {
+        // An empty request is rejected with 400 when the key is set, and 503 when it isn't.
+        const res = await fetch(supabaseUrl(GEMINI_PROXY_PATH), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+          body: JSON.stringify({ parts: [] }),
+        });
+        aiReady = res.status !== 503 && res.status !== 404;
+      } catch {
+        // Offline or unreachable: hide AI for now and ask again next time.
+        probe = null;
+        return false;
+      }
+      return aiReady;
+    })();
+  }
+  return probe;
+}
+
+/** For tests only. */
+export function __resetGeminiReadyForTests(): void {
+  aiReady = null;
+  probe = null;
+}
+
 export function buildPetContext(pet: Pet): string {
   const cutoff30 = subDays(new Date(), 30);
   const recentSymptoms = (pet.symptoms ?? [])
@@ -86,6 +128,7 @@ async function callGemini(parts: Array<Record<string, unknown>>): Promise<string
   });
 
   if (!response.ok) {
+    if (response.status === 503) aiReady = false;
     throw new Error(`Gemini API error: ${response.status}`);
   }
 

@@ -6,6 +6,8 @@ import {
   getGeminiPetAdvice,
   getGeminiSymptomTriage,
   scanHealthDocumentWithGemini,
+  checkGeminiReady,
+  __resetGeminiReadyForTests,
 } from '../../services/GeminiService';
 import { Pet } from '../../types/PetCare';
 
@@ -146,5 +148,17 @@ describe('GeminiService', () => {
     expect(scanned?.title).toBe('Rabies Vaccine');
     expect(scanned?.type).toBe('vaccine');
     expect(scanned?.nextDueDate).toBe('2027-05-01');
+  });
+
+  it('keeps AI hidden until the server has its Gemini key', async () => {
+    expect(await checkGeminiReady()).toBe(false); // no backend at all
+    configureBackend();
+    __resetGeminiReadyForTests();
+    global.fetch = jest.fn().mockResolvedValueOnce(authOk).mockResolvedValueOnce({ ok: false, status: 503 }) as unknown as typeof fetch;
+    expect(await checkGeminiReady()).toBe(false);
+    __resetGeminiReadyForTests();
+    await clearSupabaseSession();
+    global.fetch = jest.fn().mockResolvedValueOnce(authOk).mockResolvedValueOnce({ ok: false, status: 400 }) as unknown as typeof fetch;
+    expect(await checkGeminiReady()).toBe(true);
   });
 });

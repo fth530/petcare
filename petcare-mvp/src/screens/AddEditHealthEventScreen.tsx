@@ -12,7 +12,8 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { HealthEvent } from '../types/PetCare';
-import { isGeminiConfigured, scanHealthDocumentWithGemini } from '../services/GeminiService';
+import { scanHealthDocumentWithGemini } from '../services/GeminiService';
+import { useGeminiReady } from '../hooks/useGeminiReady';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditHealthEvent'>;
 
@@ -29,6 +30,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
   const deleteHealthEvent = usePetStore((s) => s.deleteHealthEvent);
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const aiReady = useGeminiReady();
 
   const [title, setTitle] = useState(existing?.title ?? '');
   const [type, setType] = useState<HealthEvent['type']>(existing?.type ?? 'vaccine');
@@ -75,7 +77,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
 
   const handleScanDocument = async () => {
     if (!documentUri) return;
-    if (!isGeminiConfigured()) {
+    if (!aiReady) {
       return;
       return;
     }
@@ -142,7 +144,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
             <Pressable style={[styles.removeDoc, { backgroundColor: colors.error }]} onPress={() => setDocumentUri('')} accessibilityRole="button">
               <Ionicons name="close" size={16} color="#fff" />
             </Pressable>
-            {isGeminiConfigured() ? (
+            {aiReady ? (
               <Button
                 title={scanningDoc ? t('ocrScanning') : t('ocrButton')}
                 variant="secondary"
