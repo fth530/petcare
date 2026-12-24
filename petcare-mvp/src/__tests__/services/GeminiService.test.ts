@@ -1,4 +1,5 @@
 import { clearSupabaseSession, userIdFromToken } from '../../services/SupabaseClient';
+import { useSettingsStore, AI_CONSENT_VERSION } from '../../store/settingsStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   buildPetContext,
@@ -80,6 +81,8 @@ beforeEach(async () => {
   delete process.env.EXPO_PUBLIC_SUPABASE_URL;
   delete process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
   delete process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  process.env.EXPO_PUBLIC_DOCUMENT_AI = 'on';
+  useSettingsStore.setState({ aiConsent: { version: AI_CONSENT_VERSION, at: '2026-12-24T00:00:00.000Z' } });
 });
 
 describe('GeminiService', () => {
@@ -236,5 +239,25 @@ describe('GeminiService', () => {
     const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
     expect(userIdFromToken(`${b64({ alg: 'HS256' })}.${b64({ sub: '0f5c-uuid', role: 'authenticated' })}.sig`)).toBe('0f5c-uuid');
     expect(userIdFromToken('not-a-token')).toBeNull();
+  });
+
+  it('sends nothing to Gemini until the person has agreed to the notice', async () => {
+    configureBackend();
+    useSettingsStore.setState({ aiConsent: null });
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as unknown as typeof fetch;
+    await expect(getGeminiPetAdvice(MOCK_PET, 'en')).rejects.toThrow('AI_CONSENT_REQUIRED');
+    useSettingsStore.setState({ aiConsent: { version: AI_CONSENT_VERSION - 1, at: '2026-01-01T00:00:00.000Z' } });
+    await expect(getGeminiPetAdvice(MOCK_PET, 'en')).rejects.toThrow('AI_CONSENT_REQUIRED');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends no document while document reading is switched off', async () => {
+    configureBackend();
+    delete process.env.EXPO_PUBLIC_DOCUMENT_AI;
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as unknown as typeof fetch;
+    await expect(scanHealthDocumentWithGemini('file:///doc.jpg')).rejects.toThrow('DOCUMENT_AI_OFF');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

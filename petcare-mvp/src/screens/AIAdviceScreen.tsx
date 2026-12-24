@@ -11,6 +11,7 @@ import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
+import { useAiConsent } from '../hooks/useAiConsent';
 import { useTranslation } from '../i18n';
 import {
   fetchAiUsedThisMonth,
@@ -48,6 +49,8 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
     return () => { alive = false; };
   }, [geminiReady, isPro]);
 
+  const { withConsent, modal: consentModal } = useAiConsent();
+
   const handleAskGemini = useCallback(async () => {
     if (!pet) return;
     if (!geminiReady) return;
@@ -79,7 +82,7 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
       {geminiReady ? (
         <Button
           title={loadingAI ? t('aiLoading') : aiAdvice ? t('refreshAi') : t('askAi')}
-          onPress={handleAskGemini}
+          onPress={() => withConsent(handleAskGemini)}
           disabled={loadingAI}
           style={{ marginBottom: 14 }}
           accessibilityLabel={t('askAi')}
@@ -129,6 +132,7 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
       })}
 
       <View style={{ height: 32 }} />
+      {consentModal}
     </ScrollView>
   );
 };

@@ -7,6 +7,7 @@ import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { useTheme } from '../context/ThemeContext';
+import { isDocumentAiEnabled } from '../config/features';
 import { useTranslation } from '../i18n';
 import type { TranslationKey } from '../i18n/translations';
 import { fill } from '../i18n/translate';
@@ -54,7 +55,10 @@ const REASON_TEXT: Record<ProReason, TranslationKey> = {
   photos: 'proLimitPhotos',
 };
 
-const PRO_FEATURES: TranslationKey[] = ['proFeatPets', 'proFeatAi', 'proFeatScan', 'proFeatPdf', 'proFeatFamily', 'proFeatPhotos'];
+// Document reading is listed only while it is switched on (see config/features).
+const proFeatures = (): TranslationKey[] => [
+  'proFeatPets', 'proFeatAi', ...(isDocumentAiEnabled() ? (['proFeatScan'] as TranslationKey[]) : []), 'proFeatPdf', 'proFeatFamily', 'proFeatPhotos',
+];
 
 export const ProScreen: React.FC<Props> = ({ route, navigation }) => {
   const { colors } = useTheme();
@@ -128,7 +132,7 @@ export const ProScreen: React.FC<Props> = ({ route, navigation }) => {
       ) : null}
 
       <Card style={styles.card}>
-        {PRO_FEATURES.map((k) => (
+        {proFeatures().map((k) => (
           <View key={k} style={styles.feature}>
             <Ionicons name="checkmark-circle" size={20} color={colors.success} />
             <Typography style={{ color: colors.text, marginLeft: 10, flex: 1 }}>{t(k)}</Typography>

@@ -10,6 +10,8 @@ import { TextInput } from '../components/TextInput';
 import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
+import { useAiConsent } from '../hooks/useAiConsent';
+import { isDocumentAiEnabled } from '../config/features';
 import { keepPhotoFile } from '../services/PetPhotoService';
 import { useTranslation } from '../i18n';
 import { HealthEvent } from '../types/PetCare';
@@ -34,6 +36,8 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
   const { colors } = useTheme();
   const { t } = useTranslation();
   const aiReady = useGeminiReady();
+  const documentAi = isDocumentAiEnabled();
+  const { withConsent, modal: consentModal } = useAiConsent();
   const isPro = useIsPro();
   const onAiLimit = useAiLimitHandler();
 
@@ -147,11 +151,11 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
             <Pressable style={[styles.removeDoc, { backgroundColor: colors.error }]} onPress={() => setDocumentUri('')} accessibilityRole="button">
               <Ionicons name="close" size={16} color="#fff" />
             </Pressable>
-            {aiReady ? (
+            {aiReady && documentAi ? (
               <Button
                 title={scanningDoc ? t('ocrScanning') : isPro ? t('ocrButton') : `${t('ocrButton')} · PRO`}
                 variant="secondary"
-                onPress={handleScanDocument}
+                onPress={() => withConsent(handleScanDocument)}
                 disabled={scanningDoc}
                 style={{ marginTop: 10 }}
                 accessibilityLabel={t('ocrButton')}
@@ -167,6 +171,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
       </View>
 
       {isEditing && <Button title={t('deleteEvent')} variant="danger" onPress={handleDelete} style={styles.deleteBtn} />}
+      {consentModal}
     </ScrollView>
   );
 };

@@ -25,6 +25,7 @@ import {
   scheduleMedicationReminders,
 } from '../services/NotificationService';
 import { useIsPro } from '../hooks/useProSync';
+import { useAiConsent } from '../hooks/useAiConsent';
 import { useAccountStore, useSignedInAccount } from '../store/accountStore';
 import { fill } from '../i18n/translate';
 
@@ -55,6 +56,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const { t, language, setLanguage, upper } = useTranslation();
   const isPro = useIsPro();
   const signedIn = useSignedInAccount();
+  const { withConsent, modal: consentModal, consented: aiConsented } = useAiConsent();
+  const setAiConsent = useSettingsStore((s) => s.setAiConsent);
   const accountRowVisible = useAccountStore((s) => s.providers.length > 0) || !!signedIn;
   const resetOnboarding = useOnboardingStore((s) => s.resetOnboarding);
 
@@ -288,6 +291,21 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           </Card>
         </>
       ) : null}
+
+      {/* AI data permission */}
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('aiAdvice'))}</Typography>
+      <Card style={[styles.card, { backgroundColor: colors.card }]}>
+        <Row icon="sparkles-outline" label={t('aiConsentRow')}>
+          <Switch
+            value={aiConsented}
+            onValueChange={(on) => { if (on) withConsent(() => {}); else setAiConsent(null); }}
+            trackColor={{ true: colors.primary[500] }}
+            accessibilityLabel={t('aiConsentRow')}
+          />
+        </Row>
+        <Typography variant="caption" style={{ color: colors.subtext, marginTop: 8 }}>{t('aiConsentRowHint')}</Typography>
+      </Card>
+      {consentModal}
 
       {/* Family & Cloud Sync */}
       <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>

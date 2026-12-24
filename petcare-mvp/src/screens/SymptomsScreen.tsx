@@ -15,6 +15,7 @@ import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
+import { useAiConsent } from '../hooks/useAiConsent';
 import { keepPhotoFile } from '../services/PetPhotoService';
 import { useTranslation } from '../i18n';
 import { fill } from '../i18n/translate';
@@ -122,6 +123,8 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
       setExportingReport(false);
     }
   }, [pet, t, isPro, navigation, language]);
+
+  const { withConsent, modal: consentModal } = useAiConsent();
 
   const handleRunAITriage = useCallback(async () => {
     if (!pet) return;
@@ -261,7 +264,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
             <Button
               title={triageLoading ? t('aiLoading') : t('runAiTriage')}
               variant="secondary"
-              onPress={handleRunAITriage}
+              onPress={() => withConsent(handleRunAITriage)}
               disabled={triageLoading}
               style={{ marginTop: 12, paddingVertical: 10 }}
               accessibilityLabel={t('runAiTriage')}
@@ -383,6 +386,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
           </View>
         </View>
       </Modal>
+      {consentModal}
     </View>
   );
 };

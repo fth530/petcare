@@ -47,10 +47,20 @@ describe('Pro screen without store keys', () => {
 
   it('names what each paid feature unlocks, including AI, scanning and family', () => {
     const nav = { goBack: jest.fn(), navigate: jest.fn() } as any;
-    const { getByText } = render(<ProScreen navigation={nav} route={{ key: 'p', name: 'Pro', params: { reason: 'ai' } } as any} />);
+    const { getByText, queryByText } = render(<ProScreen navigation={nav} route={{ key: 'p', name: 'Pro', params: { reason: 'ai' } } as any} />);
     expect(getByText(translations.en.proLimitAi)).toBeTruthy();
-    for (const k of ['proFeatPets', 'proFeatAi', 'proFeatScan', 'proFeatPdf', 'proFeatFamily', 'proFeatFree'] as const) {
+    for (const k of ['proFeatPets', 'proFeatAi', 'proFeatPdf', 'proFeatFamily', 'proFeatPhotos', 'proFeatFree'] as const) {
       expect(getByText(translations.en[k])).toBeTruthy();
     }
+    // Document reading is off for now, so Pro doesn't promise it.
+    expect(queryByText(translations.en.proFeatScan)).toBeNull();
+  });
+
+  it('lists document reading again once it is switched back on', () => {
+    process.env.EXPO_PUBLIC_DOCUMENT_AI = 'on';
+    const nav = { goBack: jest.fn(), navigate: jest.fn() } as any;
+    const { getByText } = render(<ProScreen navigation={nav} route={{ key: 'p', name: 'Pro', params: undefined } as any} />);
+    expect(getByText(translations.en.proFeatScan)).toBeTruthy();
+    delete process.env.EXPO_PUBLIC_DOCUMENT_AI;
   });
 });

@@ -156,6 +156,11 @@ Deno.serve(async (req: Request) => {
   if (!userId) return json({ error: 'not_signed_in' }, 401);
   const pro = await isPro(userId);
   const readsDocument = parts.some((p) => !!p.inline_data);
+  // Document reading is off unless the DOCUMENT_AI secret is "on" (turn it on with the paid tier:
+  // on the free tier Google may use what is sent, and documents can show the owner's details).
+  if (readsDocument && (Deno.env.get('DOCUMENT_AI') ?? '').trim().toLowerCase() !== 'on') {
+    return json({ error: 'document_ai_off' }, 403);
+  }
   if (readsDocument && !pro) return json({ error: 'pro_required' }, 403);
 
   let quota: { ok?: boolean; reason?: string; used?: number; limit?: number };

@@ -1,4 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { hasAiConsent } from '../store/settingsStore';
+import { isDocumentAiEnabled } from '../config/features';
 import { subDays, parseISO } from 'date-fns';
 import { HealthEvent, Pet } from '../types/PetCare';
 
@@ -168,6 +170,9 @@ async function callGemini(parts: Array<Record<string, unknown>>): Promise<string
   if (!isGeminiConfigured()) {
     throw new Error('GEMINI_NOT_CONFIGURED');
   }
+  // Nothing leaves the phone for Gemini until the person has agreed to the notice.
+  if (!hasAiConsent()) throw new Error('AI_CONSENT_REQUIRED');
+  if (parts.some((p) => 'inline_data' in p) && !isDocumentAiEnabled()) throw new Error('DOCUMENT_AI_OFF');
 
   const response = await fetch(supabaseUrl(GEMINI_PROXY_PATH), {
     method: 'POST',
