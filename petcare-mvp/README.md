@@ -1,5 +1,7 @@
 # Petvia
 
+**İlk derleme ve test rehberi (Türkçe):** [DERLEME-REHBERI.md](DERLEME-REHBERI.md) — Windows'ta Android APK, Mac olmadan TestFlight, satın alma denemesi.
+
 A cross-platform pet-care companion built with Expo SDK 58, React Native 0.88 and TypeScript.
 
 ## Features
