@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, Switch, Pressable, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Switch, Pressable, Alert, Linking } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/RootNavigator';
@@ -28,6 +28,7 @@ import { useIsPro } from '../hooks/useProSync';
 import { useAiConsent } from '../hooks/useAiConsent';
 import { useAccountStore, useSignedInAccount } from '../store/accountStore';
 import { fill } from '../i18n/translate';
+import { privacyPolicyUrl, supportUrl } from '../config/legal';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
@@ -54,6 +55,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const pets = usePetStore((s) => s.pets);
   const { colors, isDark, toggleTheme } = useTheme();
   const { t, language, setLanguage, upper } = useTranslation();
+  const privacyUrl = privacyPolicyUrl(language);
+  const helpUrl = supportUrl();
   const isPro = useIsPro();
   const signedIn = useSignedInAccount();
   const { withConsent, modal: consentModal, consented: aiConsented } = useAiConsent();
@@ -337,6 +340,29 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         <View style={{ height: 12 }} />
         <Button title={t('resetApp')} variant="danger" onPress={handleResetApp} style={styles.dataBtn} accessibilityLabel={t('resetApp')} />
       </Card>
+
+      {/* About: shown once the policy and support pages are live */}
+      {privacyUrl || helpUrl ? (
+        <>
+          <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('aboutSection'))}</Typography>
+          <Card style={[styles.card, { backgroundColor: colors.card }]}>
+            {privacyUrl ? (
+              <Pressable onPress={() => Linking.openURL(privacyUrl).catch(() => {})} accessibilityRole="link" accessibilityLabel={t('proPrivacy')}>
+                <Row icon="shield-checkmark-outline" label={t('proPrivacy')}>
+                  <Ionicons name="open-outline" size={18} color={colors.subtext} />
+                </Row>
+              </Pressable>
+            ) : null}
+            {helpUrl ? (
+              <Pressable onPress={() => Linking.openURL(helpUrl).catch(() => {})} accessibilityRole="link" accessibilityLabel={t('supportRow')}>
+                <Row icon="help-circle-outline" label={t('supportRow')}>
+                  <Ionicons name="open-outline" size={18} color={colors.subtext} />
+                </Row>
+              </Pressable>
+            ) : null}
+          </Card>
+        </>
+      ) : null}
 
       {/* App info */}
       <Typography variant="caption" style={{ color: colors.subtext, textAlign: 'center', marginTop: 8, marginBottom: 32 }}>

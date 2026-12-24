@@ -15,16 +15,13 @@ import { getProOffers, isPurchasesAvailable, purchasePro, restorePro, ProOffer, 
 import { useProStore } from '../store/proStore';
 import { useIsPro } from '../hooks/useProSync';
 import { formatDueDate } from '../utils/dateUtils';
+import { privacyPolicyUrl, termsUrl } from '../config/legal';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Pro'>;
 
-const APPLE_STANDARD_EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
-
 /** Legal links: the owner's own pages from the build settings; Apple's standard terms as fallback on iOS. */
-export function legalLinks(os: string = Platform.OS): { terms: string | null; privacy: string | null } {
-  const terms = process.env.EXPO_PUBLIC_TERMS_URL?.trim() || (os === 'ios' ? APPLE_STANDARD_EULA : null);
-  const privacy = process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() || null;
-  return { terms, privacy };
+export function legalLinks(os: string = Platform.OS, language: string = 'en'): { terms: string | null; privacy: string | null } {
+  return { terms: termsUrl(os), privacy: privacyPolicyUrl(language) };
 }
 
 const PLAN_LABEL: Record<ProPeriod, TranslationKey> = {
@@ -73,7 +70,7 @@ export const ProScreen: React.FC<Props> = ({ route, navigation }) => {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const reason = route.params?.reason;
-  const links = legalLinks();
+  const links = legalLinks(Platform.OS, language);
 
   const load = useCallback(() => {
     if (!available) return;

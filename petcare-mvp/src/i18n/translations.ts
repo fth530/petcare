@@ -693,6 +693,8 @@ export const translations = {
     aiConsentDecline: 'Not now',
     aiConsentRow: 'AI data permission',
     aiConsentRowHint: 'While it\'s off, nothing is sent to the AI. You\'re asked the first time you use it.',
+    aboutSection: 'About',
+    supportRow: 'Help & contact',
   },
   tr: {
     save: 'Kaydet', cancel: 'İptal', delete: 'Sil', edit: 'Düzenle', add: 'Ekle',
@@ -1359,6 +1361,8 @@ export const translations = {
     aiConsentDecline: 'Şimdi değil',
     aiConsentRow: 'Yapay zekâ veri izni',
     aiConsentRowHint: 'Kapalıyken yapay zekâya hiçbir şey gönderilmez. İlk kullandığında sorulur.',
+    aboutSection: 'Hakkında',
+    supportRow: 'Yardım ve iletişim',
   },
   de: {
     save: 'Speichern', cancel: 'Abbrechen', delete: 'Löschen', edit: 'Bearbeiten', add: 'Hinzufügen',
@@ -2025,6 +2029,8 @@ export const translations = {
     aiConsentDecline: 'Jetzt nicht',
     aiConsentRow: 'KI-Datenerlaubnis',
     aiConsentRowHint: 'Solange sie aus ist, wird nichts an die KI gesendet. Du wirst bei der ersten Nutzung gefragt.',
+    aboutSection: 'Über',
+    supportRow: 'Hilfe & Kontakt',
   },
   es: {
     save: 'Guardar', cancel: 'Cancelar', delete: 'Eliminar', edit: 'Editar', add: 'Agregar',
@@ -2691,6 +2697,8 @@ export const translations = {
     aiConsentDecline: 'Ahora no',
     aiConsentRow: 'Permiso de datos para la IA',
     aiConsentRowHint: 'Mientras esté desactivado, no se envía nada a la IA. Se te preguntará la primera vez que la uses.',
+    aboutSection: 'Acerca de',
+    supportRow: 'Ayuda y contacto',
   },
   'pt-BR': {
     save: 'Salvar', cancel: 'Cancelar', delete: 'Excluir', edit: 'Editar', add: 'Adicionar',
@@ -3357,6 +3365,8 @@ export const translations = {
     aiConsentDecline: 'Agora não',
     aiConsentRow: 'Permissão de dados para IA',
     aiConsentRowHint: 'Enquanto estiver desligada, nada é enviado à IA. Você será perguntado na primeira vez que usar.',
+    aboutSection: 'Sobre',
+    supportRow: 'Ajuda e contato',
   },
   fr: {
     save: 'Enregistrer', cancel: 'Annuler', delete: 'Supprimer', edit: 'Modifier', add: 'Ajouter',
@@ -4023,6 +4033,8 @@ export const translations = {
     aiConsentDecline: 'Pas maintenant',
     aiConsentRow: 'Autorisation de données pour l\'IA',
     aiConsentRowHint: 'Tant qu\'elle est désactivée, rien n\'est envoyé à l\'IA. La question vous est posée à la première utilisation.',
+    aboutSection: 'À propos',
+    supportRow: 'Aide et contact',
   },
   ja: {
     save: '保存', cancel: 'キャンセル', delete: '削除', edit: '編集', add: '追加',
@@ -4689,6 +4701,8 @@ export const translations = {
     aiConsentDecline: '今はしない',
     aiConsentRow: 'AIデータの許可',
     aiConsentRowHint: 'オフの間はAIに何も送られません。初めて使うときに確認されます。',
+    aboutSection: 'このアプリについて',
+    supportRow: 'ヘルプとお問い合わせ',
   },
   it: {
     save: 'Salva', cancel: 'Annulla', delete: 'Elimina', edit: 'Modifica', add: 'Aggiungi',
@@ -5355,6 +5369,8 @@ export const translations = {
     aiConsentDecline: 'Non ora',
     aiConsentRow: 'Permesso dati per l\'IA',
     aiConsentRowHint: 'Finché è disattivato, all\'IA non viene inviato nulla. Ti verrà chiesto la prima volta che la usi.',
+    aboutSection: 'Informazioni',
+    supportRow: 'Aiuto e contatti',
   },
   ko: {
     save: '저장', cancel: '취소', delete: '삭제', edit: '편집', add: '추가',
@@ -6021,6 +6037,8 @@ export const translations = {
     aiConsentDecline: '나중에',
     aiConsentRow: 'AI 데이터 권한',
     aiConsentRowHint: '꺼져 있는 동안 AI에 아무것도 보내지 않습니다. 처음 사용할 때 묻습니다.',
+    aboutSection: '정보',
+    supportRow: '도움말 및 문의',
   },
   nl: {
     save: 'Opslaan', cancel: 'Annuleren', delete: 'Verwijderen', edit: 'Bewerken', add: 'Toevoegen',
@@ -6687,6 +6705,8 @@ export const translations = {
     aiConsentDecline: 'Nu niet',
     aiConsentRow: 'AI-gegevenstoestemming',
     aiConsentRowHint: 'Zolang het uit staat, wordt er niets naar de AI gestuurd. Bij het eerste gebruik wordt het gevraagd.',
+    aboutSection: 'Over',
+    supportRow: 'Hulp en contact',
   },
   'zh-CN': {
     save: '保存', cancel: '取消', delete: '删除', edit: '编辑', add: '添加',
@@ -7353,6 +7373,8 @@ export const translations = {
     aiConsentDecline: '暂不',
     aiConsentRow: 'AI 数据权限',
     aiConsentRowHint: '关闭时不会向 AI 发送任何内容。首次使用时会询问你。',
+    aboutSection: '关于',
+    supportRow: '帮助与联系',
   },
   ar: {
     save: 'حفظ', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', add: 'إضافة',
@@ -8019,6 +8041,8 @@ export const translations = {
     aiConsentDecline: 'ليس الآن',
     aiConsentRow: 'إذن بيانات الذكاء الاصطناعي',
     aiConsentRowHint: 'ما دام متوقفًا لا يُرسل أي شيء إلى الذكاء الاصطناعي. ستُسأل عند أول استخدام.',
+    aboutSection: 'حول',
+    supportRow: 'المساعدة والتواصل',
   },
   pl: {
     save: 'Zapisz', cancel: 'Anuluj', delete: 'Usuń', edit: 'Edytuj', add: 'Dodaj',
@@ -8685,6 +8709,8 @@ export const translations = {
     aiConsentDecline: 'Nie teraz',
     aiConsentRow: 'Zgoda na dane dla AI',
     aiConsentRowHint: 'Gdy jest wyłączona, nic nie jest wysyłane do AI. Zapytamy przy pierwszym użyciu.',
+    aboutSection: 'Informacje',
+    supportRow: 'Pomoc i kontakt',
   },
   ru: {
     save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', edit: 'Изменить', add: 'Добавить',
@@ -9351,6 +9377,8 @@ export const translations = {
     aiConsentDecline: 'Не сейчас',
     aiConsentRow: 'Разрешение на данные для ИИ',
     aiConsentRowHint: 'Пока оно выключено, ИИ ничего не получает. Спросим при первом использовании.',
+    aboutSection: 'О приложении',
+    supportRow: 'Помощь и связь',
   },
 } as const;
 
