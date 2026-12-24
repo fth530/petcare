@@ -15,6 +15,7 @@ import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
+import { keepPhotoFile } from '../services/PetPhotoService';
 import { useTranslation } from '../i18n';
 import { fill } from '../i18n/translate';
 import { formatLocalizedDate } from '../utils/dateUtils';
@@ -105,7 +106,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
     }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
     if (!result.canceled && result.assets[0]) {
-      setPhotoUri(result.assets[0].uri);
+      setPhotoUri(await keepPhotoFile(result.assets[0].uri, petId));
     }
   }, [t]);
 

@@ -25,6 +25,7 @@ import { SymptomsScreen } from '../screens/SymptomsScreen';
 import { ToxicGuideScreen } from '../screens/ToxicGuideScreen';
 import { LostPetPosterScreen } from '../screens/LostPetPosterScreen';
 import { FamilySyncScreen } from '../screens/FamilySyncScreen';
+import { AccountScreen } from '../screens/AccountScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { VaccinePlanScreen } from '../screens/VaccinePlanScreen';
 import { SuppliesScreen } from '../screens/SuppliesScreen';
@@ -41,7 +42,7 @@ const FamilyLogTab = withTabBar(FamilyLogScreen, 'FamilyLog');
 const SuppliesTab = withTabBar(SuppliesScreen, 'Supplies');
 const SettingsTab = withTabBar(SettingsScreen, 'Settings');
 
-export type ProReason = 'pets' | 'pdf' | 'ai' | 'scan' | 'family';
+export type ProReason = 'pets' | 'pdf' | 'ai' | 'scan' | 'family' | 'photos';
 
 export type RootStackParamList = {
   Onboarding: undefined;
@@ -69,6 +70,7 @@ export type RootStackParamList = {
   ToxicGuide: { petId?: string };
   LostPetPoster: { petId: string };
   FamilySync: undefined;
+  Account: undefined;
   VaccinePlan: { petId: string };
   Supplies: { petId?: string } | undefined;
   FamilyLog: undefined;
@@ -246,6 +248,11 @@ export const RootNavigator = () => {
               name="FamilySync"
               component={FamilySyncScreen}
               options={{ ...mainScreenOptions, title: t('familySync') }}
+            />
+            <Stack.Screen
+              name="Account"
+              component={AccountScreen}
+              options={{ ...mainScreenOptions, title: t('accTitle') }}
             />
             <Stack.Screen
               name="VaccinePlan"

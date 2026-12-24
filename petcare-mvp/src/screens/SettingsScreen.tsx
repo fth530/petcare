@@ -13,6 +13,7 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation, Language } from '../i18n';
 import { exportPetsAsJSON, importPetsFromJSON } from '../services/ExportService';
+import { mergeSnapshots } from '../services/SyncMerge';
 import {
   requestNotificationPermission,
   scheduleVaccineReminders,
@@ -24,6 +25,7 @@ import {
   scheduleMedicationReminders,
 } from '../services/NotificationService';
 import { useIsPro } from '../hooks/useProSync';
+import { useAccountStore, useSignedInAccount } from '../store/accountStore';
 import { fill } from '../i18n/translate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -49,10 +51,11 @@ const LANG_LABELS: Record<Language, string> = {
 
 export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const pets = usePetStore((s) => s.pets);
-  const importPets = usePetStore((s) => s.importPets);
   const { colors, isDark, toggleTheme } = useTheme();
   const { t, language, setLanguage, upper } = useTranslation();
   const isPro = useIsPro();
+  const signedIn = useSignedInAccount();
+  const accountRowVisible = useAccountStore((s) => s.providers.length > 0) || !!signedIn;
   const resetOnboarding = useOnboardingStore((s) => s.resetOnboarding);
 
   const notifsEnabled = useSettingsStore((s) => s.notifsEnabled);
@@ -124,7 +127,10 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleExport = async () => {
     try {
-      await exportPetsAsJSON(pets);
+      const st = usePetStore.getState();
+      await exportPetsAsJSON({
+        pets: st.pets, insurancePolicies: st.insurancePolicies ?? [], savedVetClinics: st.savedVetClinics ?? [], supplies: st.supplies ?? [],
+      });
       Alert.alert(t('exportData'), t('exportSuccess'));
     } catch {
       Alert.alert(t('errorTitle'), t('exportError'));
@@ -132,17 +138,24 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleImport = async () => {
-    try {
-      const imported = await importPetsFromJSON();
-      if (!imported || imported.length === 0) {
-        Alert.alert(t('errorTitle'), t('exportError'));
-        return;
-      }
-      importPets(imported);
-      Alert.alert(t('importData'), t('importSuccess'));
-    } catch {
-      Alert.alert(t('errorTitle'), t('exportError'));
+    const file = await importPetsFromJSON();
+    if (file === 'cancelled') return;
+    if (!file || file.pets.length === 0) {
+      Alert.alert(t('errorTitle'), t('importNotBackup'));
+      return;
     }
+    const apply = (mode: 'merge' | 'replace') => {
+      const st = usePetStore.getState();
+      const local = { pets: st.pets, insurancePolicies: st.insurancePolicies ?? [], savedVetClinics: st.savedVetClinics ?? [], supplies: st.supplies ?? [] };
+      usePetStore.setState(mode === 'replace' ? file : mergeSnapshots(null, local, file));
+      Alert.alert(t('importData'), t('importSuccess'));
+    };
+    if (pets.length === 0) { apply('replace'); return; }
+    Alert.alert(t('importData'), fill(t('importChoiceMsg'), { n: file.pets.length }), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('importMerge'), onPress: () => apply('merge') },
+      { text: t('importReplace'), style: 'destructive', onPress: () => apply('replace') },
+    ]);
   };
 
   const handleClearData = () => {
@@ -151,7 +164,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       {
         text: t('delete'),
         style: 'destructive',
-        onPress: () => usePetStore.setState({ pets: [], insurancePolicies: [], savedVetClinics: [] }),
+        onPress: () => usePetStore.setState({ pets: [], insurancePolicies: [], savedVetClinics: [], supplies: [] }),
       },
     ]);
   };
@@ -163,7 +176,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         text: t('delete'),
         style: 'destructive',
         onPress: () => {
-          usePetStore.setState({ pets: [], insurancePolicies: [], savedVetClinics: [] });
+          usePetStore.setState({ pets: [], insurancePolicies: [], savedVetClinics: [], supplies: [] });
           resetNotificationSettings();
           resetOnboarding();
         },
@@ -252,6 +265,29 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           </>
         )}
       </Card>
+
+      {/* Account & backup: only once sign-in works on this phone, or while signed in */}
+      {accountRowVisible ? (
+        <>
+          <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('accTitle'))}</Typography>
+          <Card style={[styles.card, { backgroundColor: colors.card }]}>
+            <Pressable
+              onPress={() => navigation.navigate('Account')}
+              style={[styles.row, { borderBottomWidth: 0 }]}
+              accessibilityRole="button"
+              accessibilityLabel={t('accTitle')}
+            >
+              <View style={[styles.rowLeft, { flex: 1 }]}>
+                <Ionicons name={signedIn ? 'cloud-done-outline' : 'cloud-upload-outline'} size={20} color={colors.primary[500]} style={{ marginRight: 12 }} />
+                <Typography style={{ color: colors.text, flex: 1 }} numberOfLines={1}>
+                  {signedIn ? (signedIn.email ?? t('accSignedInShort')) : t('accSignInRow')}
+                </Typography>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.subtext} />
+            </Pressable>
+          </Card>
+        </>
+      ) : null}
 
       {/* Family & Cloud Sync */}
       <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>

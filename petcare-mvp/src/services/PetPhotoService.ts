@@ -11,7 +11,7 @@ export type PhotoPick =
   | { status: 'denied'; source: PhotoSource }
   | { status: 'failed' };
 
-const PHOTO_DIR = 'pet-photos/';
+export const PHOTO_DIR = 'pet-photos/';
 /** Web photos are kept as small JPEGs inside the app's own storage, so this keeps them light. */
 const WEB_SIZE = 512;
 
@@ -53,11 +53,54 @@ async function keepPhoto(uri: string, petId: string): Promise<string | null> {
   return target;
 }
 
+/**
+ * Keeps a picked picture (album photo, vet document, symptom photo) as a file the app owns, so it
+ * doesn't vanish when the picker's temporary file is cleaned up. Returns the original uri if the
+ * copy fails, and on the web.
+ */
+export async function keepPhotoFile(uri: string, petId: string): Promise<string> {
+  if (Platform.OS === 'web' || !FileSystem.documentDirectory) return uri;
+  try {
+    const dir = FileSystem.documentDirectory + PHOTO_DIR;
+    await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => {});
+    const ext = /\.(png|jpe?g|heic|webp)$/i.exec(uri)?.[1]?.toLowerCase() ?? 'jpg';
+    const target = `${dir}${petId.replace(/[^\w-]/g, '')}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+    await FileSystem.copyAsync({ from: uri, to: target });
+    return target;
+  } catch {
+    return uri;
+  }
+}
+
+/** The file name of a photo kept in the app's photo folder, or null for any other uri. */
+export function photoFileName(uri: string | undefined): string | null {
+  if (!uri || !uri.startsWith('file:')) return null;
+  const m = /\/pet-photos\/([\w.-]+)$/.exec(uri);
+  return m ? m[1] : null;
+}
+
+/** Where a kept photo lives on this phone now. */
+export function localPhotoUri(name: string): string {
+  return `${FileSystem.documentDirectory ?? ''}${PHOTO_DIR}${name}`;
+}
+
+/**
+ * iOS can move the app's folder after an update or a restore, which breaks a saved full path.
+ * Kept photos are pointed back at the current folder; any other uri is left as it is.
+ */
+export function relinkPhotoUri(uri: string | undefined): string | undefined {
+  const name = photoFileName(uri);
+  if (!name || !FileSystem.documentDirectory) return uri;
+  const current = localPhotoUri(name);
+  return current === uri ? uri : current;
+}
+
 /** Removes a photo the app copied earlier; anything else is left alone. */
 export async function forgetPetPhoto(uri?: string): Promise<void> {
   if (!uri || Platform.OS === 'web' || !FileSystem.documentDirectory) return;
-  if (!uri.startsWith(FileSystem.documentDirectory + PHOTO_DIR)) return;
-  await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+  const name = photoFileName(uri);
+  if (!name) return;
+  await FileSystem.deleteAsync(localPhotoUri(name), { idempotent: true }).catch(() => {});
 }
 
 function toSmallDataUri(src: string): Promise<string | null> {

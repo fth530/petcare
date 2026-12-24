@@ -11,6 +11,7 @@ import { I18nProvider } from './src/i18n';
 import { useReminderSync } from './src/hooks/useReminderSync';
 import { useHouseholdAutoSync } from './src/hooks/useHouseholdAutoSync';
 import { useProSync } from './src/hooks/useProSync';
+import { useAccountBackup } from './src/hooks/useAccountBackup';
 import { installWebAlert } from './src/utils/webAlert';
 
 installWebAlert();
@@ -24,6 +25,7 @@ function AppInner() {
   useReminderSync();
   useHouseholdAutoSync();
   useProSync();
+  useAccountBackup();
 
   useEffect(() => {
     // Older versions filled an empty app with a sample pet; take it away unless it was used.

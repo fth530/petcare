@@ -51,9 +51,10 @@ const REASON_TEXT: Record<ProReason, TranslationKey> = {
   ai: 'proLimitAi',
   scan: 'proLimitScan',
   family: 'proLimitFamily',
+  photos: 'proLimitPhotos',
 };
 
-const PRO_FEATURES: TranslationKey[] = ['proFeatPets', 'proFeatAi', 'proFeatScan', 'proFeatPdf', 'proFeatFamily'];
+const PRO_FEATURES: TranslationKey[] = ['proFeatPets', 'proFeatAi', 'proFeatScan', 'proFeatPdf', 'proFeatFamily', 'proFeatPhotos'];
 
 export const ProScreen: React.FC<Props> = ({ route, navigation }) => {
   const { colors } = useTheme();

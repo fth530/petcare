@@ -10,6 +10,7 @@ import { TextInput } from '../components/TextInput';
 import { Button } from '../components/Button';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
+import { keepPhotoFile } from '../services/PetPhotoService';
 import { useTranslation } from '../i18n';
 import { HealthEvent } from '../types/PetCare';
 import { scanHealthDocumentWithGemini } from '../services/GeminiService';
@@ -76,7 +77,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
     const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!granted) { Alert.alert(t('permissionNeeded'), t('photoPermissionMsg')); return; }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
-    if (!result.canceled && result.assets[0]) setDocumentUri(result.assets[0].uri);
+    if (!result.canceled && result.assets[0]) setDocumentUri(await keepPhotoFile(result.assets[0].uri, petId));
   };
 
   const handleScanDocument = async () => {

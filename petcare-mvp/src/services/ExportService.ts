@@ -1,10 +1,22 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { Pet } from '../types/PetCare';
+import * as DocumentPicker from 'expo-document-picker';
+import { InsurancePolicy, Pet, SavedVetClinic, Supply } from '../types/PetCare';
 import { format, parseISO } from 'date-fns';
 
-export async function exportPetsAsJSON(pets: Pet[]): Promise<void> {
-  const json = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), pets }, null, 2);
+/** Everything a backup file holds. Photos themselves are not in the file, only their names. */
+export interface BackupFile {
+  pets: Pet[];
+  insurancePolicies: InsurancePolicy[];
+  savedVetClinics: SavedVetClinic[];
+  supplies: Supply[];
+}
+
+export async function exportPetsAsJSON(data: BackupFile | Pet[]): Promise<void> {
+  const file: BackupFile = Array.isArray(data)
+    ? { pets: data, insurancePolicies: [], savedVetClinics: [], supplies: [] }
+    : data;
+  const json = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), ...file }, null, 2);
   const uri = FileSystem.documentDirectory + 'petcare-backup.json';
   await FileSystem.writeAsStringAsync(uri, json, { encoding: FileSystem.EncodingType.UTF8 });
   if (await Sharing.isAvailableAsync()) {
@@ -58,18 +70,39 @@ function normalizeImportedPet(raw: unknown): Pet | null {
   };
 }
 
-export async function importPetsFromJSON(): Promise<Pet[] | null> {
+const objectsWithId = <T>(v: unknown): T[] =>
+  Array.isArray(v) ? (v.filter((x) => x && typeof x === 'object' && typeof (x as { id?: unknown }).id === 'string') as T[]) : [];
+
+/** Reads a backup file's text (version 1 files hold only pets). Null when it isn't a Petvia backup. */
+export function parseBackupFile(json: string): BackupFile | null {
   try {
-    const uri = FileSystem.documentDirectory + 'petcare-backup.json';
-    const exists = await FileSystem.getInfoAsync(uri);
-    if (!exists.exists) return null;
-    const json = await FileSystem.readAsStringAsync(uri);
-    const data = JSON.parse(json) as { pets?: unknown };
+    const data = JSON.parse(json) as Record<string, unknown>;
     if (!Array.isArray(data.pets)) return null;
-    const validated = data.pets
-      .map(normalizeImportedPet)
-      .filter((p): p is Pet => p !== null);
-    return validated;
+    return {
+      pets: data.pets.map(normalizeImportedPet).filter((p): p is Pet => p !== null),
+      insurancePolicies: objectsWithId<InsurancePolicy>(data.insurancePolicies),
+      savedVetClinics: objectsWithId<SavedVetClinic>(data.savedVetClinics),
+      supplies: objectsWithId<Supply>(data.supplies),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lets the person pick a backup file from the phone (Files, Drive, a WhatsApp download…).
+ * Returns 'cancelled' when they close the picker, null when the file isn't a Petvia backup.
+ */
+export async function importPetsFromJSON(): Promise<BackupFile | 'cancelled' | null> {
+  try {
+    const picked = await DocumentPicker.getDocumentAsync({
+      type: ['application/json', 'text/plain', '*/*'],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (picked.canceled || !picked.assets?.[0]?.uri) return 'cancelled';
+    const json = await FileSystem.readAsStringAsync(picked.assets[0].uri);
+    return parseBackupFile(json);
   } catch {
     return null;
   }

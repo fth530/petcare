@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { foodTargetFor, needsCatTargetMigration } from '../utils/foodTarget';
 import { addMonths, differenceInCalendarMonths, isValid, parseISO } from 'date-fns';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { mapPetPictures } from '../utils/petPhotoRefs';
+import { relinkPhotoUri } from '../services/PetPhotoService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Pet, HealthEvent, FoodLog, WaterLog, WeightLog, GroomingLog,
@@ -528,6 +530,13 @@ export const usePetStore = create<PetStore>()(
         supplies: state.supplies,
       }),
       onRehydrateStorage: () => (state) => {
+        // Point kept photos at the app's current folder (iOS can move it after an update).
+        if (state?.pets?.length) {
+          const relinked = state.pets.map((pet) => mapPetPictures(pet, (uri) => relinkPhotoUri(uri) ?? uri));
+          if (relinked.some((pet, i) => JSON.stringify(pet) !== JSON.stringify(state.pets[i]))) {
+            usePetStore.setState({ pets: relinked });
+          }
+        }
         state?.setHasHydrated(true);
       },
     }

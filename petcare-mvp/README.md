@@ -41,7 +41,8 @@ To turn on cloud sync and Gemini:
    ```
 4. Run [`supabase/ai_quota.sql`](supabase/ai_quota.sql). It holds the AI allowance: 3 requests a month on the free plan, 200 a month and 30 a day on Pro, and at most 500 free requests a day across all users. Reading documents is Pro only.
 5. To let the server see who has Pro, add the RevenueCat **secret** API key (`sk_...`, RevenueCat → Project settings → API keys) as the `REVENUECAT_SECRET_KEY` secret. Without it everyone gets the free allowance.
-6. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+6. Optional accounts and backup: run [`supabase/accounts.sql`](supabase/accounts.sql), deploy the `pro-status` function, switch on Apple and Google under **Authentication → Sign In / Providers** and turn on **Allow manual linking**. Set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` for the build. Until then the sign-in buttons stay hidden.
+7. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 
 Never put an API key in an `EXPO_PUBLIC_` variable: those values are compiled into the app and anyone can read them.
 
@@ -74,7 +75,8 @@ src/
 supabase/
   schema.sql    Tables, row-level security and functions
   ai_quota.sql  AI allowance counters (free and Pro)
-  functions/    Edge Functions (gemini-proxy)
+  accounts.sql  Account backups, photo backup storage, account deletion
+  functions/    Edge Functions (gemini-proxy, pro-status)
 ```
 
 ## Checks

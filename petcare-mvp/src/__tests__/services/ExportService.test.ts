@@ -1,5 +1,8 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import * as DocumentPicker from 'expo-document-picker';
+
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 import {
   exportPetsAsJSON,
   importPetsFromJSON,
@@ -49,32 +52,56 @@ describe('ExportService', () => {
   });
 
   describe('importPetsFromJSON', () => {
-    it('returns null when backup file does not exist', async () => {
-      (FileSystem.getInfoAsync as jest.Mock).mockResolvedValueOnce({ exists: false });
-      const result = await importPetsFromJSON();
-      expect(result).toBeNull();
+    const pick = (json: string) => {
+      (DocumentPicker.getDocumentAsync as jest.Mock).mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///picked/backup.json' }] });
+      (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValueOnce(json);
+    };
+
+    it('lets the person pick the file from the phone, and reports a closed picker', async () => {
+      (DocumentPicker.getDocumentAsync as jest.Mock).mockResolvedValueOnce({ canceled: true, assets: null });
+      expect(await importPetsFromJSON()).toBe('cancelled');
     });
 
-    it('parses and normalizes valid backup pets', async () => {
-      (FileSystem.getInfoAsync as jest.Mock).mockResolvedValueOnce({ exists: true });
-      (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValueOnce(
-        JSON.stringify({ version: 1, pets: [{ id: 'p1', name: 'Buddy', type: 'dog', gender: 'male', weightKg: 25 }] })
-      );
+    it('reads an older file that only has pets', async () => {
+      pick(JSON.stringify({ version: 1, pets: [{ id: 'p1', name: 'Buddy', type: 'dog', gender: 'male', weightKg: 25 }] }));
       const result = await importPetsFromJSON();
-      expect(result).toHaveLength(1);
-      expect(result![0].name).toBe('Buddy');
-      expect(result![0].healthEvents).toEqual([]);
-      expect(result![0].medications).toEqual([]);
+      expect(result).not.toBe('cancelled');
+      const file = result as Exclude<typeof result, 'cancelled' | null>;
+      expect(file.pets).toHaveLength(1);
+      expect(file.pets[0].name).toBe('Buddy');
+      expect(file.pets[0].healthEvents).toEqual([]);
+      expect(file.supplies).toEqual([]);
+      expect(FileSystem.readAsStringAsync).toHaveBeenCalledWith('file:///picked/backup.json');
     });
 
-    it('filters out malformed pet entries', async () => {
-      (FileSystem.getInfoAsync as jest.Mock).mockResolvedValueOnce({ exists: true });
-      (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValueOnce(
-        JSON.stringify({ version: 1, pets: [{ id: 'p1', name: 'Valid' }, { bad: true }, null] })
-      );
-      const result = await importPetsFromJSON();
-      expect(result).toHaveLength(1);
-      expect(result![0].name).toBe('Valid');
+    it('keeps supplies, insurance and clinics from a new file and drops malformed pets', async () => {
+      pick(JSON.stringify({
+        version: 2,
+        pets: [{ id: 'p1', name: 'Valid' }, { bad: true }, null],
+        supplies: [{ id: 's1', name: 'Food' }, { name: 'no id' }],
+        insurancePolicies: [{ id: 'i1' }],
+        savedVetClinics: [{ id: 'c1' }],
+      }));
+      const file = (await importPetsFromJSON()) as Exclude<Awaited<ReturnType<typeof importPetsFromJSON>>, 'cancelled' | null>;
+      expect(file.pets.map((p) => p.name)).toEqual(['Valid']);
+      expect(file.supplies.map((x) => x.id)).toEqual(['s1']);
+      expect(file.insurancePolicies).toHaveLength(1);
+      expect(file.savedVetClinics).toHaveLength(1);
+    });
+
+    it('says when a file is not a Petvia backup', async () => {
+      pick('{"hello": 1}');
+      expect(await importPetsFromJSON()).toBeNull();
+    });
+  });
+
+  describe('exportPetsAsJSON with everything', () => {
+    it('puts supplies, insurance and clinics in the file', async () => {
+      await exportPetsAsJSON({ pets: [MOCK_PET], supplies: [{ id: 's1' } as never], insurancePolicies: [], savedVetClinics: [] });
+      const [, content] = (FileSystem.writeAsStringAsync as jest.Mock).mock.calls[0];
+      const parsed = JSON.parse(content);
+      expect(parsed.version).toBe(2);
+      expect(parsed.supplies).toEqual([{ id: 's1' }]);
     });
   });
 

@@ -13,6 +13,7 @@ import { Button } from '../components/Button';
 import { TextInput } from '../components/TextInput';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
+import { keepPhotoFile, forgetPetPhoto } from '../services/PetPhotoService';
 import { useTranslation } from '../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PhotoAlbum'>;
@@ -43,7 +44,7 @@ export const PhotoAlbumScreen: React.FC<Props> = ({ route }) => {
     if (!granted) { Alert.alert(t('permissionNeeded'), t('photoPermissionMsg')); return; }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true });
     if (!result.canceled && result.assets[0]) {
-      setPreviewUri(result.assets[0].uri);
+      setPreviewUri(await keepPhotoFile(result.assets[0].uri, petId));
     }
   };
 
@@ -92,7 +93,7 @@ export const PhotoAlbumScreen: React.FC<Props> = ({ route }) => {
           <Image source={{ uri: previewUri }} style={[styles.previewImage, { height: width - 64 }]} resizeMode="cover" />
           <TextInput label={t('photoCaption')} value={caption} onChangeText={setCaption} placeholder={t('phPhotoCaption')} />
           <View style={styles.previewActions}>
-            <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => { setPreviewUri(null); setCaption(''); }} />
+            <Button title={t('cancel')} variant="secondary" style={styles.actionBtn} onPress={() => { forgetPetPhoto(previewUri ?? undefined); setPreviewUri(null); setCaption(''); }} />
             <View style={{ width: 12 }} />
             <Button title={t('save')} style={styles.actionBtn} onPress={handleSavePhoto} />
           </View>

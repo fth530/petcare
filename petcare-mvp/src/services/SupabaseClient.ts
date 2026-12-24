@@ -125,17 +125,135 @@ export async function getAccessToken(): Promise<string> {
   }
 }
 
-/** Reads the user id (the token's `sub`) from an access token, or null if it can't be read. */
-export function userIdFromToken(token: string): string | null {
+interface TokenClaims {
+  sub?: unknown;
+  email?: unknown;
+  is_anonymous?: unknown;
+  app_metadata?: { provider?: unknown; providers?: unknown };
+}
+
+function claimsOf(token: string): TokenClaims | null {
   const payload = token.split('.')[1];
   if (!payload || typeof atob !== 'function') return null;
   try {
     const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const claims = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))) as { sub?: unknown };
-    return typeof claims.sub === 'string' ? claims.sub : null;
+    return JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))) as TokenClaims;
   } catch {
     return null;
   }
+}
+
+/** Reads the user id (the token's `sub`) from an access token, or null if it can't be read. */
+export function userIdFromToken(token: string): string | null {
+  const claims = claimsOf(token);
+  return typeof claims?.sub === 'string' ? claims.sub : null;
+}
+
+export type AccountProvider = 'google' | 'apple';
+
+/** Who this install is signed in as: an anonymous install, or a Google / Apple account. */
+export interface AccountInfo {
+  userId: string;
+  anonymous: boolean;
+  email?: string;
+  provider?: AccountProvider;
+}
+
+export function accountFromToken(token: string): AccountInfo | null {
+  const claims = claimsOf(token);
+  if (!claims || typeof claims.sub !== 'string') return null;
+  const providers = Array.isArray(claims.app_metadata?.providers) ? (claims.app_metadata?.providers as unknown[]) : [];
+  const provider = providers.includes('apple') ? 'apple' : providers.includes('google') ? 'google' : undefined;
+  return {
+    userId: claims.sub,
+    anonymous: claims.is_anonymous === true,
+    email: typeof claims.email === 'string' && claims.email ? claims.email : undefined,
+    provider,
+  };
+}
+
+/** The saved session's account, without signing in or refreshing. Null when there is none. */
+export async function currentAccount(): Promise<AccountInfo | null> {
+  const stored = await readSession();
+  return stored ? accountFromToken(stored.accessToken) : null;
+}
+
+/** Which sign-in providers are switched on in the Supabase project. */
+export async function fetchEnabledProviders(): Promise<Record<AccountProvider, boolean>> {
+  const off = { google: false, apple: false };
+  const cfg = getSupabaseConfig();
+  if (!cfg) return off;
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/settings`, { headers: { apikey: cfg.anonKey } });
+    if (!res.ok) return off;
+    const data = (await res.json()) as { external?: Record<string, unknown> };
+    return { google: data.external?.google === true, apple: data.external?.apple === true };
+  } catch {
+    return off;
+  }
+}
+
+export type IdTokenSignIn =
+  /** The provider was added to this install's user: same user id, everything carries on. */
+  | { status: 'linked'; account: AccountInfo }
+  /** That Google / Apple account already belongs to a Petvia account (another phone): now signed in to it. */
+  | { status: 'switched'; account: AccountInfo; previousUserId: string | null };
+
+/**
+ * Signs in with a Google or Apple ID token. First it tries to add the identity to the current
+ * (anonymous) user, which keeps the user id; if the identity already has an account, it signs in
+ * to that account instead.
+ */
+export async function signInWithIdToken(
+  provider: AccountProvider,
+  idToken: string,
+  nonce?: string,
+): Promise<IdTokenSignIn> {
+  const cfg = requireConfig();
+  const previous = await currentAccount();
+  const body = { provider, id_token: idToken, ...(nonce ? { nonce } : {}) };
+
+  const current = await getAccessToken();
+  const linkRes = await fetch(`${cfg.url}/auth/v1/token?grant_type=id_token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: `Bearer ${current}` },
+    body: JSON.stringify({ ...body, link_identity: true }),
+  });
+  if (linkRes.ok) {
+    const session = toSession((await linkRes.json()) as AuthResponse);
+    await writeSession(session);
+    const account = accountFromToken(session.accessToken);
+    if (!account) throw new Error('AUTH_FAILED');
+    return { status: 'linked', account };
+  }
+
+  let code = '';
+  try {
+    const err = (await linkRes.json()) as { error_code?: string; code?: string };
+    code = err.error_code ?? err.code ?? '';
+  } catch {
+    code = '';
+  }
+  if (code !== 'identity_already_exists') throw new Error(`AUTH_FAILED (${code || linkRes.status})`);
+
+  const session = await authRequest(cfg, 'token?grant_type=id_token', body);
+  await writeSession(session);
+  const account = accountFromToken(session.accessToken);
+  if (!account) throw new Error('AUTH_FAILED');
+  return { status: 'switched', account, previousUserId: previous?.userId ?? null };
+}
+
+/** Signs this install out of its account. The next request starts a fresh anonymous session. */
+export async function signOutAccount(): Promise<void> {
+  const cfg = getSupabaseConfig();
+  const stored = await readSession();
+  if (cfg && stored) {
+    await fetch(`${cfg.url}/auth/v1/logout?scope=local`, {
+      method: 'POST',
+      headers: { apikey: cfg.anonKey, Authorization: `Bearer ${stored.accessToken}` },
+    }).catch(() => {});
+  }
+  await clearSupabaseSession();
 }
 
 /** The signed-in (anonymous) user's id, signing in first if needed. */
