@@ -13,11 +13,11 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.petvia.app",
+      "bundleIdentifier": "com.petviacare.app",
       "icon": "./assets/icon.png"
     },
     "android": {
-      "package": "com.petvia.app",
+      "package": "com.petviacare.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
