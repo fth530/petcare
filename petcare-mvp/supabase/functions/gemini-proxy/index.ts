@@ -9,7 +9,8 @@
 //
 // Allowance (see supabase/ai_quota.sql): free users get 3 requests a month, Pro users 200 a month
 // and 30 a day. Reading documents (any image or PDF part) is Pro only. Whether someone is Pro comes
-// from RevenueCat, asked with the REVENUECAT_SECRET_KEY secret and remembered for 15 minutes.
+// from RevenueCat, asked with the REVENUECAT_SECRET_KEY secret and remembered for 15 minutes (a
+// "not Pro" answer for one minute).
 // Without that secret everyone counts as free, so cost can't run away.
 
 // gemini-3.5-flash-lite: Google's current low-cost model for new projects (text, images and PDFs
@@ -25,6 +26,8 @@ const SYSTEM_INSTRUCTION =
   'Reply with valid JSON only, exactly in the shape the request describes. No prose, no Markdown code fences.';
 const PRO_ENTITLEMENT = 'pro';
 const PRO_CACHE_MS = 15 * 60 * 1000;
+// A "not Pro" answer is kept briefly, so someone who just bought Pro gets it within a minute.
+const FREE_CACHE_MS = 60 * 1000;
 const MAX_BODY_BYTES = 8 * 1024 * 1024; // vaccine-card photos are sent as base64
 const MAX_PARTS = 8;
 
@@ -98,7 +101,7 @@ async function isPro(userId: string): Promise<boolean> {
     const cached = await restTable(`pro_status?user_id=eq.${userId}&select=is_pro,expires_at,checked_at`);
     const rows = cached.ok ? ((await cached.json()) as Array<{ is_pro: boolean; expires_at: string | null; checked_at: string }>) : [];
     const row = rows[0];
-    if (row && Date.now() - Date.parse(row.checked_at) < PRO_CACHE_MS) {
+    if (row && Date.now() - Date.parse(row.checked_at) < (row.is_pro ? PRO_CACHE_MS : FREE_CACHE_MS)) {
       return row.is_pro && (!row.expires_at || Date.parse(row.expires_at) > Date.now());
     }
   } catch {
