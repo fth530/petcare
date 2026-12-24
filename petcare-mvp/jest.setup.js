@@ -20,7 +20,9 @@ jest.mock('expo-haptics', () => ({
 
 jest.mock('expo-image-picker', () => ({
   requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
+  requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
   launchImageLibraryAsync: jest.fn().mockResolvedValue({ canceled: true }),
+  launchCameraAsync: jest.fn().mockResolvedValue({ canceled: true }),
   MediaTypeOptions: { Images: 'Images' },
 }));
 
@@ -53,6 +55,9 @@ jest.mock('expo-file-system/legacy', () => ({
   writeAsStringAsync: jest.fn().mockResolvedValue(undefined),
   readAsStringAsync: jest.fn().mockResolvedValue('{"version":1,"pets":[]}'),
   getInfoAsync: jest.fn().mockResolvedValue({ exists: false }),
+  makeDirectoryAsync: jest.fn().mockResolvedValue(undefined),
+  copyAsync: jest.fn().mockResolvedValue(undefined),
+  deleteAsync: jest.fn().mockResolvedValue(undefined),
   EncodingType: { UTF8: 'utf8', Base64: 'base64' },
 }));
 

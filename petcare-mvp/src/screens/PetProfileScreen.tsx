@@ -23,6 +23,8 @@ import { shareHealthSummary } from '../services/ExportService';
 import { parseDecimal } from '../utils/numbers';
 import { foodTargetFor } from '../utils/foodTarget';
 import { fill } from '../i18n/translate';
+import { PetPhotoSheet } from '../components/PetPhotoSheet';
+import { forgetPetPhoto } from '../services/PetPhotoService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PetProfile'>;
 
@@ -35,6 +37,8 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   const deleteHealthEvent = usePetStore((s) => s.deleteHealthEvent);
   const logMedicationDose = usePetStore((s) => s.logMedicationDose);
   const markCareTaskDone = usePetStore((s) => s.markCareTaskDone);
+  const updatePet = usePetStore((s) => s.updatePet);
+  const [photoSheetVisible, setPhotoSheetVisible] = useState(false);
   const { colors, isDark } = useTheme();
   const { t, language } = useTranslation();
 
@@ -244,9 +248,18 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
         end={{ x: 1, y: 1 }}
         style={styles.hero}
       >
-        <View style={styles.heroAvatarRing}>
+        <Pressable
+          onPress={() => setPhotoSheetVisible(true)}
+          style={styles.heroAvatarRing}
+          accessibilityRole="button"
+          accessibilityLabel={pet.avatarUri ? t('tapToChangePhoto') : t('photoAdd')}
+          testID="profile-photo"
+        >
           <Avatar uri={pet.avatarUri} size={76} />
-        </View>
+          <View style={[styles.heroCameraBadge, { backgroundColor: colors.accent[500] }]}>
+            <Ionicons name={pet.avatarUri ? 'camera' : 'add'} size={15} color="#fff" />
+          </View>
+        </Pressable>
         <View style={{ flex: 1 }}>
           <Typography variant="heading" style={styles.petName}>{pet.name}</Typography>
           <Typography style={styles.heroSub}>{[pet.breed, `${pet.weightKg} kg`].filter(Boolean).join(' · ')}</Typography>
@@ -420,6 +433,18 @@ export const PetProfileScreen: React.FC<Props> = ({ route, navigation }) => {
       <View style={{ height: 40 }} />
 
       {/* Food modal */}
+      <PetPhotoSheet
+        visible={photoSheetVisible}
+        petId={petId}
+        hasPhoto={Boolean(pet.avatarUri)}
+        onClose={() => setPhotoSheetVisible(false)}
+        onChange={(uri) => {
+          const old = pet.avatarUri;
+          updatePet(petId, { avatarUri: uri });
+          if (old && old !== uri) forgetPetPhoto(old).catch(() => {});
+        }}
+      />
+
       <Modal visible={foodModalVisible} transparent animationType="fade" onRequestClose={() => { Keyboard.dismiss(); setFoodModalVisible(false); setFoodAmount(''); }}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
@@ -473,6 +498,7 @@ const styles = StyleSheet.create({
   missingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   hero: { flexDirection: 'row', alignItems: 'center', margin: styling.spacing[16], marginBottom: styling.spacing[16], padding: 20, borderRadius: styling.radius.lg, gap: 16 },
   heroAvatarRing: { padding: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.3)' },
+  heroCameraBadge: { position: 'absolute', right: 0, bottom: 0, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
   petName: { fontSize: 28, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.5, marginBottom: 2 },
   heroSub: { color: 'rgba(255,255,255,0.92)', fontSize: 15 },
   heroAge: { color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 4 },

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Alert, Switch } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
@@ -19,6 +18,7 @@ import { suggestedFoodGrams } from '../utils/foodTarget';
 import { useIsPro } from '../hooks/useProSync';
 import { canAddPet } from '../store/proStore';
 import { fill } from '../i18n/translate';
+import { PetPhotoSheet } from '../components/PetPhotoSheet';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditPet'>;
 
@@ -127,14 +127,8 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
     });
   }, [navigation, name, type, gender, breed, weightStr, dobStr, avatarUri, microchipId, isNeutered, allergies, chronicConditions, emergencyContact, foodTarget, waterTarget, vetName, vetClinic, vetPhone, vetNotes, suggestedFood, isPro]);
 
-  const handlePickImage = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) { Alert.alert(t('permissionNeeded'), t('photoPermissionMsg')); return; }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8,
-    });
-    if (!result.canceled && result.assets[0]) setAvatarUri(result.assets[0].uri);
-  };
+  const [photoSheetVisible, setPhotoSheetVisible] = useState(false);
+  const handlePickImage = () => setPhotoSheetVisible(true);
 
   const handleDelete = () => {
     Alert.alert(t('deletePet'), t('deletePetConfirm'), [
@@ -153,8 +147,15 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
             <Ionicons name="camera" size={20} color="#fff" />
           </View>
         </Pressable>
-        <Typography variant="caption" style={{ marginTop: 8, color: colors.subtext }}>{t('tapToChangePhoto')}</Typography>
+        <Typography variant="caption" style={{ marginTop: 8, color: colors.subtext }}>{avatarUri ? t('tapToChangePhoto') : t('photoAddHint')}</Typography>
       </View>
+      <PetPhotoSheet
+        visible={photoSheetVisible}
+        petId={petId ?? 'new'}
+        hasPhoto={Boolean(avatarUri)}
+        onClose={() => setPhotoSheetVisible(false)}
+        onChange={(uri) => setAvatarUri(uri ?? '')}
+      />
 
       <View style={styles.form}>
         <TextInput label={`${t('petName')} *`} value={name} onChangeText={setName} placeholder={t('phPetName')} />

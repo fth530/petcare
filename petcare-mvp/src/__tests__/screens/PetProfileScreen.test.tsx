@@ -173,4 +173,19 @@ describe('PetProfileScreen', () => {
     );
     expect(getByText('Health Calendar')).toBeTruthy();
   });
+
+  it('lets the owner add a photo from the profile header, then change or remove it', async () => {
+    const ImagePicker = require('expo-image-picker');
+    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///tmp/zeytin.jpg' }] });
+    const pet = addTestPet();
+    const navigation = makeNavigation(pet.id) as any;
+    const route = { params: { petId: pet.id } } as any;
+    const { getByLabelText, findByLabelText } = render(<PetProfileScreen navigation={navigation} route={route} />);
+    fireEvent.press(getByLabelText('Add a photo'));
+    await act(async () => { fireEvent.press(getByLabelText('Choose from library')); });
+    expect(usePetStore.getState().pets[0].avatarUri).toContain('pet-photos/');
+    fireEvent.press(await findByLabelText('Tap to change photo'));
+    fireEvent.press(getByLabelText('Remove photo'));
+    expect(usePetStore.getState().pets[0].avatarUri).toBeUndefined();
+  });
 });
