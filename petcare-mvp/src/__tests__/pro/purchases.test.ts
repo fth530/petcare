@@ -36,6 +36,27 @@ describe('purchases without store keys', () => {
   });
 });
 
+describe('RevenueCat Test Store key', () => {
+  const g = globalThis as unknown as { __DEV__: boolean };
+  const dev = g.__DEV__;
+  beforeEach(() => { jest.resetModules(); jest.clearAllMocks(); Platform.OS = 'android'; process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY = 'test_abc123'; });
+  afterEach(() => { g.__DEV__ = dev; delete process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY; });
+
+  it('is used in a development build', () => {
+    g.__DEV__ = true;
+    const svc = require('../../services/PurchaseService');
+    expect(svc.initPurchases()).toBe(true);
+    expect(mockPurchases.configure).toHaveBeenCalledWith({ apiKey: 'test_abc123' });
+  });
+
+  it('is never used in a release build, where the SDK would crash on purpose', () => {
+    g.__DEV__ = false;
+    const svc = require('../../services/PurchaseService');
+    expect(svc.initPurchases()).toBe(false);
+    expect(mockPurchases.configure).not.toHaveBeenCalled();
+  });
+});
+
 describe('purchases with a store key', () => {
   let svc: typeof import('../../services/PurchaseService');
   beforeEach(() => {

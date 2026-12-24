@@ -51,7 +51,19 @@ function apiKey(): string | null {
     : Platform.OS === 'android'
       ? process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY
       : undefined;
-  return key && key.trim().length > 0 ? key.trim() : null;
+  if (!key || key.trim().length === 0) return null;
+  // RevenueCat's Test Store key (test_...) only works in debug builds; the SDK crashes on purpose in a
+  // release build. So it is used only while developing and never in a preview or store build.
+  if (isTestStoreKey(key) && !isDevBuild()) return null;
+  return key.trim();
+}
+
+export function isTestStoreKey(key: string): boolean {
+  return key.trim().startsWith('test_');
+}
+
+function isDevBuild(): boolean {
+  return typeof __DEV__ !== 'undefined' && __DEV__ === true;
 }
 
 export function isPurchasesAvailable(): boolean {
