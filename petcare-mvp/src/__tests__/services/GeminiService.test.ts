@@ -7,6 +7,7 @@ import {
   getGeminiSymptomTriage,
   scanHealthDocumentWithGemini,
   checkGeminiReady,
+  extractJsonText,
   __resetGeminiReadyForTests,
 } from '../../services/GeminiService';
 import { Pet } from '../../types/PetCare';
@@ -160,5 +161,27 @@ describe('GeminiService', () => {
     await clearSupabaseSession();
     global.fetch = jest.fn().mockResolvedValueOnce(authOk).mockResolvedValueOnce({ ok: false, status: 400 }) as unknown as typeof fetch;
     expect(await checkGeminiReady()).toBe(true);
+  });
+
+  it('asks again a minute after a "not set up" answer, so a newly added key is picked up', async () => {
+    configureBackend();
+    __resetGeminiReadyForTests();
+    const now = jest.spyOn(Date, 'now');
+    now.mockReturnValue(1_000_000);
+    global.fetch = jest.fn().mockResolvedValueOnce(authOk).mockResolvedValueOnce({ ok: false, status: 503 }) as unknown as typeof fetch;
+    expect(await checkGeminiReady()).toBe(false);
+    now.mockReturnValue(1_030_000); // 30 s later: still the cached answer, no request
+    expect(await checkGeminiReady()).toBe(false);
+    expect((global.fetch as jest.Mock).mock.calls.length).toBe(2);
+    now.mockReturnValue(1_070_000);
+    global.fetch = jest.fn().mockResolvedValueOnce({ ok: false, status: 400 }) as unknown as typeof fetch;
+    expect(await checkGeminiReady()).toBe(true);
+    now.mockRestore();
+  });
+
+  it('pulls the JSON out of a reply with a fence or a sentence around it', () => {
+    expect(extractJsonText('```json\n[1,2]\n```')).toBe('[1,2]');
+    expect(extractJsonText('Here you go: {"a":1} hope it helps')).toBe('{"a":1}');
+    expect(extractJsonText('[{"x":1}]')).toBe('[{"x":1}]');
   });
 });

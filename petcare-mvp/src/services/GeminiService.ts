@@ -45,7 +45,10 @@ export function isGeminiConfigured(): boolean {
  * null = not checked yet.
  */
 let aiReady: boolean | null = null;
+let checkedAt = 0;
 let probe: Promise<boolean> | null = null;
+/** A "not set up yet" answer is asked again after this long, so a key added later shows up. */
+const RECHECK_MS = 60 * 1000;
 
 export function geminiReadyCached(): boolean | null {
   return isGeminiConfigured() ? aiReady : false;
@@ -53,7 +56,8 @@ export function geminiReadyCached(): boolean | null {
 
 export function checkGeminiReady(): Promise<boolean> {
   if (!isGeminiConfigured()) return Promise.resolve(false);
-  if (aiReady !== null) return Promise.resolve(aiReady);
+  if (aiReady === true) return Promise.resolve(true);
+  if (aiReady === false && Date.now() - checkedAt < RECHECK_MS) return Promise.resolve(false);
   if (!probe) {
     probe = (async () => {
       try {
@@ -64,11 +68,13 @@ export function checkGeminiReady(): Promise<boolean> {
           body: JSON.stringify({ parts: [] }),
         });
         aiReady = res.status !== 503 && res.status !== 404;
+        checkedAt = Date.now();
       } catch {
         // Offline or unreachable: hide AI for now and ask again next time.
         probe = null;
         return false;
       }
+      probe = null;
       return aiReady;
     })();
   }
@@ -78,6 +84,7 @@ export function checkGeminiReady(): Promise<boolean> {
 /** For tests only. */
 export function __resetGeminiReadyForTests(): void {
   aiReady = null;
+  checkedAt = 0;
   probe = null;
 }
 
@@ -110,10 +117,15 @@ export function buildPetContext(pet: Pet): string {
   ].join('\n');
 }
 
-function extractJsonText(raw: string): string {
+/** The model is asked for JSON only; this also copes with a code fence or a sentence around it. */
+export function extractJsonText(raw: string): string {
   const cleaned = raw.trim();
   const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  return fenceMatch ? fenceMatch[1].trim() : cleaned;
+  const body = fenceMatch ? fenceMatch[1].trim() : cleaned;
+  if (body.startsWith('{') || body.startsWith('[')) return body;
+  const start = body.search(/[[{]/);
+  const end = Math.max(body.lastIndexOf('}'), body.lastIndexOf(']'));
+  return start >= 0 && end > start ? body.slice(start, end + 1) : body;
 }
 
 async function callGemini(parts: Array<Record<string, unknown>>): Promise<string> {
@@ -128,7 +140,7 @@ async function callGemini(parts: Array<Record<string, unknown>>): Promise<string
   });
 
   if (!response.ok) {
-    if (response.status === 503) aiReady = false;
+    if (response.status === 503) { aiReady = false; checkedAt = Date.now(); }
     throw new Error(`Gemini API error: ${response.status}`);
   }
 

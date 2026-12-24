@@ -1,14 +1,23 @@
-// Supabase Edge Function: forwards PetCare AI requests to Gemini so the API key stays on the server.
+// Supabase Edge Function: forwards Petvia AI requests to Gemini so the API key stays on the server.
 //
 // Deploy:
-//   supabase secrets set GEMINI_API_KEY=your-key
+//   Add the GEMINI_API_KEY secret (Supabase dashboard → Edge Functions → Secrets)
 //   supabase functions deploy gemini-proxy
 //
 // JWT verification is on (the default), so only signed-in app users (anonymous sign-in counts)
 // can call it. Requests carry only `parts`; the model and settings are fixed here.
 
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+// gemini-3.5-flash-lite: Google's current low-cost model for new projects (text, images and PDFs
+// in, text out). Gemini 2.5 is limited to accounts that already used it. Set the GEMINI_MODEL
+// secret to switch models without redeploying.
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const endpointFor = (model: string) =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+// The app's prompts ask for JSON; this keeps the reply to the JSON alone. (Gemini 3 ignores
+// temperature, so none is sent.)
+const SYSTEM_INSTRUCTION =
+  'Reply with valid JSON only, exactly in the shape the request describes. No prose, no Markdown code fences.';
 const MAX_BODY_BYTES = 8 * 1024 * 1024; // vaccine-card photos are sent as base64
 const MAX_PARTS = 8;
 
@@ -60,20 +69,29 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'bad_parts' }, 400);
   }
 
-  const upstream = await fetch(GEMINI_ENDPOINT, {
+  const model = (Deno.env.get('GEMINI_MODEL') ?? '').trim() || DEFAULT_MODEL;
+  const upstream = await fetch(endpointFor(model), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
+      system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
       contents: [{ role: 'user', parts }],
-      generationConfig: { temperature: 0.3, responseMimeType: 'application/json' },
     }),
   });
-  if (!upstream.ok) return json({ error: 'upstream_error', status: upstream.status }, 502);
+  if (!upstream.ok) {
+    // Logged for the function's logs only; the app just sees a short error code.
+    console.error('gemini upstream', upstream.status, (await upstream.text()).slice(0, 500));
+    return json({ error: 'upstream_error', status: upstream.status }, 502);
+  }
 
   const data = (await upstream.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
   };
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  const text = (data.candidates?.[0]?.content?.parts ?? [])
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text)
+    .join('')
+    .trim();
   if (!text) return json({ error: 'empty_response' }, 502);
   return json({ text });
 });
