@@ -41,6 +41,8 @@ const FamilyLogTab = withTabBar(FamilyLogScreen, 'FamilyLog');
 const SuppliesTab = withTabBar(SuppliesScreen, 'Supplies');
 const SettingsTab = withTabBar(SettingsScreen, 'Settings');
 
+export type ProReason = 'pets' | 'pdf' | 'ai' | 'scan' | 'family';
+
 export type RootStackParamList = {
   Onboarding: undefined;
   PetList: undefined;
@@ -71,7 +73,7 @@ export type RootStackParamList = {
   Supplies: { petId?: string } | undefined;
   FamilyLog: undefined;
   PetShare: { petId: string };
-  Pro: { reason?: 'pets' | 'pdf' } | undefined;
+  Pro: { reason?: ProReason } | undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();

@@ -14,6 +14,8 @@ import { useTranslation } from '../i18n';
 import { HealthEvent } from '../types/PetCare';
 import { scanHealthDocumentWithGemini } from '../services/GeminiService';
 import { useGeminiReady } from '../hooks/useGeminiReady';
+import { useAiLimitHandler } from '../hooks/useAiLimitHandler';
+import { useIsPro } from '../hooks/useProSync';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditHealthEvent'>;
 
@@ -31,6 +33,8 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
   const { colors } = useTheme();
   const { t } = useTranslation();
   const aiReady = useGeminiReady();
+  const isPro = useIsPro();
+  const onAiLimit = useAiLimitHandler();
 
   const [title, setTitle] = useState(existing?.title ?? '');
   const [type, setType] = useState<HealthEvent['type']>(existing?.type ?? 'vaccine');
@@ -77,10 +81,8 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
 
   const handleScanDocument = async () => {
     if (!documentUri) return;
-    if (!aiReady) {
-      return;
-      return;
-    }
+    if (!aiReady) return;
+    if (!isPro) { navigation.navigate('Pro', { reason: 'scan' }); return; }
     setScanningDoc(true);
     try {
       const scanned = await scanHealthDocumentWithGemini(documentUri);
@@ -92,8 +94,8 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
         if (scanned.notes) setNotes(scanned.notes);
         Alert.alert(t('ocrTitle'), t('ocrDone'));
       }
-    } catch {
-      Alert.alert(t('errorTitle'), t('ocrFailed'));
+    } catch (e) {
+      if (!onAiLimit(e)) Alert.alert(t('errorTitle'), t('ocrFailed'));
     } finally {
       setScanningDoc(false);
     }
@@ -146,7 +148,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
             </Pressable>
             {aiReady ? (
               <Button
-                title={scanningDoc ? t('ocrScanning') : t('ocrButton')}
+                title={scanningDoc ? t('ocrScanning') : isPro ? t('ocrButton') : `${t('ocrButton')} · PRO`}
                 variant="secondary"
                 onPress={handleScanDocument}
                 disabled={scanningDoc}

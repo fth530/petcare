@@ -125,6 +125,24 @@ export async function getAccessToken(): Promise<string> {
   }
 }
 
+/** Reads the user id (the token's `sub`) from an access token, or null if it can't be read. */
+export function userIdFromToken(token: string): string | null {
+  const payload = token.split('.')[1];
+  if (!payload || typeof atob !== 'function') return null;
+  try {
+    const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const claims = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))) as { sub?: unknown };
+    return typeof claims.sub === 'string' ? claims.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The signed-in (anonymous) user's id, signing in first if needed. */
+export async function getSupabaseUserId(): Promise<string | null> {
+  return userIdFromToken(await getAccessToken());
+}
+
 /** Headers for an authenticated request as the signed-in (anonymous) user. */
 export async function authHeaders(): Promise<Record<string, string>> {
   const cfg = requireConfig();

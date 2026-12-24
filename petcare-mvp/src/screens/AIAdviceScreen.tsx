@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,10 +13,14 @@ import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import {
+  fetchAiUsedThisMonth,
+  FREE_AI_PER_MONTH,
   getGeminiPetAdvice,
   GeminiAdviceItem,
 } from '../services/GeminiService';
 import { useGeminiReady } from '../hooks/useGeminiReady';
+import { useAiLimitHandler } from '../hooks/useAiLimitHandler';
+import { useIsPro } from '../hooks/useProSync';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AIAdvice'>;
 
@@ -33,6 +37,16 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
   const priorityLabel: Record<AdvicePriority, string> = { high: t('prioHigh'), medium: t('prioMedium'), low: t('prioLow') };
   const advice = aiAdvice ?? localAdvice;
   const geminiReady = useGeminiReady();
+  const isPro = useIsPro();
+  const onAiLimit = useAiLimitHandler();
+  const [aiUsed, setAiUsed] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!geminiReady || isPro) return;
+    let alive = true;
+    fetchAiUsedThisMonth().then((n) => { if (alive) setAiUsed(n); }).catch(() => {});
+    return () => { alive = false; };
+  }, [geminiReady, isPro]);
 
   const handleAskGemini = useCallback(async () => {
     if (!pet) return;
@@ -41,12 +55,13 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
     try {
       const items = await getGeminiPetAdvice(pet, language);
       if (items.length > 0) setAiAdvice(items);
-    } catch {
-      Alert.alert(t('errorTitle'), t('aiUnreachable'));
+      if (!isPro) setAiUsed((n) => (n === null ? null : n + 1));
+    } catch (e) {
+      if (!onAiLimit(e)) Alert.alert(t('errorTitle'), t('aiUnreachable'));
     } finally {
       setLoadingAI(false);
     }
-  }, [pet, geminiReady, language, t]);
+  }, [pet, geminiReady, language, t, isPro, onAiLimit]);
 
   if (!pet) return null;
 
@@ -69,6 +84,11 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
           style={{ marginBottom: 14 }}
           accessibilityLabel={t('askAi')}
         />
+      ) : null}
+      {geminiReady && !isPro && aiUsed !== null ? (
+        <Typography variant="caption" style={{ color: colors.subtext, textAlign: 'center', marginTop: -6, marginBottom: 14 }}>
+          {fill(t('aiFreeLeft'), { n: Math.max(FREE_AI_PER_MONTH - aiUsed, 0), total: FREE_AI_PER_MONTH })}
+        </Typography>
       ) : null}
 
       {loadingAI && (

@@ -86,6 +86,21 @@ export function initPurchases(onChange?: (status: ProStatus) => void): boolean {
   return configured;
 }
 
+/**
+ * Ties the store customer to the Supabase user id, so the server (which asks RevenueCat by that id)
+ * knows who is Pro. A purchase made before this call moves over to the id.
+ */
+export async function linkPurchasesUser(userId: string): Promise<boolean> {
+  const P = configured ? load() : null;
+  if (!P || !userId) return false;
+  try {
+    await P.logIn(userId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function statusFrom(info: CustomerInfo | null | undefined): ProStatus {
   const ent = info?.entitlements?.active?.[PRO_ENTITLEMENT];
   return {

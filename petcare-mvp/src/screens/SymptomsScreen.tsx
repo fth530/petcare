@@ -24,6 +24,7 @@ import {
   SymptomTriageResult,
 } from '../services/GeminiService';
 import { useIsPro } from '../hooks/useProSync';
+import { useAiLimitHandler } from '../hooks/useAiLimitHandler';
 import { useGeminiReady } from '../hooks/useGeminiReady';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Symptoms'>;
@@ -45,6 +46,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
   const { t, language } = useTranslation();
   const aiReady = useGeminiReady();
   const isPro = useIsPro();
+  const onAiLimit = useAiLimitHandler();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [description, setDescription] = useState('');
@@ -127,12 +129,12 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
     try {
       const result = await getGeminiSymptomTriage(pet, language);
       setTriageResult(result);
-    } catch {
-      Alert.alert(t('errorTitle'), t('aiUnreachable'));
+    } catch (e) {
+      if (!onAiLimit(e)) Alert.alert(t('errorTitle'), t('aiUnreachable'));
     } finally {
       setTriageLoading(false);
     }
-  }, [pet, language, t, aiReady]);
+  }, [pet, language, t, aiReady, onAiLimit]);
 
   const handleAddSymptom = useCallback(() => {
     const desc = description.trim();

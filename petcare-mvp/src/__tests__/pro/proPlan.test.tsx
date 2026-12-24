@@ -44,4 +44,13 @@ describe('Pro screen without store keys', () => {
     fireEvent.press(getByLabelText('Restore purchases'));
     expect(useProStore.getState().isPro).toBe(false);
   });
+
+  it('names what each paid feature unlocks, including AI, scanning and family', () => {
+    const nav = { goBack: jest.fn(), navigate: jest.fn() } as any;
+    const { getByText } = render(<ProScreen navigation={nav} route={{ key: 'p', name: 'Pro', params: { reason: 'ai' } } as any} />);
+    expect(getByText(translations.en.proLimitAi)).toBeTruthy();
+    for (const k of ['proFeatPets', 'proFeatAi', 'proFeatScan', 'proFeatPdf', 'proFeatFamily', 'proFeatFree'] as const) {
+      expect(getByText(translations.en[k])).toBeTruthy();
+    }
+  });
 });

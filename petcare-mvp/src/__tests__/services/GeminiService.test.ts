@@ -1,4 +1,4 @@
-import { clearSupabaseSession } from '../../services/SupabaseClient';
+import { clearSupabaseSession, userIdFromToken } from '../../services/SupabaseClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   buildPetContext,
@@ -9,6 +9,8 @@ import {
   checkGeminiReady,
   extractJsonText,
   __resetGeminiReadyForTests,
+  AiLimitError,
+  fetchAiUsedThisMonth,
 } from '../../services/GeminiService';
 import { Pet } from '../../types/PetCare';
 
@@ -183,5 +185,56 @@ describe('GeminiService', () => {
     expect(extractJsonText('```json\n[1,2]\n```')).toBe('[1,2]');
     expect(extractJsonText('Here you go: {"a":1} hope it helps')).toBe('{"a":1}');
     expect(extractJsonText('[{"x":1}]')).toBe('[{"x":1}]');
+  });
+
+  it('turns the server\'s plan answers into limit errors the screens can act on', async () => {
+    configureBackend();
+    const refused = (status: number, body: unknown) =>
+      jest.fn().mockResolvedValueOnce(authOk).mockResolvedValueOnce({ ok: false, status, json: async () => body });
+
+    global.fetch = refused(429, { error: 'quota', reason: 'month', pro: false }) as unknown as typeof fetch;
+    const monthly = await getGeminiPetAdvice(MOCK_PET, 'en').catch((e) => e);
+    expect(monthly).toBeInstanceOf(AiLimitError);
+    expect(monthly).toMatchObject({ kind: 'quota', reason: 'month', pro: false });
+
+    await clearSupabaseSession();
+    global.fetch = refused(429, { error: 'quota', reason: 'day', pro: true }) as unknown as typeof fetch;
+    expect(await getGeminiPetAdvice(MOCK_PET, 'en').catch((e) => e)).toMatchObject({ kind: 'quota', reason: 'day', pro: true });
+
+    await clearSupabaseSession();
+    global.fetch = refused(403, { error: 'pro_required' }) as unknown as typeof fetch;
+    expect(await scanHealthDocumentWithGemini('data:image/jpeg;base64,AAAA').catch((e) => e)).toMatchObject({ kind: 'pro_required' });
+
+    await clearSupabaseSession();
+    global.fetch = refused(502, { error: 'upstream_error' }) as unknown as typeof fetch;
+    const other = await getGeminiPetAdvice(MOCK_PET, 'en').catch((e) => e);
+    expect(other).not.toBeInstanceOf(AiLimitError);
+  });
+
+  it('a busy quota store doesn\'t hide AI as "not set up"', async () => {
+    configureBackend();
+    __resetGeminiReadyForTests();
+    global.fetch = jest.fn()
+      .mockResolvedValueOnce(authOk)
+      .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ error: 'quota_unavailable' }) }) as unknown as typeof fetch;
+    await getGeminiPetAdvice(MOCK_PET, 'en').catch(() => null);
+    global.fetch = jest.fn().mockResolvedValueOnce({ ok: false, status: 400 }) as unknown as typeof fetch;
+    expect(await checkGeminiReady()).toBe(true);
+  });
+
+  it('reads this month\'s count for the signed-in user', async () => {
+    configureBackend();
+    const fetchMock = jest.fn().mockResolvedValueOnce(authOk).mockResolvedValueOnce({ ok: true, json: async () => ({ used: 2 }) });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    expect(await fetchAiUsedThisMonth()).toBe(2);
+    expect(fetchMock.mock.calls[1][0]).toBe('https://demo.supabase.co/rest/v1/rpc/my_ai_usage');
+    global.fetch = jest.fn().mockRejectedValueOnce(new Error('offline')) as unknown as typeof fetch;
+    expect(await fetchAiUsedThisMonth()).toBeNull();
+  });
+
+  it('reads the user id from an access token', () => {
+    const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    expect(userIdFromToken(`${b64({ alg: 'HS256' })}.${b64({ sub: '0f5c-uuid', role: 'authenticated' })}.sig`)).toBe('0f5c-uuid');
+    expect(userIdFromToken('not-a-token')).toBeNull();
   });
 });

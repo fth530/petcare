@@ -39,7 +39,9 @@ To turn on cloud sync and Gemini:
    supabase secrets set GEMINI_API_KEY=your-key
    supabase functions deploy gemini-proxy
    ```
-4. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+4. Run [`supabase/ai_quota.sql`](supabase/ai_quota.sql). It holds the AI allowance: 3 requests a month on the free plan, 200 a month and 30 a day on Pro, and at most 500 free requests a day across all users. Reading documents is Pro only.
+5. To let the server see who has Pro, add the RevenueCat **secret** API key (`sk_...`, RevenueCat → Project settings → API keys) as the `REVENUECAT_SECRET_KEY` secret. Without it everyone gets the free allowance.
+6. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 
 Never put an API key in an `EXPO_PUBLIC_` variable: those values are compiled into the app and anyone can read them.
 
@@ -71,6 +73,7 @@ src/
   __tests__/    Jest tests
 supabase/
   schema.sql    Tables, row-level security and functions
+  ai_quota.sql  AI allowance counters (free and Pro)
   functions/    Edge Functions (gemini-proxy)
 ```
 

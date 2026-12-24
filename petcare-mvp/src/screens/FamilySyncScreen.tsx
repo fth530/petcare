@@ -21,6 +21,7 @@ import { clearSyncBase } from '../services/HouseholdSync';
 import { runHouseholdSync } from '../services/HouseholdSnapshot';
 import type { TranslationKey } from '../i18n/translations';
 import { fill } from '../i18n/translate';
+import { useIsPro } from '../hooks/useProSync';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FamilySync'>;
 
@@ -38,7 +39,8 @@ const QUICK_LOG: { label: TranslationKey; action: TranslationKey }[] = [
   { label: 'famQuickMeds', action: 'famActMeds' },
 ];
 
-export const FamilySyncScreen: React.FC<Props> = () => {
+export const FamilySyncScreen: React.FC<Props> = ({ navigation }) => {
+  const isPro = useIsPro();
   const pets = usePetStore((s) => s.pets);
 
   const householdCode = useHouseholdStore((s) => s.householdCode);
@@ -65,6 +67,8 @@ export const FamilySyncScreen: React.FC<Props> = () => {
   const cloudReady = isCloudSyncConfigured();
 
   const handleCreate = () => {
+    // Starting a family home is Pro; joining one with a code stays free.
+    if (!isPro) { navigation.navigate('Pro', { reason: 'family' }); return; }
     if (!nameInput.trim()) {
       Alert.alert(t('errorTitle'), t('famEnterName'));
       return;
@@ -237,7 +241,8 @@ export const FamilySyncScreen: React.FC<Props> = () => {
                 onChangeText={setHouseholdInput}
                 placeholder={t('phHousehold')}
               />
-              <Button title={t('createHousehold')} onPress={handleCreate} />
+              <Button title={isPro ? t('createHousehold') : `${t('createHousehold')} · PRO`} onPress={handleCreate} />
+              <Typography variant="caption" style={{ color: colors.subtext, marginTop: 8 }}>{t('famJoinFree')}</Typography>
             </>
           ) : (
             <>

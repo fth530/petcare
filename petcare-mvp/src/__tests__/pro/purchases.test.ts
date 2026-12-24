@@ -7,6 +7,7 @@ const mockPurchases = {
   getCustomerInfo: jest.fn(),
   purchasePackage: jest.fn(),
   restorePurchases: jest.fn(),
+  logIn: jest.fn(),
 };
 jest.mock('react-native-purchases', () => ({ __esModule: true, default: mockPurchases }));
 
@@ -72,6 +73,14 @@ describe('purchases with a store key', () => {
     mockPurchases.purchasePackage.mockRejectedValueOnce({ code: '5', message: 'store problem' });
     expect(await svc.purchasePro('$rc_annual')).toEqual({ status: 'error', message: 'store problem' });
     expect(await svc.purchasePro('unknown')).toEqual({ status: 'unavailable' });
+  });
+
+  it('ties the store customer to the app user so the server can see Pro', async () => {
+    mockPurchases.logIn.mockResolvedValueOnce({ customerInfo: info(false), created: false });
+    expect(await svc.linkPurchasesUser('user-uuid')).toBe(true);
+    expect(mockPurchases.logIn).toHaveBeenCalledWith('user-uuid');
+    mockPurchases.logIn.mockRejectedValueOnce(new Error('offline'));
+    expect(await svc.linkPurchasesUser('user-uuid')).toBe(false);
   });
 
   it('restores from the store', async () => {

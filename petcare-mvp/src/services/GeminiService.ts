@@ -35,6 +35,42 @@ export interface ScannedHealthEvent {
   notes?: string;
 }
 
+/** Free AI requests a month; the server enforces it (supabase/ai_quota.sql). */
+export const FREE_AI_PER_MONTH = 3;
+
+/** The server refused an AI request because of the plan: the allowance is used up, or it needs Pro. */
+export class AiLimitError extends Error {
+  constructor(
+    public readonly kind: 'quota' | 'pro_required',
+    public readonly reason?: 'month' | 'day' | 'busy',
+    public readonly pro = false,
+  ) {
+    super(kind === 'quota' ? 'AI_QUOTA' : 'AI_PRO_REQUIRED');
+    this.name = 'AiLimitError';
+  }
+}
+
+export function isAiLimitError(e: unknown): e is AiLimitError {
+  return e instanceof AiLimitError;
+}
+
+/** How many AI requests this user made this month, or null when it can't be read. */
+export async function fetchAiUsedThisMonth(): Promise<number | null> {
+  if (!isGeminiConfigured()) return null;
+  try {
+    const res = await fetch(supabaseUrl('/rest/v1/rpc/my_ai_usage'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+      body: '{}',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { used?: unknown };
+    return typeof data.used === 'number' ? data.used : null;
+  } catch {
+    return null;
+  }
+}
+
 export function isGeminiConfigured(): boolean {
   return isSupabaseConfigured();
 }
@@ -140,7 +176,14 @@ async function callGemini(parts: Array<Record<string, unknown>>): Promise<string
   });
 
   if (!response.ok) {
-    if (response.status === 503) { aiReady = false; checkedAt = Date.now(); }
+    let body: { error?: string; reason?: string; pro?: boolean } = {};
+    try { body = (await response.json()) as typeof body; } catch { body = {}; }
+    if (response.status === 429 && body.error === 'quota') {
+      const reason = body.reason === 'day' || body.reason === 'busy' ? body.reason : 'month';
+      throw new AiLimitError('quota', reason, body.pro === true);
+    }
+    if (response.status === 403 && body.error === 'pro_required') throw new AiLimitError('pro_required');
+    if (response.status === 503 && body.error === 'not_configured') { aiReady = false; checkedAt = Date.now(); }
     throw new Error(`Gemini API error: ${response.status}`);
   }
 

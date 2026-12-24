@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, Platform, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { RootStackParamList } from '../navigation/RootNavigator';
+import { RootStackParamList, ProReason } from '../navigation/RootNavigator';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -44,6 +44,16 @@ export function priceLine(offer: ProOffer, t: (k: TranslationKey) => string): st
     default: return offer.priceString;
   }
 }
+
+const REASON_TEXT: Record<ProReason, TranslationKey> = {
+  pets: 'proLimitPets',
+  pdf: 'proLimitPdf',
+  ai: 'proLimitAi',
+  scan: 'proLimitScan',
+  family: 'proLimitFamily',
+};
+
+const PRO_FEATURES: TranslationKey[] = ['proFeatPets', 'proFeatAi', 'proFeatScan', 'proFeatPdf', 'proFeatFamily'];
 
 export const ProScreen: React.FC<Props> = ({ route, navigation }) => {
   const { colors } = useTheme();
@@ -112,12 +122,12 @@ export const ProScreen: React.FC<Props> = ({ route, navigation }) => {
       {reason ? (
         <View style={[styles.reason, { backgroundColor: colors.card, borderColor: colors.primary[500] }]}>
           <Ionicons name="lock-closed-outline" size={18} color={colors.primary[700]} />
-          <Typography style={{ color: colors.text, marginLeft: 8, flex: 1 }}>{t(reason === 'pdf' ? 'proLimitPdf' : 'proLimitPets')}</Typography>
+          <Typography style={{ color: colors.text, marginLeft: 8, flex: 1 }}>{t(REASON_TEXT[reason])}</Typography>
         </View>
       ) : null}
 
       <Card style={styles.card}>
-        {(['proFeatPets', 'proFeatPdf'] as const).map((k) => (
+        {PRO_FEATURES.map((k) => (
           <View key={k} style={styles.feature}>
             <Ionicons name="checkmark-circle" size={20} color={colors.success} />
             <Typography style={{ color: colors.text, marginLeft: 10, flex: 1 }}>{t(k)}</Typography>
