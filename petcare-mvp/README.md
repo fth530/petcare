@@ -78,6 +78,7 @@ supabase/
   schema.sql    Tables, row-level security and functions
   ai_quota.sql  AI allowance counters (free and Pro)
   accounts.sql  Account backups, photo backup storage, account deletion
+  share_cleanup.sql  Deletes revoked and expired share cards (daily pg_cron job)
   functions/    Edge Functions (gemini-proxy, pro-status)
 ```
 

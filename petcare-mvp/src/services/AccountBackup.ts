@@ -296,6 +296,49 @@ export async function restoreMissingPhotos(): Promise<number> {
   return restored;
 }
 
+/** A backed-up photo has to be at least this old before it can be removed, so a photo another phone
+ * just uploaded (whose record this phone hasn't pulled yet) is never removed by mistake. */
+const PRUNE_MIN_AGE_MS = 60 * 60 * 1000;
+
+async function listAccountPhotos(userId: string): Promise<Array<{ name: string; createdAt: string | null }>> {
+  const headers = { 'Content-Type': 'application/json', ...(await authHeaders()) };
+  const out: Array<{ name: string; createdAt: string | null }> = [];
+  for (let offset = 0; offset < 10000; offset += 100) {
+    const res = await fetch(supabaseUrl('/storage/v1/object/list/pet-photos'), {
+      method: 'POST', headers, body: JSON.stringify({ prefix: userId, limit: 100, offset }),
+    });
+    if (!res.ok) throw new Error(`PHOTO_LIST_FAILED (${res.status})`);
+    const items = (await res.json()) as Array<{ name?: string; created_at?: string | null }>;
+    for (const i of items) if (i.name) out.push({ name: i.name, createdAt: i.created_at ?? null });
+    if (items.length < 100) break;
+  }
+  return out;
+}
+
+/**
+ * Removes backed-up photos that no record points at any more (a photo deleted in the app, or the
+ * pet it belonged to). Runs right after a sync, so the records already include other phones' changes.
+ */
+export async function pruneAccountPhotos(now: number = Date.now()): Promise<number> {
+  const account = await currentAccount();
+  if (Platform.OS === 'web' || !account || account.anonymous) return 0;
+  const referenced = new Set(petPictureUris(usePetStore.getState().pets).map(photoFileName).filter((n): n is string => !!n));
+  const stale = (await listAccountPhotos(account.userId)).filter((o) =>
+    !referenced.has(o.name) && (!o.createdAt || now - Date.parse(o.createdAt) > PRUNE_MIN_AGE_MS));
+  if (stale.length === 0) return 0;
+  const res = await fetch(supabaseUrl('/storage/v1/object/pet-photos'), {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+    body: JSON.stringify({ prefixes: stale.map((o) => `${account.userId}/${o.name}`) }),
+  });
+  if (!res.ok) throw new Error(`PHOTO_DELETE_FAILED (${res.status})`);
+  const key = uploadedKey(account.userId);
+  const done = new Set<string>(JSON.parse((await AsyncStorage.getItem(key)) ?? '[]') as string[]);
+  stale.forEach((o) => done.delete(o.name));
+  await AsyncStorage.setItem(key, JSON.stringify([...done])).catch(() => {});
+  return stale.length;
+}
+
 /** Removes every backed-up photo of the signed-in account (used before deleting the account). */
 export async function deleteAccountPhotos(userId: string): Promise<void> {
   const headers = { 'Content-Type': 'application/json', ...(await authHeaders()) };

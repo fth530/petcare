@@ -6,7 +6,7 @@ import { useProStore } from '../store/proStore';
 import { currentAccount, isSupabaseConfigured } from '../services/SupabaseClient';
 import { availableProviders } from '../services/AccountService';
 import {
-  backUpPhotos, FirstSyncChoice, lastBackupAt, restoreMissingPhotos, syncAccountBackup,
+  backUpPhotos, FirstSyncChoice, lastBackupAt, pruneAccountPhotos, restoreMissingPhotos, syncAccountBackup,
 } from '../services/AccountBackup';
 
 const DEBOUNCE_MS = 8000;
@@ -29,6 +29,8 @@ export async function refreshAccountAndBackup(choice?: FirstSyncChoice): Promise
     }
     if (result.status === 'saved') store.set({ lastBackupAt: result.at, pendingChoice: null, backupFailed: false });
     await restoreMissingPhotos().catch(() => 0);
+    // A photo deleted in the app (or with its pet) leaves the cloud too, Pro or not.
+    if (result.status === 'saved') await pruneAccountPhotos().catch(() => 0);
     if (useProStore.getState().isPro) await backUpPhotos().catch(() => null);
   } catch {
     // Offline or a server hiccup: the records stay on the phone and the next change tries again.

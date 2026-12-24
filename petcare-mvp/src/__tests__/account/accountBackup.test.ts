@@ -14,7 +14,7 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearSupabaseSession, signInWithIdToken, currentAccount } from '../../services/SupabaseClient';
-import { syncAccountBackup, buildAccountSnapshot, AccountSnapshot } from '../../services/AccountBackup';
+import { syncAccountBackup, buildAccountSnapshot, AccountSnapshot, pruneAccountPhotos } from '../../services/AccountBackup';
 import { relinkPhotoUri, photoFileName } from '../../services/PetPhotoService';
 import { usePetStore } from '../../store/petStore';
 import { Pet } from '../../types/PetCare';
@@ -148,6 +148,38 @@ describe('account backup', () => {
     const snap = buildAccountSnapshot();
     expect(snap.pets[0].avatarUri).toBe('petvia-photo:p1-1.jpg');
     expect(snap.pets[0].photos[0].uri).toBe('petvia-photo:p1-2.jpg');
+  });
+});
+
+describe('removing deleted photos from the cloud', () => {
+  it('deletes backed-up photos no record points at, but leaves ones another phone just uploaded', async () => {
+    await signedIn();
+    usePetStore.setState({ pets: [pet('p1', 'Zeytin', { avatarUri: 'file:///mock-document-directory/pet-photos/keep.jpg' })] });
+    const now = Date.parse('2026-12-24T12:00:00.000Z');
+    const calls: Array<{ url: string; method: string; body?: string }> = [];
+    global.fetch = jest.fn(async (url: string, init: { method?: string; body?: string } = {}) => {
+      calls.push({ url, method: init.method ?? 'GET', body: init.body });
+      if (url.endsWith('/storage/v1/object/list/pet-photos')) {
+        return { ok: true, status: 200, json: async () => [
+          { name: 'keep.jpg', created_at: '2026-12-01T00:00:00.000Z' },
+          { name: 'deleted-in-app.jpg', created_at: '2026-12-01T00:00:00.000Z' },
+          { name: 'just-uploaded-elsewhere.jpg', created_at: '2026-12-24T11:50:00.000Z' },
+        ] };
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    }) as unknown as typeof fetch;
+
+    expect(await pruneAccountPhotos(now)).toBe(1);
+    const del = calls.find((c) => c.method === 'DELETE');
+    expect(del?.url).toBe('https://demo.supabase.co/storage/v1/object/pet-photos');
+    expect(JSON.parse(del!.body!)).toEqual({ prefixes: [`${USER}/deleted-in-app.jpg`] });
+  });
+
+  it('does nothing for an install that is not signed in', async () => {
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as unknown as typeof fetch;
+    expect(await pruneAccountPhotos()).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
