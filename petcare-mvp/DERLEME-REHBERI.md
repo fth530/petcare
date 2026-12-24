@@ -77,7 +77,8 @@ Android'de Google girişinin çalışması için Google Cloud'da Android türün
 ## 3. Satın almayı denemek
 
 - **Ürünler:** `petvia_pro_monthly` (aylık) ve `petvia_pro_yearly` (yıllık). RevenueCat'te ikisi de **pro** yetkisine bağlanır ve varsayılan offering'e Monthly ve Annual paketleri olarak eklenir. Uygulama ürün kimliklerini koddan değil, offering'den okur.
-- **RevenueCat iOS anahtarı (appl_ ile başlar):** herkese açık bir anahtar. `eas.json` içinde her profilin `env` bölümüne `EXPO_PUBLIC_REVENUECAT_IOS_KEY` olarak eklenir; batu bunu ayarlatacak. Eklenmeden yapılan derlemede Pro ekranı "satın alma kurulu değil" yazar ve satış yapmaz.
+- **RevenueCat iOS anahtarı (appl_ ile başlar):** herkese açık bir anahtar ve `eas.json` içinde her profile `EXPO_PUBLIC_REVENUECAT_IOS_KEY` olarak eklendi. Android anahtarı (goog_ ile başlar) henüz yok; Android sürümünde Pro ekranı "satın alma kurulu değil" yazar ve satış yapmaz.
+- **Satın alma için kalanlar (hesabın sahibinde):** App Store Connect'te Paid Apps sözleşmesi, banka ve vergi bilgileri; RevenueCat'e App Store bağlantısı için In-App Purchase anahtarı (.p8); Supabase'e `REVENUECAT_SECRET_KEY`. Paid Apps sözleşmesi olmadan deneme satın almaları da çalışmayabilir.
 - **TestFlight ile deneme:** TestFlight'tan yapılan satın almalar Apple'ın deneme ortamında yapılır, para çekilmez. App Store'daki ürünler henüz onaylanmamış olsa bile "Ready to Submit" durumundaysa denenebilir. Bu yöntem en gerçekçi deneme.
 - **RevenueCat Test Store:** mağaza olmadan satın almayı taklit eder. Anahtarı `test_` ile başlar ve yalnızca geliştirici sürümünde çalışır. Normal (release) sürümde SDK bilerek çöker.
   - Petvia, `test_` anahtarını yalnızca geliştirici sürümünde kullanır, diğer sürümlerde yok sayar.
