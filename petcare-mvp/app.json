@@ -45,6 +45,12 @@
         }
       ]
     ],
-    "scheme": "petvia"
+    "scheme": "petvia",
+    "owner": "fth530",
+    "extra": {
+      "eas": {
+        "projectId": "3409237e-1b47-4efb-8771-9df48bc366e0"
+      }
+    }
   }
 }
