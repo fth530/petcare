@@ -5,6 +5,7 @@ import { useOnboardingStore } from './src/store/onboardingStore';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { fontAssets } from './src/theme/fonts';
 import { StatusBar } from 'expo-status-bar';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -17,6 +18,8 @@ import { useAccountBackup } from './src/hooks/useAccountBackup';
 import { installWebAlert } from './src/utils/webAlert';
 
 installWebAlert();
+// The splash stays up until the fonts are in, so there is no blank frame in between.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function AppInner() {
   const petHasHydrated = usePetStore((state) => state.hasHydrated);
@@ -57,7 +60,11 @@ function AppInner() {
 export default function App() {
   // A failed font load must not keep anyone out; the app then runs with the phone's own font.
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  if (!fontsLoaded && !fontError) return null;
+  const ready = fontsLoaded || Boolean(fontError);
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  if (!ready) return null;
 
   return (
     <ErrorBoundary>

@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FF8C42"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.petviacare.app",
@@ -20,7 +15,7 @@
       "package": "com.petviacare.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#BFE3FF"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
@@ -29,6 +24,18 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 192,
+          "backgroundColor": "#BFE3FF",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#17405E"
+          }
+        }
+      ],
       [
         "expo-image-picker",
         {
