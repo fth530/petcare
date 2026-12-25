@@ -12,7 +12,10 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhueWt5c2lpanZrcW1zcmpsZHZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwOTU2MzEsImV4cCI6MjExMzY3MTYzMX0.6xlZYAgJiHyYdxm2X1gcqPMrRVAK-ajpn1TjlgJBlcI",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "528223667747-cv1lofvpftftttf0q4c1r51c75vu428v.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "528223667747-5ta0uql06ps4kk81nikmrikoklaq094j.apps.googleusercontent.com",
-        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_OAilAenHWGpCKcrgfpMAuucVFQn"
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_OAilAenHWGpCKcrgfpMAuucVFQn",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://fth530.github.io/petcare/privacy/",
+        "EXPO_PUBLIC_PRIVACY_URL_TR": "https://fth530.github.io/petcare/gizlilik/",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://fth530.github.io/petcare/support/"
       },
       "android": {
         "buildType": "apk"
@@ -25,7 +28,10 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhueWt5c2lpanZrcW1zcmpsZHZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwOTU2MzEsImV4cCI6MjExMzY3MTYzMX0.6xlZYAgJiHyYdxm2X1gcqPMrRVAK-ajpn1TjlgJBlcI",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "528223667747-cv1lofvpftftttf0q4c1r51c75vu428v.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "528223667747-5ta0uql06ps4kk81nikmrikoklaq094j.apps.googleusercontent.com",
-        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_OAilAenHWGpCKcrgfpMAuucVFQn"
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_OAilAenHWGpCKcrgfpMAuucVFQn",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://fth530.github.io/petcare/privacy/",
+        "EXPO_PUBLIC_PRIVACY_URL_TR": "https://fth530.github.io/petcare/gizlilik/",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://fth530.github.io/petcare/support/"
       },
       "android": {
         "buildType": "apk"
@@ -38,7 +44,10 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhueWt5c2lpanZrcW1zcmpsZHZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwOTU2MzEsImV4cCI6MjExMzY3MTYzMX0.6xlZYAgJiHyYdxm2X1gcqPMrRVAK-ajpn1TjlgJBlcI",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "528223667747-cv1lofvpftftttf0q4c1r51c75vu428v.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "528223667747-5ta0uql06ps4kk81nikmrikoklaq094j.apps.googleusercontent.com",
-        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_OAilAenHWGpCKcrgfpMAuucVFQn"
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_OAilAenHWGpCKcrgfpMAuucVFQn",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://fth530.github.io/petcare/privacy/",
+        "EXPO_PUBLIC_PRIVACY_URL_TR": "https://fth530.github.io/petcare/gizlilik/",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://fth530.github.io/petcare/support/"
       }
     }
   },
