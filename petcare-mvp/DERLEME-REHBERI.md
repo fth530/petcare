@@ -110,9 +110,9 @@ Android'de Google girişinin çalışması için Google Cloud'da Android türün
 
 ## 5. Ekran görüntüleri ve incelemeye gönderme
 
-1. **Mağaza ekran görüntüleri:** App Store Connect → Petvia → **1.0 Prepare for Submission**. Uygulama iPad'i de desteklediği için hem iPhone hem iPad görüntüsü gerekiyor.
-   - iPad için 13 inç: 2064 × 2752 ya da 2048 × 2732 piksel.
-   - iPhone için kabul edilen boyutları yükleme alanı ve [Apple'ın sayfası](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) gösterir.
+1. **Mağaza ekran görüntüleri:** App Store Connect → Petvia → **1.0 Prepare for Submission**. Görseller hazır: `petcare-mvp/store-assets/app-store` klasöründe, Türkçe (`tr`) ve İngilizce (`en`). Uygulama yalnızca iPhone için, iPad görüntüsü gerekmiyor.
+   - `iphone-6.3` zorunlu boyut, `iphone-6.9` isteğe bağlı büyük boyut. Dosya adlarındaki sırayla yükle.
+   - Kabul edilen boyutları yükleme alanı ve [Apple'ın sayfası](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) gösterir.
    - Her boyut için 1 ile 10 arası görüntü, PNG ya da JPEG, saydamlık olmadan.
    - Görüntülerde gerçek kişilerin adı, telefonu ya da e-postası görünmesin.
 2. **Abonelik ekran görüntüleri:** **Subscriptions → Petvia Pro** altında **Pro Aylık** ve **Pro Yıllık** sayfalarını aç. İkisinde de **Review Information** bölümüne uygulamadaki Pro ekranının bir görüntüsünü ekle. Bunu yalnızca Apple'ın inceleme ekibi görür.
