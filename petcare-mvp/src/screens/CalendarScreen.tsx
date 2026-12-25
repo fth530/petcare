@@ -27,7 +27,7 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
   const { colors } = useTheme();
-  const { t, language, upper } = useTranslation();
+  const { t, language } = useTranslation();
   // Sunday-first short weekday names in the app language (the grid below starts on Sunday).
   const weekdays = useMemo(
     () => Array.from({ length: 7 }, (_, i) => format(new Date(2023, 0, 1 + i), 'EEEEEE', { locale: getDateLocale(language) })),
@@ -154,7 +154,7 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
       {/* Events this month */}
       <View style={styles.eventsHeaderRow}>
         <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext, marginBottom: 0 }]}>
-          {upper(t('events'))} — {selectedDayKey ? formatLocalizedDate(selectedDayKey, 'dd MMM', language) : formatLocalizedDate(currentMonth, 'MMMM', language)}
+          {t('events')} — {selectedDayKey ? formatLocalizedDate(selectedDayKey, 'dd MMM', language) : formatLocalizedDate(currentMonth, 'MMMM', language)}
         </Typography>
         <Pressable
           onPress={() => navigation.navigate('AddEditHealthEvent', { petId })}
@@ -198,7 +198,7 @@ export const CalendarScreen: React.FC<Props> = ({ route, navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   navBtn: { padding: 8 },
   calendarCard: { marginBottom: 12, padding: 12 },
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   legendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 20 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
-  sectionLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 1, marginBottom: 8, marginLeft: 4 },
+  sectionLabel: { fontSize: 16, fontWeight: '600', marginBottom: 8, marginLeft: 4 },
   eventsHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   emptyCard: { alignItems: 'center', paddingVertical: 28 },
   eventRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },

@@ -139,7 +139,7 @@ export const AIAdviceScreen: React.FC<Props> = ({ route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   banner: {
     flexDirection: 'row', alignItems: 'center',
     padding: 12, borderRadius: styling.borderRadius,

@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Modal, Switch } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Modal } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { HealthEvent } from '../types/PetCare';
+import { AppSwitch } from '../components/AppSwitch';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -91,7 +92,7 @@ export const VaccinePlanScreen: React.FC<Props> = ({ route, navigation }) => {
         )}
         <Pressable onPress={() => navigation.navigate('AddEditHealthEvent', { petId })} style={[styles.addBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
           accessibilityRole="button" accessibilityLabel={t('add')}>
-          <Ionicons name="add" size={22} color={colors.primary[700]} />
+          <Ionicons name="add" size={22} color={colors.text} />
         </Pressable>
       </View>
 
@@ -123,9 +124,9 @@ export const VaccinePlanScreen: React.FC<Props> = ({ route, navigation }) => {
                     only for doses that are due now or soon; a dose a year away gets a quiet one. */}
                 <View style={styles.rowBtns}>
                   <Pressable onPress={() => markVaccineDone(petId, e.id)}
-                    style={[styles.pill, soon ? { backgroundColor: colors.primary[500] } : { borderColor: colors.primary[500], borderWidth: 1 }]}
+                    style={[styles.pill, soon ? { backgroundColor: colors.action } : { borderColor: colors.border, borderWidth: 1 }]}
                     accessibilityRole="button" accessibilityLabel={`${t('actionDone')} ${e.title}`}>
-                    <Typography style={soon ? styles.pillTextOn : { color: colors.primary[700], fontWeight: '700', fontSize: 12 }}>{t('actionDone')}</Typography>
+                    <Typography style={[styles.pillTextOn, { color: soon ? colors.onAction : colors.text }]}>{t('actionDone')}</Typography>
                   </Pressable>
                   {e.status === 'planned' && (
                     <Pressable onPress={() => markVaccineNotNeeded(petId, e.id)} style={[styles.pill, { borderColor: colors.border, borderWidth: 1 }]}
@@ -177,7 +178,7 @@ export const VaccinePlanScreen: React.FC<Props> = ({ route, navigation }) => {
             )}
             <View style={styles.switchRow}>
               <Typography style={{ color: colors.text, flex: 1 }}>{t('includeOptional')}</Typography>
-              <Switch value={includeOptional} onValueChange={setIncludeOptional} accessibilityLabel={t('includeOptional')} />
+              <AppSwitch value={includeOptional} onValueChange={setIncludeOptional} accessibilityLabel={t('includeOptional')} />
             </View>
             <ScrollView style={{ maxHeight: 360 }}>
               {preview.map((d) => {
@@ -213,17 +214,17 @@ export const VaccinePlanScreen: React.FC<Props> = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 48 },
+  content: { padding: 20, paddingBottom: 48 },
   note: { flexDirection: 'row', padding: 12, borderRadius: 14, marginBottom: 12 },
   actions: { flexDirection: 'row', gap: 10, marginBottom: 12, alignItems: 'center' },
   addBtn: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   section: { padding: 14, marginBottom: 12 },
-  sectionLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginBottom: 4 },
+  sectionLabel: { fontSize: 16, fontWeight: '600', marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
   rowBtns: { flexDirection: 'row', gap: 8, marginTop: 8 },
   upRow: { paddingVertical: 12 },
-  pill: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
-  pillTextOn: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
+  pill: { paddingHorizontal: 18, minHeight: 44, justifyContent: 'center', borderRadius: 22 },
+  pillTextOn: { fontWeight: '600', fontSize: 14 },
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
   sheet: { padding: 20, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   switchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },

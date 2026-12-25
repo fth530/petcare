@@ -1,49 +1,77 @@
-// Palette from the Figma redesign ("PetCare — Yeni Tasarım"): warm coral brand, teal and violet
-// for health and secondary accents, cream canvas with warm neutrals.
+// Petvia's look: an airy mint-white canvas, deep pine ink for text and main actions, coral as the
+// accent, and one pastel "tone" per pet (see petTones) that colours that pet's world.
 export const lightColors = {
-  primary: { 900: '#A8401F', 700: '#D9542B', 500: '#F2683C', 100: '#FDE7DE' },
-  accent: { 500: '#0E9F8E', 300: '#5FD3C4' },
-  teal: { 500: '#0E9F8E', 100: '#D5F3EF' },
-  violet: { 500: '#7C5CFA', 100: '#ECE7FF' },
+  primary: { 900: '#8E2A0C', 700: '#B63C15', 500: '#E4572E', 100: '#FFE6DD' },
+  accent: { 500: '#0B7F72', 300: '#5FD3C4' },
+  teal: { 500: '#0B8478', 100: '#D3F3EC' },
+  violet: { 500: '#6D4FE0', 100: '#EAE4FF' },
   neutral: {
-    900: '#1F1A17', 700: '#3F3833', 500: '#6E655E',
-    300: '#CFC6BC', 200: '#ECE5DC', 100: '#F3EEE7',
-    50: '#FAF7F2', white: '#FFFFFF',
+    900: '#12302A', 700: '#2C4840', 500: '#58706A',
+    300: '#B4C5BF', 200: '#DDE8E4', 100: '#E9F1EE',
+    50: '#F3F8F6', white: '#FFFFFF',
   },
-  success: '#22A06B',
-  warning: '#E8930C',
-  error: '#E5484D',
-  background: '#FAF7F2',
+  success: '#16805A',
+  warning: '#A96200',
+  error: '#CF3440',
+  background: '#F3F8F6',
   card: '#FFFFFF',
-  border: '#ECE5DC',
-  text: '#1F1A17',
-  subtext: '#6E655E',
+  border: '#E3ECE9',
+  text: '#12302A',
+  subtext: '#58706A',
+  /** Main action fill, the text on it, and the quiet fill for secondary actions. */
+  action: '#12302A',
+  onAction: '#FFFFFF',
+  soft: '#E5EFEB',
 };
 
-export const darkColors = {
-  primary: { 900: '#FFC2AC', 700: '#FF9873', 500: '#FF7A4D', 100: '#3B241B' },
-  accent: { 500: '#2DD4BF', 300: '#5EEAD4' },
-  teal: { 500: '#2DD4BF', 100: '#16332F' },
-  violet: { 500: '#A78BFA', 100: '#2A2440' },
+export const darkColors: typeof lightColors = {
+  primary: { 900: '#FFD0C0', 700: '#FF9F80', 500: '#FF7F57', 100: '#43241A' },
+  accent: { 500: '#4FD8C4', 300: '#7FE9DA' },
+  teal: { 500: '#4FD8C4', 100: '#14403A' },
+  violet: { 500: '#B5A1FF', 100: '#30285A' },
   neutral: {
-    900: '#F5F1EC', 700: '#E2DBD3', 500: '#A89F97',
-    300: '#4E4640', 200: '#3A332D', 100: '#2A2521',
-    50: '#14110F', white: '#1F1B18',
+    900: '#EFF8F5', 700: '#D5E4DF', 500: '#9BB2AB',
+    300: '#4B645D', 200: '#2C433D', 100: '#22362F',
+    50: '#0D1916', white: '#16261F',
   },
-  success: '#4ADE80',
-  warning: '#FBBF24',
-  error: '#F87171',
-  background: '#14110F',
-  card: '#1F1B18',
-  border: '#3A332D',
-  text: '#F5F1EC',
-  subtext: '#A89F97',
+  success: '#5BDDA6',
+  warning: '#FFC463',
+  error: '#FF8A8F',
+  background: '#0D1916',
+  card: '#172822',
+  border: '#263B34',
+  text: '#EFF8F5',
+  subtext: '#9BB2AB',
+  action: '#EFF8F5',
+  onAction: '#0D1916',
+  soft: '#22362F',
 };
 
-/** Gradient used for hero cards (home summary, pet profile header). */
-export const heroGradient = {
-  light: ['#F2683C', '#F99A4F'] as const,
-  dark: ['#4A2A1D', '#2E1D16'] as const,
+export interface PetTone {
+  /** Panel fill. */
+  bg: string;
+  /** A deeper shade of the same hue, for shapes on the panel. */
+  deep: string;
+  /** Text on the panel. */
+  ink: string;
+}
+
+/** One pastel world per pet, handed out in the order pets were added. */
+export const petTones: { light: PetTone[]; dark: PetTone[] } = {
+  light: [
+    { bg: '#BFE3FF', deep: '#9ED2FA', ink: '#0E2F4A' },
+    { bg: '#FFDF8E', deep: '#FFCF5C', ink: '#432F00' },
+    { bg: '#BDEFD3', deep: '#95E0B7', ink: '#0D3A25' },
+    { bg: '#DCD0FF', deep: '#C5B3FF', ink: '#2B1C5C' },
+    { bg: '#FFCDBD', deep: '#FFB39C', ink: '#4D1C0C' },
+  ],
+  dark: [
+    { bg: '#17405E', deep: '#1F5379', ink: '#E2F2FF' },
+    { bg: '#574213', deep: '#6E5419', ink: '#FFF1CC' },
+    { bg: '#17493A', deep: '#1F5F4B', ink: '#DDFBEA' },
+    { bg: '#3A2F6B', deep: '#4A3D87', ink: '#EFEAFF' },
+    { bg: '#5F3021', deep: '#793F2C', ink: '#FFE8E0' },
+  ],
 };
 
 export type AppColors = typeof lightColors;
@@ -58,21 +86,18 @@ export const typography = {
 };
 
 export const styling = {
-  borderRadius: 16,
-  radius: { sm: 10, md: 16, lg: 22, full: 999 },
+  borderRadius: 18,
+  radius: { sm: 12, md: 18, lg: 28, xl: 36, full: 999 },
   spacing: { 4: 4, 8: 8, 12: 12, 16: 16, 24: 24, 32: 32, 48: 48, 64: 64 },
-  shadow: {
-    shadowColor: '#5C381F',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    elevation: 3,
-  },
-  shadowDark: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 4,
+  // White cards already stand out from the tinted canvas, so surfaces stay flat.
+  shadow: {},
+  shadowDark: {},
+  /** For things that really float above the page: the tab bar and round add buttons. */
+  float: {
+    shadowColor: '#0B2A24',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 6,
   },
 };

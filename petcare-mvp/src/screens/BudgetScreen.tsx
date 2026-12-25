@@ -200,7 +200,7 @@ export const BudgetScreen: React.FC<Props> = ({ route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   statsRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   statCard: { flex: 1, alignItems: 'center', padding: 12, marginBottom: 0 },
   breakdownCard: { marginBottom: 16, padding: 12 },

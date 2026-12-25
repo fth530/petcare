@@ -21,7 +21,7 @@ describe('VetMapScreen', () => {
     const { getByText } = render(<VetMapScreen navigation={mockNav} route={mockRoute} />);
     expect(getByText('24/7 Emergency Vet')).toBeTruthy();
     expect(getByText('Find Nearby')).toBeTruthy();
-    expect(getByText('SAVED CLINICS (0)')).toBeTruthy();
+    expect(getByText('Saved Clinics (0)')).toBeTruthy();
   });
 
   it('displays saved vet clinics', () => {

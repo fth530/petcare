@@ -144,7 +144,7 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
               : `${task.daysUntilDue} ${t('daysLeft')}`;
 
             return (
-              <Card key={task.id} style={[styles.taskCard, { backgroundColor: colors.card, borderLeftColor: statusColor, borderLeftWidth: 4 }]}>
+              <Card key={task.id} style={[styles.taskCard, { backgroundColor: colors.card }]}>
                 <View style={styles.taskHeader}>
                   <View style={styles.taskLeft}>
                     <View style={[styles.iconCircle, { backgroundColor: colors.primary[100] }]}>
@@ -195,12 +195,12 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
 
       {/* FAB */}
       <Pressable
-        style={[styles.fab, { backgroundColor: colors.primary[500] }]}
+        style={[styles.fab, styling.float, { backgroundColor: colors.action }]}
         onPress={openAddModal}
         accessibilityRole="button"
         accessibilityLabel={t('addCareTask')}
       >
-        <Ionicons name="add" size={28} color="#FFFFFF" />
+        <Ionicons name="add" size={28} color={colors.onAction} />
       </Pressable>
 
       {/* Add / Edit Task Modal */}
@@ -271,7 +271,7 @@ export const CareScheduleScreen: React.FC<Props> = ({ route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   emptyCard: { alignItems: 'center', paddingVertical: 40 },
   taskCard: { marginBottom: 12, padding: 12 },
   taskHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
@@ -283,10 +283,8 @@ const styles = StyleSheet.create({
   markDoneBtn: { marginTop: 4 },
   fab: {
     position: 'absolute', bottom: 24, right: 24,
-    width: 56, height: 56, borderRadius: 28,
+    width: 64, height: 64, borderRadius: 32,
     alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3, shadowRadius: 8, elevation: 6,
   },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   modalContent: { padding: 24, borderTopLeftRadius: styling.borderRadius * 2, borderTopRightRadius: styling.borderRadius * 2 },

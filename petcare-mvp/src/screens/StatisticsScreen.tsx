@@ -67,9 +67,9 @@ export const StatisticsScreen: React.FC<Props> = ({ route }) => {
       <View style={styles.rangeRow}>
         {([7, 30] as Range[]).map((r) => (
           <Pressable key={r} onPress={() => setRange(r)}
-            style={[styles.rangeBtn, { borderColor: range === r ? colors.primary[500] : colors.border, backgroundColor: range === r ? colors.primary[100] : colors.card }]}
+            style={[styles.rangeBtn, { borderColor: range === r ? colors.action : colors.border, backgroundColor: range === r ? colors.action : colors.card }]}
             accessibilityRole="button">
-            <Typography style={{ color: range === r ? colors.primary[700] : colors.subtext, fontWeight: range === r ? '600' : '400', fontSize: 13 }}>
+            <Typography style={{ color: range === r ? colors.onAction : colors.subtext, fontWeight: range === r ? '600' : '400', fontSize: 13 }}>
               {r === 7 ? t('last7Days') : t('last30Days')}
             </Typography>
           </Pressable>
@@ -108,7 +108,7 @@ export const StatisticsScreen: React.FC<Props> = ({ route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   rangeRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   rangeBtn: { flex: 1, paddingVertical: 8, borderRadius: 20, borderWidth: 1, alignItems: 'center' },
   summaryRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },

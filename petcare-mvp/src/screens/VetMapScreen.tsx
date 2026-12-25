@@ -8,13 +8,13 @@ import {
   Alert,
   Linking,
   Platform,
-  Switch,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { SavedVetClinic } from '../types/PetCare';
+import { AppSwitch } from '../components/AppSwitch';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -43,7 +43,7 @@ export const VetMapScreen: React.FC<Props> = () => {
   const updateVetClinic = usePetStore((s) => s.updateVetClinic);
   const deleteVetClinic = usePetStore((s) => s.deleteVetClinic);
   const { colors } = useTheme();
-  const { t, upper } = useTranslation();
+  const { t } = useTranslation();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -173,7 +173,7 @@ export const VetMapScreen: React.FC<Props> = () => {
       {petVets.length > 0 && (
         <>
           <Typography variant="caption" style={[styles.groupLabel, { color: colors.subtext }]}>
-            {upper(t('vetInfo'))}
+            {t('vetInfo')}
           </Typography>
           {petVets.map((item) => (
             <Card key={item.key} style={styles.clinicCard}>
@@ -220,7 +220,7 @@ export const VetMapScreen: React.FC<Props> = () => {
       {/* Custom Saved Clinics */}
       <View style={styles.groupHeader}>
         <Typography variant="caption" style={[styles.groupLabel, { color: colors.subtext, marginBottom: 0 }]}>
-          {upper(t('savedClinics'))} ({savedVetClinics.length})
+          {t('savedClinics')} ({savedVetClinics.length})
         </Typography>
         <Pressable
           onPress={openAddModal}
@@ -353,7 +353,7 @@ export const VetMapScreen: React.FC<Props> = () => {
             />
             <View style={styles.switchRow}>
               <Typography style={{ color: colors.text, fontWeight: '500' }}>{t('emergency247')}</Typography>
-              <Switch
+              <AppSwitch
                 value={isEmergency24h}
                 onValueChange={setIsEmergency24h}
                 trackColor={{ true: colors.error }}
@@ -386,7 +386,7 @@ export const VetMapScreen: React.FC<Props> = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
+  content: { padding: 20, paddingBottom: 32 },
   sectionCard: { marginBottom: 20 },
   headerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14, gap: 12 },
   iconBadge: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
   mapActions: { flexDirection: 'row' },
   mapBtn: { flex: 1, paddingVertical: 12 },
   groupHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  groupLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1, marginBottom: 8, marginLeft: 4 },
+  groupLabel: { fontSize: 16, fontWeight: '600', marginBottom: 8, marginLeft: 4 },
   addLink: { flexDirection: 'row', alignItems: 'center', padding: 4 },
   clinicCard: { marginBottom: 12 },
   clinicHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },

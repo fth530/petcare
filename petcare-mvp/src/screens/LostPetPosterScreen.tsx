@@ -67,7 +67,7 @@ export const LostPetPosterScreen: React.FC<Props> = ({ route }) => {
           <Typography style={styles.bannerTitle}>LOST {pet.type.toUpperCase()}</Typography>
         </View>
         <View style={styles.previewBody}>
-          <Avatar uri={pet.avatarUri} size={84} />
+          <Avatar pet={pet} uri={pet.avatarUri} size={84} />
           <Typography variant="heading" style={{ fontSize: 22, color: colors.text, marginTop: 8 }}>
             {pet.name}
           </Typography>
@@ -140,7 +140,7 @@ export const LostPetPosterScreen: React.FC<Props> = ({ route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 36 },
+  content: { padding: 20, paddingBottom: 36 },
   previewCard: { padding: 0, overflow: 'hidden', marginBottom: 16 },
   banner: {
     flexDirection: 'row',

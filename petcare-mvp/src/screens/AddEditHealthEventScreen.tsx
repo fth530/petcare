@@ -110,7 +110,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
     navigation.setOptions({
       headerRight: () => (
         <Pressable onPress={handleSave} disabled={!title.trim()}>
-          <Typography style={{ color: title.trim() ? colors.accent[500] : colors.neutral[300], fontWeight: 'bold' }}>
+          <Typography style={{ color: title.trim() ? colors.accent[500] : colors.neutral[300], fontWeight: '600', fontSize: 16, paddingHorizontal: 16, paddingVertical: 10 }}>
             {t('save')}
           </Typography>
         </Pressable>
@@ -132,8 +132,8 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
         <View style={styles.typeSelector}>
           {types.map((tp) => (
             <Pressable key={tp.value} onPress={() => setType(tp.value)}
-              style={[styles.typeBtn, { borderColor: type === tp.value ? colors.primary[500] : colors.border, backgroundColor: type === tp.value ? colors.primary[100] : colors.card }]}>
-              <Typography style={{ color: type === tp.value ? colors.primary[700] : colors.subtext, fontSize: 13 }}>{tp.label}</Typography>
+              style={[styles.typeBtn, { borderColor: type === tp.value ? colors.action : colors.border, backgroundColor: type === tp.value ? colors.action : colors.card }]}>
+              <Typography style={{ color: type === tp.value ? colors.onAction : colors.subtext, fontSize: 13 }}>{tp.label}</Typography>
             </Pressable>
           ))}
         </View>
@@ -178,7 +178,7 @@ export const AddEditHealthEventScreen: React.FC<Props> = ({ route, navigation })
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: styling.spacing[16] },
+  content: { padding: 20 },
   form: { marginBottom: styling.spacing[32] },
   label: { marginBottom: 8, fontWeight: '500' },
   typeSelector: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: styling.spacing[16], gap: 8 },

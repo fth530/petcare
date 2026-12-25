@@ -97,10 +97,10 @@ export const GroomingScreen: React.FC<Props> = ({ route }) => {
             <View style={styles.typeGrid}>
               {groomTypes.map((gType) => (
                 <Pressable key={gType} onPress={() => setSelectedType(gType)}
-                  style={[styles.typeChip, { borderColor: selectedType === gType ? colors.primary[500] : colors.border, backgroundColor: selectedType === gType ? colors.primary[100] : colors.background }]}
+                  style={[styles.typeChip, { borderColor: selectedType === gType ? colors.action : colors.border, backgroundColor: selectedType === gType ? colors.action : colors.background }]}
                   accessibilityRole="button">
-                  <Ionicons name={GROOMING_ICONS[gType] as any} size={16} color={selectedType === gType ? colors.primary[700] : colors.subtext} />
-                  <Typography style={{ fontSize: 12, color: selectedType === gType ? colors.primary[700] : colors.subtext, marginTop: 4 }}>{typeLabel[gType]}</Typography>
+                  <Ionicons name={GROOMING_ICONS[gType] as any} size={16} color={selectedType === gType ? colors.onAction : colors.subtext} />
+                  <Typography style={{ fontSize: 12, color: selectedType === gType ? colors.onAction : colors.subtext, marginTop: 4 }}>{typeLabel[gType]}</Typography>
                 </Pressable>
               ))}
             </View>
@@ -121,7 +121,7 @@ export const GroomingScreen: React.FC<Props> = ({ route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   addBtn: { marginBottom: 16 },
   emptyCard: { alignItems: 'center', paddingVertical: 32 },
   logRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 },

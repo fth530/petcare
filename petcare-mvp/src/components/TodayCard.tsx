@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Card } from './Card';
 import { Typography } from './Typography';
+import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { Pet, Supply } from '../types/PetCare';
@@ -142,22 +143,22 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
     const color = tint(item);
     const subtitle = sub(item);
     return (
-      <View key={item.id} style={[styles.row, { borderBottomColor: colors.border, borderBottomWidth: isLast ? 0 : 1 }]}>
+      <View key={item.id} style={[styles.row, { borderBottomColor: colors.border, borderBottomWidth: 0, paddingBottom: isLast ? 4 : 10 }]}>
         <View style={[styles.icon, { backgroundColor: `${color}1F` }]}>
-          <Ionicons name={(item.done ? 'checkmark' : ICONS[item.kind]) as any} size={18} color={item.done ? colors.success : color} />
+          <Ionicons name={(item.done ? 'checkmark' : ICONS[item.kind]) as any} size={21} color={item.done ? colors.success : color} />
         </View>
         <Pressable style={{ flex: 1 }} onPress={() => (item.kind === 'supply' ? onOpenSupplies?.() : onOpenPet(item.petId))} accessibilityRole="button" accessibilityLabel={`${item.petName}, ${label(item)}`}>
-          <Typography style={{ color: item.done ? colors.subtext : colors.text, fontWeight: '600' }} numberOfLines={1}>{label(item)}</Typography>
+          <Typography style={{ color: item.done ? colors.subtext : colors.text, fontWeight: '500', fontSize: 16 }} numberOfLines={1}>{label(item)}</Typography>
           {subtitle ? <Typography variant="caption" style={{ color: colors.subtext }} numberOfLines={1}>{subtitle}</Typography> : null}
         </Pressable>
         {!item.done && (
           <Pressable
             onPress={() => act(item)}
-            style={[styles.action, { backgroundColor: outlined(item) ? colors.card : colors.primary[500], borderColor: outlined(item) ? colors.border : colors.primary[500] }]}
+            style={[styles.action, { backgroundColor: outlined(item) ? colors.card : colors.soft, borderColor: outlined(item) ? colors.border : colors.soft }]}
             accessibilityRole="button"
             accessibilityLabel={`${actionLabel(item)} ${item.petName} ${label(item)}`}
           >
-            <Typography style={{ color: outlined(item) ? colors.text : '#FFFFFF', fontWeight: '700', fontSize: 13 }}>{actionLabel(item)}</Typography>
+            <Typography style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>{actionLabel(item)}</Typography>
           </Pressable>
         )}
       </View>
@@ -167,8 +168,8 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
   return (
     <Card style={[styles.card, { backgroundColor: colors.card }]}>
       <View style={styles.header}>
-        <Typography variant="heading" style={{ color: colors.text, fontSize: 18 }} accessibilityRole="header">{t('today')}</Typography>
-        <Typography variant="caption" style={{ color: open.length ? colors.primary[700] : colors.success, fontWeight: '700' }}>
+        <Typography variant="heading" style={{ color: colors.text, fontSize: 22, fontWeight: '700' }} accessibilityRole="header">{t('today')}</Typography>
+        <Typography variant="caption" style={{ color: open.length ? colors.primary[700] : colors.success, fontWeight: '600' }}>
           {open.length ? t('todayLeft').replace('{count}', String(open.length)) : t('todayAllDone')}
         </Typography>
       </View>
@@ -196,10 +197,10 @@ export const TodayCard: React.FC<TodayCardProps> = ({ pets, onOpenPet, onOpenVac
 
 const styles = StyleSheet.create({
   // No side margin: the screen's own padding lines it up with the cards above and below it.
-  card: { marginBottom: 16, padding: 16 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 },
-  icon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  action: { minWidth: 64, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, alignItems: 'center', borderWidth: 1 },
-  doneToggle: { flexDirection: 'row', alignItems: 'center', paddingTop: 10 },
+  card: { marginBottom: 28, padding: 22, borderRadius: styling.radius.xl },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 14 },
+  icon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  action: { minWidth: 72, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
+  doneToggle: { flexDirection: 'row', alignItems: 'center', minHeight: 40, paddingTop: 6 },
 });

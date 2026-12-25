@@ -8,6 +8,7 @@ import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { Avatar } from '../components/Avatar';
+import { usePetTone } from '../hooks/usePetTone';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { exportPetPassportAsPDF, exportVetVisitReportAsPDF } from '../services/PDFService';
@@ -22,8 +23,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'PetPassport'>;
 export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
   const { petId } = route.params;
   const pet = usePetStore((s) => s.pets.find((p) => p.id === petId));
+  const tone = usePetTone(petId);
   const { colors } = useTheme();
-  const { t, language, upper } = useTranslation();
+  const { t, language } = useTranslation();
   const [exporting, setExporting] = useState(false);
   const [exportingReport, setExportingReport] = useState(false);
 
@@ -80,7 +82,7 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <Ionicons name={icon as any} size={16} color={colors.primary[500]} />
-        <Typography style={[styles.sectionTitle, { color: colors.primary[500] }]}>{upper(title)}</Typography>
+        <Typography style={[styles.sectionTitle, { color: colors.text }]}>{title}</Typography>
       </View>
       {children}
     </View>
@@ -96,23 +98,24 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       {/* Passport header */}
-      <Card style={[styles.headerCard, { backgroundColor: colors.primary[700] }]}>
+      <Card style={[styles.headerCard, { backgroundColor: tone.bg }]}>
         <View style={styles.passportHeader}>
           <View>
-            <Typography style={{ color: '#fff', opacity: 0.7, fontSize: 11, letterSpacing: 2 }}>{t('passportBadge')}</Typography>
-            <Typography style={{ color: '#fff', fontSize: 26, fontWeight: '800', marginTop: 4 }}>{pet.name}</Typography>
-            <Typography style={{ color: '#fff', opacity: 0.8, fontSize: 14, marginTop: 2 }}>
+            <Typography style={{ color: tone.ink, opacity: 0.8, fontSize: 14 }}>{t('passportBadge')}</Typography>
+            <Typography style={{ color: tone.ink, fontSize: 32, fontWeight: '700', marginTop: 4 }}>{pet.name}</Typography>
+            <Typography style={{ color: tone.ink, opacity: 0.85, fontSize: 15, marginTop: 2 }}>
               {pet.breed} · {pet.type === 'dog' ? '🐕' : pet.type === 'cat' ? '🐈' : '🐾'}
             </Typography>
           </View>
           <Avatar
+            pet={pet}
             uri={pet.avatarUri}
-            size={72}
-            style={{ borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)' }}
+            size={88}
+            style={{ backgroundColor: tone.deep }}
           />
         </View>
-        <View style={[styles.passportIdRow, { borderTopColor: 'rgba(255,255,255,0.2)' }]}>
-          <Typography style={{ color: 'rgba(255,255,255,0.6)', fontSize: 10 }}>ID: {pet.id.toUpperCase()}</Typography>
+        <View style={[styles.passportIdRow, { borderTopColor: tone.deep }]}>
+          <Typography style={{ color: tone.ink, opacity: 0.75, fontSize: 12 }}>ID: {pet.id.toUpperCase()}</Typography>
         </View>
       </Card>
 
@@ -210,14 +213,14 @@ export const PetPassportScreen: React.FC<Props> = ({ route, navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   headerCard: { marginBottom: 16, padding: 20 },
   passportHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   passportIdRow: { borderTopWidth: 1, marginTop: 16, paddingTop: 10 },
   card: { marginBottom: 12, padding: 0, overflow: 'hidden' },
   section: { padding: 16 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  sectionTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  sectionTitle: { fontSize: 16, fontWeight: '600' },
   infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1 },
   vaccineRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, gap: 10 },
   vaccineDot: { width: 8, height: 8, borderRadius: 4 },

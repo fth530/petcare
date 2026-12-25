@@ -128,7 +128,7 @@ export const FamilyLogScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 48 },
+  content: { padding: 20, paddingBottom: 48 },
   syncRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   hint: { padding: 16, marginBottom: 14 },
   chips: { gap: 8, paddingBottom: 12 },

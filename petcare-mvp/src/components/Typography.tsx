@@ -1,6 +1,8 @@
 import React from 'react';
 import { Text, TextProps } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useTranslation } from '../i18n';
+import { withAppFont } from '../theme/fonts';
 
 interface TypographyProps extends TextProps {
   variant?: 'heading' | 'body' | 'caption';
@@ -15,22 +17,16 @@ export const Typography: React.FC<TypographyProps> = React.memo(({
   ...props
 }) => {
   const { colors } = useTheme();
-  const baseColor =
+  const { language } = useTranslation();
+  const base =
     variant === 'heading'
-      ? colors.text
+      ? { color: colors.text, fontSize: 18, fontWeight: '600' as const }
       : variant === 'caption'
-      ? colors.subtext
-      : colors.neutral[700];
+      ? { color: colors.subtext, fontSize: 14 }
+      : { color: colors.neutral[700], fontSize: 15 };
 
   return (
-    <Text
-      style={[
-        { fontFamily: 'System', color: baseColor },
-        bold && { fontWeight: 'bold' },
-        style,
-      ]}
-      {...props}
-    >
+    <Text style={withAppFont([base, bold && { fontWeight: '700' }, style], language)} {...props}>
       {children}
     </Text>
   );

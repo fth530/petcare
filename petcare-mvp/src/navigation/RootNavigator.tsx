@@ -32,6 +32,7 @@ import { SuppliesScreen } from '../screens/SuppliesScreen';
 import { FamilyLogScreen } from '../screens/FamilyLogScreen';
 import { PetShareScreen } from '../screens/PetShareScreen';
 import { ProScreen } from '../screens/ProScreen';
+import { withAppFont } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n';
 import { useOnboardingStore } from '../store/onboardingStore';
@@ -94,14 +95,15 @@ const linking = {
 
 export const RootNavigator = () => {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const headerFont = withAppFont({ fontWeight: '600' }, language);
   const hasCompletedOnboarding = useOnboardingStore((s) => s.hasCompletedOnboarding);
 
   const mainScreenOptions = {
     headerStyle: { backgroundColor: colors.background },
     headerShadowVisible: false,
     headerTintColor: colors.text,
-    headerTitleStyle: { fontWeight: 'bold' as const, color: colors.text },
+    headerTitleStyle: { fontFamily: headerFont.fontFamily, fontWeight: headerFont.fontWeight, fontSize: 19, color: colors.text },
     contentStyle: { backgroundColor: colors.background },
     animation: 'fade_from_bottom' as const,
   };
@@ -126,7 +128,7 @@ export const RootNavigator = () => {
             <Stack.Screen
               name="PetList"
               component={HomeTab}
-              options={{ ...mainScreenOptions, title: t('myPets') }}
+              options={{ ...mainScreenOptions, title: t('myPets'), headerShown: false }}
             />
             <Stack.Screen
               name="PetProfile"

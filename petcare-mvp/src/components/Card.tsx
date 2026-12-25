@@ -8,12 +8,11 @@ interface CardProps extends ViewProps {
 }
 
 export const Card: React.FC<CardProps> = React.memo(({ children, style, ...props }) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   return (
     <View
       style={[
         styles.card,
-        isDark ? styling.shadowDark : styling.shadow,
         { backgroundColor: colors.card },
         style,
       ]}
@@ -29,7 +28,7 @@ Card.displayName = 'Card';
 const styles = StyleSheet.create({
   card: {
     borderRadius: styling.radius.lg,
-    padding: styling.spacing[16],
+    padding: 20,
     marginBottom: styling.spacing[16],
   },
 });

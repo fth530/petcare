@@ -1,5 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Animated, StyleSheet, ViewStyle } from 'react-native';
+import { PetPortrait } from './PetArt';
+import { usePetTone } from '../hooks/usePetTone';
+import type { Pet } from '../types/PetCare';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 
@@ -8,10 +11,13 @@ interface AvatarProps {
   size?: number;
   style?: ViewStyle;
   testID?: string;
+  /** Without a photo, the pet's drawn portrait is shown on its own colour. */
+  pet?: Pick<Pet, 'type' | 'name' | 'breed'> & { id?: string };
 }
 
-export const Avatar: React.FC<AvatarProps> = React.memo(({ uri, size = 64, style, testID }) => {
+export const Avatar: React.FC<AvatarProps> = React.memo(({ uri, size = 64, style, testID, pet }) => {
   const { colors } = useTheme();
+  const tone = usePetTone(pet?.id);
   const [error, setError] = useState(false);
   const opacity = useRef(new Animated.Value(0)).current;
 
@@ -31,7 +37,7 @@ export const Avatar: React.FC<AvatarProps> = React.memo(({ uri, size = 64, style
       testID={testID}
       style={[
         styles.container,
-        { backgroundColor: colors.neutral[200], width: size, height: size, borderRadius: size / 2 },
+        { backgroundColor: pet ? tone.bg : colors.neutral[200], width: size, height: size, borderRadius: size / 2 },
         style,
       ]}
     >
@@ -45,6 +51,10 @@ export const Avatar: React.FC<AvatarProps> = React.memo(({ uri, size = 64, style
             setError(true);
           }}
         />
+      ) : pet ? (
+        <View style={{ marginTop: size * 0.12 }}>
+          <PetPortrait pet={pet} size={size * 0.94} />
+        </View>
       ) : (
         <Ionicons name="paw" size={size * 0.5} color={colors.neutral[500]} />
       )}

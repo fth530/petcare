@@ -4,6 +4,8 @@ import { usePetStore } from './src/store/petStore';
 import { useOnboardingStore } from './src/store/onboardingStore';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useFonts } from 'expo-font';
+import { fontAssets } from './src/theme/fonts';
 import { StatusBar } from 'expo-status-bar';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
@@ -38,7 +40,7 @@ function AppInner() {
   if (!hasCompletedOnboarding) {
     return (
       <SafeAreaProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <OnboardingScreen />
       </SafeAreaProvider>
     );
@@ -53,6 +55,10 @@ function AppInner() {
 }
 
 export default function App() {
+  // A failed font load must not keep anyone out; the app then runs with the phone's own font.
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <ErrorBoundary>
       <ThemeProvider>

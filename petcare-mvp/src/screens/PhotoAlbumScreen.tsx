@@ -186,7 +186,7 @@ export const PhotoAlbumScreen: React.FC<Props> = ({ route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   addPhotoBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 16, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: styling.borderRadius, marginBottom: 16 },
   previewCard: { marginBottom: 16, padding: 16 },
   previewImage: { width: '100%', borderRadius: styling.borderRadius, marginBottom: 12 },

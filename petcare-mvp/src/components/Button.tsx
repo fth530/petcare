@@ -2,6 +2,8 @@ import React, { useRef } from 'react';
 import { Text, StyleSheet, Pressable, PressableProps, ViewStyle, TextStyle, GestureResponderEvent, StyleProp, Animated } from 'react-native';
 import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
+import { useTranslation } from '../i18n';
+import { withAppFont } from '../theme/fonts';
 import * as Haptics from 'expo-haptics';
 
 interface ButtonProps extends PressableProps {
@@ -24,11 +26,12 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...props
 }) => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const { language } = useTranslation();
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
-    Animated.spring(scale, { toValue: 0.95, useNativeDriver: true }).start();
+    Animated.spring(scale, { toValue: 0.97, useNativeDriver: true }).start();
   };
 
   const handlePressOut = () => {
@@ -43,20 +46,20 @@ export const Button: React.FC<ButtonProps> = ({
   const getBackgroundColor = () => {
     if (disabled) return colors.neutral[200];
     switch (variant) {
-      case 'primary': return colors.primary[500];
-      case 'secondary': return colors.primary[100];
+      case 'primary': return colors.action;
+      case 'secondary': return colors.soft;
       case 'danger': return colors.error;
-      default: return colors.primary[500];
+      default: return colors.action;
     }
   };
 
   const getTextColor = () => {
     if (disabled) return colors.neutral[500];
     switch (variant) {
-      case 'primary': return '#FFFFFF';
-      case 'secondary': return colors.primary[700];
-      case 'danger': return '#FFFFFF';
-      default: return '#FFFFFF';
+      case 'primary': return colors.onAction;
+      case 'secondary': return colors.text;
+      case 'danger': return isDark ? colors.onAction : '#FFFFFF';
+      default: return colors.onAction;
     }
   };
 
@@ -77,12 +80,12 @@ export const Button: React.FC<ButtonProps> = ({
     >
       {icon}
       <Text
-        style={[
+        style={withAppFont([
           styles.text,
           icon ? styles.textWithIcon : null,
           { color: getTextColor() },
           textStyle,
-        ]}
+        ], language)}
       >
         {title}
       </Text>
@@ -92,9 +95,10 @@ export const Button: React.FC<ButtonProps> = ({
 
 const styles = StyleSheet.create({
   button: {
+    minHeight: 52,
     paddingVertical: 14,
     paddingHorizontal: styling.spacing[24],
-    borderRadius: styling.radius.md,
+    borderRadius: styling.radius.full,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Switch, Share, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Share, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { useShareStore, PetShareRecord } from '../store/shareStore';
+import { AppSwitch } from '../components/AppSwitch';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -127,7 +128,7 @@ export const PetShareScreen: React.FC<Props> = ({ route }) => {
         {SHARE_SECTIONS.map((sec) => (
           <View key={sec} style={[styles.switchRow, { borderBottomColor: colors.border }]}>
             <Typography style={{ color: colors.text, flex: 1 }}>{t(SECTION_LABEL[sec])}</Typography>
-            <Switch value={sections.has(sec)} onValueChange={() => toggle(sec)} accessibilityLabel={t(SECTION_LABEL[sec])} />
+            <AppSwitch value={sections.has(sec)} onValueChange={() => toggle(sec)} accessibilityLabel={t(SECTION_LABEL[sec])} />
           </View>
         ))}
         <Typography variant="caption" style={[styles.label, { color: colors.subtext, marginTop: 14 }]}>{t('shareFor')}</Typography>
@@ -173,7 +174,7 @@ export const PetShareScreen: React.FC<Props> = ({ route }) => {
 };
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 48 },
+  content: { padding: 20, paddingBottom: 48 },
   note: { flexDirection: 'row', padding: 12, borderRadius: 14, marginBottom: 12 },
   qrCard: { alignItems: 'center', padding: 18, marginBottom: 12 },
   qrFrame: { padding: 10, backgroundColor: '#FFFFFF', borderRadius: 16 },

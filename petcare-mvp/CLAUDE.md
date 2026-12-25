@@ -13,7 +13,7 @@
 
 ```
 src/
-  components/   # Shared UI primitives (Button, Card, Avatar, ProgressBar, Typography, TextInput, LineChart, ErrorBoundary)
+  components/   # Shared UI primitives (Button, Card, Avatar, ProgressBar, Typography, TextInput, AppSwitch, LineChart, ErrorBoundary; PetArt draws the pets, PetPanel is the home card)
   constants/    # Magic numbers and app-wide limits (FOOD_TARGET_GRAMS, WEIGHT_MAX_KG, etc.)
   context/      # ThemeContext (light / dark)
   i18n/         # 14 languages; useTranslation() gives t(), language, setLanguage
@@ -21,7 +21,7 @@ src/
   screens/      # One file per screen
   services/     # Notifications, Gemini (via Supabase Edge Function), cloud sync, PDF, export, calendar
   store/        # petStore, householdStore, settingsStore, onboardingStore — Zustand persisted via AsyncStorage
-  theme/        # colors, typography, styling tokens
+  theme/        # colors, petTones (one pastel per pet), styling tokens; fonts.ts maps weights to Rubik
   types/        # Domain models (Pet, HealthEvent, Medication, ...)
   utils/        # dateUtils (formatLocalizedDate, formatAge)
   __tests__/    # Jest tests for store, services, components, screens and i18n

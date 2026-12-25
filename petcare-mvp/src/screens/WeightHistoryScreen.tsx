@@ -115,7 +115,7 @@ export const WeightHistoryScreen: React.FC<Props> = ({ route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   card: { marginBottom: 16 },
   title: { fontSize: 17, marginBottom: 16 },
   addBtn: { marginBottom: 16 },

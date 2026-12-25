@@ -258,7 +258,7 @@ export const AccountScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: 20, paddingBottom: 40 },
   hero: { alignItems: 'center', padding: 20, borderRadius: 20, marginBottom: 14 },
   card: { marginBottom: 12 },
   feature: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },

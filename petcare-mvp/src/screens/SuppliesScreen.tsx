@@ -124,10 +124,10 @@ export const SuppliesScreen: React.FC<Props> = ({ route }) => {
                 <Typography style={{ color, fontWeight: '700', fontSize: 13 }}>{status}</Typography>
                 {auto ? <Typography variant="caption" style={{ color: colors.subtext, fontSize: 11 }}>{auto}</Typography> : null}
               </View>
-              <Pressable onPress={() => { setRestockFor(s); setRestockAmount(''); }} style={[styles.restock, { backgroundColor: colors.primary[100] }]}
+              <Pressable onPress={() => { setRestockFor(s); setRestockAmount(''); }} style={[styles.restock, { backgroundColor: colors.soft }]}
                 accessibilityRole="button" accessibilityLabel={`${t('restock')} ${s.name}`}>
-                <Ionicons name="add" size={16} color={colors.primary[700]} />
-                <Typography style={{ color: colors.primary[700], fontWeight: '700', fontSize: 13, marginLeft: 2 }}>{t('restock')}</Typography>
+                <Ionicons name="add" size={16} color={colors.text} />
+                <Typography style={{ color: colors.text, fontWeight: '600', fontSize: 14, marginLeft: 2 }}>{t('restock')}</Typography>
               </Pressable>
             </View>
           </Card>
@@ -202,7 +202,7 @@ export const SuppliesScreen: React.FC<Props> = ({ route }) => {
 };
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 48 },
+  content: { padding: 20, paddingBottom: 48 },
   card: { padding: 14, marginBottom: 12 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cardBottom: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },

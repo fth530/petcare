@@ -232,9 +232,9 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
             <View style={styles.freqRow}>
               {FREQ_OPTIONS.map((f) => (
                 <Pressable key={f} onPress={() => setFrequency(f)}
-                  style={[styles.freqBtn, { borderColor: frequency === f ? colors.primary[500] : colors.border, backgroundColor: frequency === f ? colors.primary[100] : colors.background }]}
+                  style={[styles.freqBtn, { borderColor: frequency === f ? colors.action : colors.border, backgroundColor: frequency === f ? colors.action : colors.background }]}
                   accessibilityRole="button">
-                  <Typography style={{ fontSize: 12, color: frequency === f ? colors.primary[700] : colors.subtext }}>{freqLabel[f]}</Typography>
+                  <Typography style={{ fontSize: 12, color: frequency === f ? colors.onAction : colors.subtext }}>{freqLabel[f]}</Typography>
                 </Pressable>
               ))}
             </View>
@@ -273,7 +273,7 @@ export const MedicationsScreen: React.FC<Props> = ({ route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   addBtn: { marginBottom: 16 },
   emptyCard: { alignItems: 'center', paddingVertical: 32 },
   medCard: { marginBottom: 12, padding: 16 },

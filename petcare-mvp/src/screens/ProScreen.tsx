@@ -6,6 +6,9 @@ import { RootStackParamList, ProReason } from '../navigation/RootNavigator';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
+import { PeekingPet } from '../components/PetArt';
+import { useTones } from '../hooks/usePetTone';
+import { styling } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { isDocumentAiEnabled } from '../config/features';
 import { useTranslation } from '../i18n';
@@ -59,6 +62,7 @@ const proFeatures = (): TranslationKey[] => [
 
 export const ProScreen: React.FC<Props> = ({ route, navigation }) => {
   const { colors } = useTheme();
+  const tone = useTones()[1];
   const { t, language } = useTranslation();
   const isPro = useIsPro();
   const expiresAt = useProStore((s) => s.expiresAt);
@@ -113,22 +117,23 @@ export const ProScreen: React.FC<Props> = ({ route, navigation }) => {
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
-      <View style={[styles.hero, { backgroundColor: colors.primary[100] }]}>
-        <View style={[styles.badge, { backgroundColor: colors.primary[500] }]}>
-          <Ionicons name="star" size={22} color="#FFFFFF" />
+      <View style={[styles.hero, { backgroundColor: tone.bg }]}>
+        <Typography variant="heading" style={{ color: tone.ink, fontSize: 36, fontWeight: '700' }} accessibilityRole="header">{t('proTitle')}</Typography>
+        <Typography style={{ color: tone.ink, textAlign: 'center', marginTop: 4, marginBottom: 14 }}>{t('proSubtitle')}</Typography>
+        <View style={styles.heroPets}>
+          <PeekingPet pet={HERO_CAT} size={128} />
+          <PeekingPet pet={HERO_DOG} size={150} />
         </View>
-        <Typography variant="heading" style={{ color: colors.text, fontSize: 24, marginTop: 10 }} accessibilityRole="header">{t('proTitle')}</Typography>
-        <Typography style={{ color: colors.subtext, textAlign: 'center', marginTop: 4 }}>{t('proSubtitle')}</Typography>
       </View>
 
       {reason ? (
-        <View style={[styles.reason, { backgroundColor: colors.card, borderColor: colors.primary[500] }]}>
+        <View style={[styles.reason, { backgroundColor: colors.card }]}>
           <Ionicons name="lock-closed-outline" size={18} color={colors.primary[700]} />
           <Typography style={{ color: colors.text, marginLeft: 8, flex: 1 }}>{t(REASON_TEXT[reason])}</Typography>
         </View>
       ) : null}
 
-      <Card style={styles.card}>
+      <Card style={[styles.card, !reason && { paddingTop: 38, marginTop: -8 }]}>
         {proFeatures().map((k) => (
           <View key={k} style={styles.feature}>
             <Ionicons name="checkmark-circle" size={20} color={colors.success} />
@@ -202,11 +207,14 @@ export const ProScreen: React.FC<Props> = ({ route, navigation }) => {
   );
 };
 
+const HERO_CAT = { type: 'cat' as const, breed: 'tabby' };
+const HERO_DOG = { type: 'dog' as const, breed: 'golden' };
+
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 48 },
-  hero: { alignItems: 'center', padding: 20, borderRadius: 20, marginBottom: 12 },
-  badge: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  reason: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: 1, marginBottom: 12 },
+  content: { padding: 20, paddingBottom: 48 },
+  hero: { alignItems: 'center', paddingTop: 28, borderRadius: styling.radius.xl, zIndex: 1 },
+  heroPets: { flexDirection: 'row', alignItems: 'flex-end' },
+  reason: { flexDirection: 'row', alignItems: 'center', padding: 18, paddingTop: 34, borderRadius: styling.radius.lg, marginTop: -8, marginBottom: 14 },
   card: { padding: 16, marginBottom: 12 },
   feature: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   center: { alignItems: 'center', paddingVertical: 20 },

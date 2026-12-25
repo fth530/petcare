@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Alert, Switch } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
+import { AppSwitch } from '../components/AppSwitch';
 import { Typography } from '../components/Typography';
+import { PetPortrait } from '../components/PetArt';
 import { TextInput } from '../components/TextInput';
 import { Button } from '../components/Button';
 import { Avatar } from '../components/Avatar';
@@ -119,7 +121,7 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
           accessibilityRole="button"
           accessibilityLabel={t('save')}
         >
-          <Typography style={{ color: name.trim() ? colors.accent[500] : colors.neutral[300], fontWeight: 'bold' }}>
+          <Typography style={{ color: name.trim() ? colors.accent[500] : colors.neutral[300], fontWeight: '600', fontSize: 16, paddingHorizontal: 16, paddingVertical: 10 }}>
             {t('save')}
           </Typography>
         </Pressable>
@@ -142,7 +144,7 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
       {/* Avatar */}
       <View style={styles.avatarSection}>
         <Pressable onPress={handlePickImage} style={styles.avatarPressable} accessibilityLabel={t('tapToChangePhoto')} accessibilityRole="button">
-          <Avatar uri={avatarUri} size={120} />
+          <Avatar uri={avatarUri} size={148} pet={{ id: petId, type, name, breed }} />
           <View style={[styles.cameraIconContainer, { backgroundColor: colors.accent[500], borderColor: colors.background }]}>
             <Ionicons name="camera" size={20} color="#fff" />
           </View>
@@ -165,8 +167,9 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.typeSelector}>
           {(['dog', 'cat', 'other'] as const).map((tp) => (
             <Pressable key={tp} onPress={() => setType(tp)}
-              style={[styles.typeBtn, { borderColor: type === tp ? colors.primary[500] : colors.border, backgroundColor: type === tp ? colors.primary[100] : colors.card }]}>
-              <Typography style={{ color: type === tp ? colors.primary[700] : colors.subtext, textTransform: 'capitalize' }}>
+              style={[styles.typeBtn, { borderColor: type === tp ? colors.action : colors.border, backgroundColor: type === tp ? colors.action : colors.card }]}>
+              <PetPortrait pet={{ type: tp, breed: PICKER_BREEDS[tp] }} size={64} />
+              <Typography style={{ color: type === tp ? colors.onAction : colors.subtext, textTransform: 'capitalize' }}>
                 {t(tp as any)}
               </Typography>
             </Pressable>
@@ -178,8 +181,8 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.typeSelector}>
           {(['male', 'female'] as const).map((g) => (
             <Pressable key={g} onPress={() => setGender(g)}
-              style={[styles.typeBtn, { borderColor: gender === g ? colors.primary[500] : colors.border, backgroundColor: gender === g ? colors.primary[100] : colors.card }]}>
-              <Typography style={{ color: gender === g ? colors.primary[700] : colors.subtext, textTransform: 'capitalize' }}>
+              style={[styles.typeBtn, { borderColor: gender === g ? colors.action : colors.border, backgroundColor: gender === g ? colors.action : colors.card }]}>
+              <Typography style={{ color: gender === g ? colors.onAction : colors.subtext, textTransform: 'capitalize' }}>
                 {t(g as any)}
               </Typography>
             </Pressable>
@@ -207,7 +210,7 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
         <TextInput label={t('microchipIdLabel')} value={microchipId} onChangeText={setMicrochipId} placeholder={fill(t('phEg'), { x: '985112000123456' })} autoCapitalize="characters" />
         <View style={[styles.switchRow, { borderColor: colors.border, backgroundColor: colors.card }]}>
           <Typography style={{ color: colors.text, fontWeight: '500' }}>{t('neuteredLabel')}</Typography>
-          <Switch value={isNeutered} onValueChange={setIsNeutered} trackColor={{ true: colors.primary[500] }} />
+          <AppSwitch value={isNeutered} onValueChange={setIsNeutered} />
         </View>
         <TextInput label={t('allergiesLabel')} value={allergies} onChangeText={setAllergies} placeholder={t('phAllergies')} />
         <TextInput label={t('chronicLabel')} value={chronicConditions} onChangeText={setChronicConditions} placeholder={t('phChronic')} />
@@ -228,9 +231,12 @@ export const AddEditPetScreen: React.FC<Props> = ({ route, navigation }) => {
   );
 };
 
+/** Fixed coats for the drawings in the type picker. */
+const PICKER_BREEDS = { dog: 'golden', cat: 'tabby', other: '' };
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: styling.spacing[16] },
+  content: { padding: 20 },
   avatarSection: { alignItems: 'center', marginVertical: styling.spacing[24] },
   avatarPressable: { position: 'relative' },
   cameraIconContainer: {

@@ -146,8 +146,8 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
               style={[
                 styles.chip,
                 {
-                  borderColor: speciesFilter === sp ? colors.primary[500] : colors.border,
-                  backgroundColor: speciesFilter === sp ? colors.primary[100] : colors.card,
+                  borderColor: speciesFilter === sp ? colors.action : colors.border,
+                  backgroundColor: speciesFilter === sp ? colors.action : colors.card,
                 },
               ]}
               accessibilityRole="button"
@@ -155,7 +155,7 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
               <Typography
                 style={{
                   fontSize: 12,
-                  color: speciesFilter === sp ? colors.primary[700] : colors.subtext,
+                  color: speciesFilter === sp ? colors.onAction : colors.subtext,
                   fontWeight: speciesFilter === sp ? '600' : '400',
                 }}
               >
@@ -175,7 +175,7 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
                 ? colors.warning
                 : sf === 'safe'
                 ? colors.success
-                : colors.primary[500];
+                : colors.text;
             const active = safetyFilter === sf;
             return (
               <Pressable
@@ -225,7 +225,7 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
             return (
               <Card
                 key={item.id}
-                style={[styles.itemCard, { borderLeftWidth: 4, borderLeftColor: meta.color }]}
+                style={styles.itemCard}
               >
                 <View style={styles.itemHeader}>
                   <View style={{ flex: 1 }}>
@@ -263,7 +263,7 @@ export const ToxicGuideScreen: React.FC<Props> = ({ route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   emergencyBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 14, padding: 0 },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1 },
+  chip: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, borderWidth: 1 },
   emptyCard: { alignItems: 'center', paddingVertical: 32 },
   itemCard: { marginBottom: 12, padding: 14 },
   itemHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },

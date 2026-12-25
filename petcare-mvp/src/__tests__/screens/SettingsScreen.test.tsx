@@ -40,22 +40,22 @@ describe('SettingsScreen', () => {
   describe('sections', () => {
     it('renders Appearance section header', () => {
       const { getByText } = render(<SettingsScreen {...makeProps()} />);
-      expect(getByText('APPEARANCE')).toBeTruthy();
+      expect(getByText('Appearance')).toBeTruthy();
     });
 
     it('renders Language section header', () => {
       const { getByText } = render(<SettingsScreen {...makeProps()} />);
-      expect(getByText('LANGUAGE')).toBeTruthy();
+      expect(getByText('Language')).toBeTruthy();
     });
 
     it('renders Notifications section header', () => {
       const { getByText } = render(<SettingsScreen {...makeProps()} />);
-      expect(getByText('NOTIFICATIONS')).toBeTruthy();
+      expect(getByText('Notifications')).toBeTruthy();
     });
 
     it('renders Data & Backup section header', () => {
       const { getByText } = render(<SettingsScreen {...makeProps()} />);
-      expect(getByText('DATA & BACKUP')).toBeTruthy();
+      expect(getByText('Data & Backup')).toBeTruthy();
     });
   });
 

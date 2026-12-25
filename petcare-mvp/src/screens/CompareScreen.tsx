@@ -89,7 +89,7 @@ export const CompareScreen: React.FC<Props> = () => {
                 },
               ]}
             >
-              <Avatar uri={pet.avatarUri} size={32} />
+              <Avatar pet={pet} uri={pet.avatarUri} size={32} />
               <Typography style={{ marginLeft: 8, color: isSelected ? colors.primary[700] : colors.text, fontWeight: isSelected ? '600' : '400' }}>
                 {pet.name}
               </Typography>
@@ -120,7 +120,7 @@ export const CompareScreen: React.FC<Props> = () => {
             <View style={styles.labelCol} />
             {selectedPets.map((pet) => (
               <View key={pet.id} style={styles.valueCol}>
-                <Avatar uri={pet.avatarUri} size={36} />
+                <Avatar pet={pet} uri={pet.avatarUri} size={36} />
                 <Typography style={{ color: colors.text, fontWeight: '600', marginTop: 4, textAlign: 'center', fontSize: 13 }}>
                   {pet.name}
                 </Typography>
@@ -166,7 +166,7 @@ export const CompareScreen: React.FC<Props> = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   hint: { marginBottom: 12 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   chip: {

@@ -15,7 +15,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = React.memo(({ progress, s
   useEffect(() => {
     Animated.timing(animatedProgress, {
       toValue: progress,
-      duration: 1000,
+      duration: 700,
       easing: Easing.out(Easing.exp),
       useNativeDriver: false,
     }).start();
@@ -28,7 +28,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = React.memo(({ progress, s
   });
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.neutral[100] }, style]}>
+    <View style={[styles.container, { backgroundColor: colors.neutral[200] }, style]}>
       <Animated.View
         style={[
           styles.fill,

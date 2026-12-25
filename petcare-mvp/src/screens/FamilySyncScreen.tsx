@@ -407,7 +407,7 @@ export const FamilySyncScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 36 },
+  content: { padding: 20, paddingBottom: 36 },
   statusBanner: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -462,7 +462,7 @@ export const InsuranceScreen: React.FC<Props> = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
+  content: { padding: 20, paddingBottom: 32 },
   statsRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   statCard: { flex: 1, alignItems: 'center', padding: 12, marginBottom: 0 },
   addBtn: { marginBottom: 16 },

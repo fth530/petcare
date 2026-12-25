@@ -180,7 +180,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
           sortedSymptoms.map((symptom) => {
             const sevCfg = SEVERITY_CONFIG[symptom.severity];
             return (
-              <Card key={symptom.id} style={[styles.symptomCard, { backgroundColor: colors.card, borderLeftColor: sevCfg.color, borderLeftWidth: 4 }]}>
+              <Card key={symptom.id} style={[styles.symptomCard, { backgroundColor: colors.card }]}>
                 <View style={styles.symptomHeader}>
                   <View style={styles.symptomLeft}>
                     <View style={[styles.severityDot, { backgroundColor: sevCfg.color }]} />
@@ -288,12 +288,12 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
 
       {/* FAB */}
       <Pressable
-        style={[styles.fab, { backgroundColor: colors.primary[500] }]}
+        style={[styles.fab, styling.float, { backgroundColor: colors.action }]}
         onPress={() => setModalVisible(true)}
         accessibilityRole="button"
         accessibilityLabel={t('addSymptom')}
       >
-        <Ionicons name="add" size={28} color="#fff" />
+        <Ionicons name="add" size={28} color={colors.onAction} />
       </Pressable>
 
       {/* Add Symptom Modal */}
@@ -393,7 +393,7 @@ export const SymptomsScreen: React.FC<Props> = ({ route, navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
   emptyCard: { alignItems: 'center', paddingVertical: 40 },
   symptomCard: { marginBottom: 12, padding: 12 },
   symptomHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
@@ -408,10 +408,8 @@ const styles = StyleSheet.create({
   aiHeader: { flexDirection: 'row', alignItems: 'center' },
   fab: {
     position: 'absolute', bottom: 24, right: 24,
-    width: 56, height: 56, borderRadius: 28,
+    width: 64, height: 64, borderRadius: 32,
     alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3, shadowRadius: 8, elevation: 6,
   },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   modalContent: {

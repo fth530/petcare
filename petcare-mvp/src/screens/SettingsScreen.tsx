@@ -1,11 +1,12 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, Switch, Pressable, Alert, Linking } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Alert, Linking } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { usePetStore } from '../store/petStore';
 import { useOnboardingStore } from '../store/onboardingStore';
 import { useSettingsStore } from '../store/settingsStore';
+import { AppSwitch } from '../components/AppSwitch';
 import { Typography } from '../components/Typography';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -54,7 +55,7 @@ const LANG_LABELS: Record<Language, string> = {
 export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const pets = usePetStore((s) => s.pets);
   const { colors, isDark, toggleTheme } = useTheme();
-  const { t, language, setLanguage, upper } = useTranslation();
+  const { t, language, setLanguage } = useTranslation();
   const privacyUrl = privacyPolicyUrl(language);
   const helpUrl = supportUrl();
   const isPro = useIsPro();
@@ -206,7 +207,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       {/* Appearance */}
       {/* Plan */}
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('proPlanRow'))}</Typography>
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('proPlanRow')}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Pressable
           onPress={() => navigation.navigate('Pro')}
@@ -225,22 +226,22 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         </Pressable>
       </Card>
 
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('appearance'))}</Typography>
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('appearance')}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Row icon="moon-outline" label={t('darkMode')}>
-          <Switch value={isDark} onValueChange={toggleTheme} trackColor={{ true: colors.primary[500] }} />
+          <AppSwitch value={isDark} onValueChange={toggleTheme} />
         </Row>
       </Card>
 
       {/* Language */}
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('language'))}</Typography>
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('language')}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <View style={styles.langRow}>
           {(Object.entries(LANG_LABELS) as [typeof language, string][]).map(([lang, label]) => (
             <Pressable key={lang} onPress={() => setLanguage(lang)}
-              style={[styles.langBtn, { borderColor: language === lang ? colors.primary[500] : colors.border, backgroundColor: language === lang ? colors.primary[100] : colors.background }]}
+              style={[styles.langBtn, { borderColor: language === lang ? colors.action : colors.border, backgroundColor: language === lang ? colors.action : colors.background }]}
               accessibilityRole="button">
-              <Typography style={{ color: language === lang ? colors.primary[700] : colors.subtext, fontWeight: language === lang ? '600' : '400', fontSize: 13 }}>
+              <Typography style={{ color: language === lang ? colors.onAction : colors.subtext, fontWeight: language === lang ? '600' : '400', fontSize: 13 }}>
                 {label}
               </Typography>
             </Pressable>
@@ -249,24 +250,24 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       </Card>
 
       {/* Notifications */}
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('notifications'))}</Typography>
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('notifications')}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Row icon="notifications-outline" label={t('enableNotifs')}>
-          <Switch value={notifsEnabled} onValueChange={toggleNotifs} trackColor={{ true: colors.primary[500] }} />
+          <AppSwitch value={notifsEnabled} onValueChange={toggleNotifs} />
         </Row>
         {notifsEnabled && (
           <>
             <Row icon="restaurant-outline" label={t('feedingReminder')}>
-              <Switch value={feedingEnabled} onValueChange={toggleFeeding} trackColor={{ true: colors.primary[500] }} />
+              <AppSwitch value={feedingEnabled} onValueChange={toggleFeeding} />
             </Row>
             <Row icon="medical-outline" label={t('vaccineReminder')}>
-              <Switch value={vaccineEnabled} onValueChange={toggleVaccine} trackColor={{ true: colors.primary[500] }} />
+              <AppSwitch value={vaccineEnabled} onValueChange={toggleVaccine} />
             </Row>
             <Row icon="medkit-outline" label={t('medicationReminder')}>
-              <Switch value={medicationEnabled} onValueChange={toggleMedication} trackColor={{ true: colors.primary[500] }} />
+              <AppSwitch value={medicationEnabled} onValueChange={toggleMedication} />
             </Row>
             <Row icon="gift-outline" label={t('birthdayNotif')}>
-              <Switch value={birthdayEnabled} onValueChange={toggleBirthday} trackColor={{ true: colors.primary[500] }} />
+              <AppSwitch value={birthdayEnabled} onValueChange={toggleBirthday} />
             </Row>
           </>
         )}
@@ -275,7 +276,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       {/* Account & backup: only once sign-in works on this phone, or while signed in */}
       {accountRowVisible ? (
         <>
-          <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('accTitle'))}</Typography>
+          <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('accTitle')}</Typography>
           <Card style={[styles.card, { backgroundColor: colors.card }]}>
             <Pressable
               onPress={() => navigation.navigate('Account')}
@@ -296,23 +297,22 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       ) : null}
 
       {/* AI data permission */}
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('aiAdvice'))}</Typography>
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('aiAdvice')}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Row icon="sparkles-outline" label={t('aiConsentRow')}>
-          <Switch
+          <AppSwitch
             value={aiConsented}
             onValueChange={(on) => { if (on) withConsent(() => {}); else setAiConsent(null); }}
-            trackColor={{ true: colors.primary[500] }}
             accessibilityLabel={t('aiConsentRow')}
           />
         </Row>
-        <Typography variant="caption" style={{ color: colors.subtext, marginTop: 8 }}>{t('aiConsentRowHint')}</Typography>
+        <Typography variant="caption" style={{ color: colors.subtext, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 16 }}>{t('aiConsentRowHint')}</Typography>
       </Card>
       {consentModal}
 
       {/* Family & Cloud Sync */}
       <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>
-        {upper(t('familySync'))}
+        {t('familySync')}
       </Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Pressable
@@ -330,7 +330,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       </Card>
 
       {/* Data & Backup */}
-      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('dataBackup'))}</Typography>
+      <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('dataBackup')}</Typography>
       <Card style={[styles.card, { backgroundColor: colors.card }]}>
         <Button title={t('exportData')} variant="secondary" onPress={handleExport} style={styles.dataBtn} accessibilityLabel={t('exportData')} />
         <View style={{ height: 12 }} />
@@ -344,7 +344,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       {/* About: shown once the policy and support pages are live */}
       {privacyUrl || helpUrl ? (
         <>
-          <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{upper(t('aboutSection'))}</Typography>
+          <Typography variant="caption" style={[styles.sectionLabel, { color: colors.subtext }]}>{t('aboutSection')}</Typography>
           <Card style={[styles.card, { backgroundColor: colors.card }]}>
             {privacyUrl ? (
               <Pressable onPress={() => Linking.openURL(privacyUrl).catch(() => {})} accessibilityRole="link" accessibilityLabel={t('proPrivacy')}>
@@ -374,8 +374,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
-  sectionLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.2, marginBottom: 8, marginLeft: 4 },
+  content: { padding: 20 },
+  sectionLabel: { fontSize: 16, fontWeight: '600', marginBottom: 8, marginLeft: 4 },
   rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   card: { marginBottom: 24, padding: 0, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
