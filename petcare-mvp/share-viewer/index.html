@@ -5,28 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://*.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://*.supabase.co; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Petvia card</title>
+<link rel="icon" href="dog.svg" type="image/svg+xml">
 <style>
-  :root { --bg:#FAF7F2; --card:#FFFFFF; --text:#1F1A17; --sub:#6E655E; --line:#ECE5DC; --brand:#F2683C; --teal:#0E9F8E; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#14110F; --card:#1F1B18; --text:#F5F1EC; --sub:#A89F97; --line:#3A332D; } }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
-  header { background: linear-gradient(135deg, #F2683C, #F99A4F); color:#fff; border-radius:22px; padding:20px; }
-  header h1 { margin:0 0 4px; font-size:28px; }
-  header p { margin:0; opacity:.9; }
-  section { background:var(--card); border-radius:18px; padding:14px 16px; margin-top:12px; }
-  h2 { font-size:12px; letter-spacing:.6px; text-transform:uppercase; color:var(--sub); margin:0 0 6px; }
-  .row { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); }
-  .row:last-child { border-bottom:0; }
+  /* Same look as the app: see src/theme/index.ts. Each kind of pet has its own pastel. */
+  @font-face { font-family:Rubik; font-weight:400; font-display:swap; src:url(rubik-400.woff2) format("woff2"); }
+  @font-face { font-family:Rubik; font-weight:700; font-display:swap; src:url(rubik-700.woff2) format("woff2"); }
+  :root { color-scheme:light dark; --bg:#F3F8F6; --card:#FFFFFF; --text:#12302A; --sub:#58706A; --line:#E3ECE9; --tone:#BFE3FF; --ink:#0E2F4A; }
+  .cat { --tone:#FFDF8E; --ink:#432F00; }
+  .other { --tone:#BDEFD3; --ink:#0D3A25; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0D1916; --card:#172822; --text:#EFF8F5; --sub:#9BB2AB; --line:#263B34; --tone:#17405E; --ink:#E2F2FF; }
+    .cat { --tone:#574213; --ink:#FFF1CC; }
+    .other { --tone:#17493A; --ink:#DDFBEA; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 Rubik, -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:560px; margin:0 auto; padding:20px 20px 48px; }
+  /* The pet looks over the edge of the first card, which is pulled up under its paws. */
+  header { background:var(--tone); color:var(--ink); border-radius:40px 40px 0 0; padding:28px 28px 0; }
+  header h1 { margin:0 0 6px; font-size:44px; line-height:1.1; letter-spacing:-1px; overflow-wrap:anywhere; }
+  header p { margin:0; opacity:.85; white-space:pre-line; }
+  header img { display:block; position:relative; z-index:1; width:210px; height:225px; margin:-6px 0 -28px auto; pointer-events:none; }
+  section { background:var(--card); border-radius:28px; padding:22px 24px; margin-top:16px; }
+  header + section, header + .note { margin-top:0; }
+  .shelf { background:var(--tone); padding:0 10px 10px; border-radius:0 0 40px 40px; }
+  .shelf section { margin-top:0; border-radius:30px; padding-top:44px; }
+  h2 { font-size:20px; line-height:1.3; margin:0 0 8px; }
+  .row { display:flex; justify-content:space-between; gap:20px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; padding-bottom:0; }
+  .row span { overflow-wrap:break-word; }
+  .row .muted { min-width:0; overflow-wrap:anywhere; text-align:right; white-space:pre-line; }
   .muted { color:var(--sub); }
-  .note { font-size:13px; color:var(--sub); margin-top:16px; }
-  .state { text-align:center; padding:48px 16px; }
+  .note { font-size:14px; color:var(--sub); margin:24px 8px 0; }
+  .state { text-align:center; padding:0 16px; margin:0; font-size:18px; color:var(--sub); }
+  .wait { padding-top:16vh; }
+  .wait img { display:block; width:200px; height:214px; margin:0 auto 24px; }
 </style>
 </head>
 <body>
-<main id="app"><p class="state" id="state">…</p></main>
+<main id="app"><div class="wait"><img src="dog.svg" alt=""><p class="state" id="state">…</p></div></main>
 <script src="config.js"></script>
 <script src="viewer.js"></script>
 </body>
